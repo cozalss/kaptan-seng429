@@ -105,7 +105,7 @@ async def save(
     async with conn.transaction():
         await store.update(conn, now, **changes)
         shown = {k: v for k, v in changes.items() if k in ("level", "daily_cap")} | {"token_set": "token" in changes}
-        await append(conn, [AuditDraft(user_actor(actor_uid), "telegram.changed", "telegram", "link", shown)])
+        await append(conn, [AuditDraft(user_actor(actor_uid), "telegram.changed", "telegram", "link", shown)], now=now)
 
 
 async def start_pairing(
@@ -122,14 +122,16 @@ async def start_pairing(
             conn, now, bot_username=name, pair_code_hash=link.hash_code(code), pair_expires_at=now + link.CODE_TTL,
             chat_id=None, paired_at=None,
         )  # fmt: skip
-        await append(conn, [AuditDraft(user_actor(actor_uid), "telegram.pairing_started", "telegram", "link", {})])
+        await append(
+            conn, [AuditDraft(user_actor(actor_uid), "telegram.pairing_started", "telegram", "link", {})], now=now
+        )
     return {"pair_link": link.deep_link(name, code), "expires_at": iso_ms(now + link.CODE_TTL)}
 
 
 async def remove(conn: DictConn, actor_uid: str, now: datetime) -> None:
     async with conn.transaction():
         await store.unlink(conn, now)
-        await append(conn, [AuditDraft(user_actor(actor_uid), "telegram.unlinked", "telegram", "link", {})])
+        await append(conn, [AuditDraft(user_actor(actor_uid), "telegram.unlinked", "telegram", "link", {})], now=now)
 
 
 async def send_sample(

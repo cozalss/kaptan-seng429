@@ -208,6 +208,7 @@ async def _mute(conn: DictConn, ticker: str, now: datetime) -> tuple[str, str] |
         await append(
             conn,
             [AuditDraft("system:telegram", "preferences.alerts_changed", "preferences", "alerts", {"muted": ticker})],
+            now=now,
         )
     return f"{ticker} susturuldu", f"🔕 {ticker} susturuldu. Ayarlar'dan geri açabilirsin."
 

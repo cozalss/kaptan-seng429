@@ -74,6 +74,7 @@ async def put_alert_preferences(body: AlertPrefs, actor: CurrentUser, conn: Conn
                     {"quiet_hours": body.quiet.on},
                 )
             ],
+            now=now,
         )
     return await _preferences(conn, now)
 
@@ -94,6 +95,7 @@ async def start_pause(body: PauseInput, actor: CurrentUser, conn: Conn, clock: C
                     user_actor(actor.uid), "preferences.paused", "preferences", "pause", {"until": end.isoformat()}
                 )
             ],
+            now=now,
         )
     return await _preferences(conn, now)
 
@@ -103,7 +105,9 @@ async def resume_pause(actor: CurrentUser, conn: Conn, clock: ClockDep) -> Any:
     now = clock.now()
     async with conn.transaction():
         if await pause_svc.end_pause(conn, now):
-            await append(conn, [AuditDraft(user_actor(actor.uid), "preferences.resumed", "preferences", "pause")])
+            await append(
+                conn, [AuditDraft(user_actor(actor.uid), "preferences.resumed", "preferences", "pause")], now=now
+            )
     return await _preferences(conn, now)
 
 
@@ -122,7 +126,7 @@ async def run_backup(request: Request, actor: CurrentUser, conn: Conn, clock: Cl
     async with conn.transaction():
         asked = await request_backup(conn, now)
         if asked:
-            await append(conn, [AuditDraft(user_actor(actor.uid), "backup.requested", "backup", "now")])
+            await append(conn, [AuditDraft(user_actor(actor.uid), "backup.requested", "backup", "now")], now=now)
     return await backup_status(conn, now, settings.kaptan_backup_dir or None)
 
 
@@ -136,7 +140,7 @@ async def reset_settings(
         await conn.execute("UPDATE ops.preferences SET alerts = NULL, updated_at = %s WHERE id = 1", (now,))
         await pause_svc.end_pause(conn, now)
         await telegram_store.update(conn, now, level="normal", daily_cap=telegram_store.DEFAULT_CAP)
-        await append(conn, [AuditDraft(user_actor(actor.uid), "settings.reset", "settings", "all")])
+        await append(conn, [AuditDraft(user_actor(actor.uid), "settings.reset", "settings", "all")], now=now)
     if cloud_watcher_on(settings):
         await sync_once(settings, request.app.state.pool, request.app.state.redis, now)
     prefs = await _preferences(conn, now)

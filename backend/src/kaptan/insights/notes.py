@@ -64,11 +64,13 @@ async def save_note(conn: AsyncConnection[Any], ticker: str, body: str, actor: A
             raise ApiError(404, "not_in_book", NOT_IN_BOOK)
         await conn.execute(UPSERT_SQL, (ticker, text, now, now))
         payload = {"ticker": ticker, "company": await _company(conn, ticker), "chars": len(text)}
-        await append(conn, [AuditDraft(user_actor(actor.uid), "note.saved", "note", ticker, payload)])
+        await append(conn, [AuditDraft(user_actor(actor.uid), "note.saved", "note", ticker, payload)], now=now)
     return await list_notes(conn)
 
 
-async def clear_note(conn: AsyncConnection[Any], ticker: str, actor: Actor) -> dict[str, Any]:
+async def clear_note(
+    conn: AsyncConnection[Any], ticker: str, actor: Actor, now: datetime | None = None
+) -> dict[str, Any]:
     async with conn.transaction():
         async with conn.cursor() as cur:
             await cur.execute(DELETE_SQL, (ticker,))
@@ -76,5 +78,5 @@ async def clear_note(conn: AsyncConnection[Any], ticker: str, actor: Actor) -> d
         if gone is None:
             raise ApiError(404, "no_note", NO_NOTE)
         payload = {"ticker": ticker, "company": await _company(conn, ticker)}
-        await append(conn, [AuditDraft(user_actor(actor.uid), "note.cleared", "note", ticker, payload)])
+        await append(conn, [AuditDraft(user_actor(actor.uid), "note.cleared", "note", ticker, payload)], now=now)
     return await list_notes(conn)

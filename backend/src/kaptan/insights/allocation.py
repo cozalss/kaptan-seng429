@@ -101,5 +101,6 @@ async def set_threshold(conn: AsyncConnection[Any], pct: int, actor: Actor, now:
                     user_actor(actor.uid), "concentration.threshold_set", "preferences", KEY, {"threshold_pct": pct}
                 )
             ],
+            now=now,
         )
     return await allocation(conn, now)

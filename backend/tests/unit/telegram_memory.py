@@ -126,7 +126,7 @@ class Mem:
     async def save_prefs(self, conn: Any, prefs: dict[str, Any], now: datetime) -> None:
         self.muted = list(prefs["muted"])
 
-    async def append(self, conn: Any, drafts: Any) -> None: ...
+    async def append(self, conn: Any, drafts: Any, *, now: Any = None) -> None: ...
 
     def prefs(self) -> dict[str, Any]:
         return {"kinds": {}, "quiet": {"on": False, "start": "22:00", "end": "08:00"}, "muted": list(self.muted)}

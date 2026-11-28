@@ -101,5 +101,5 @@ async def put_note(ticker: Code, body: HoldingNoteInput, actor: CurrentUser, con
 
 
 @router.delete("/me/notes/{ticker}", response_model=HoldingNotes)
-async def delete_note(ticker: Code, actor: CurrentUser, conn: Conn) -> Any:
-    return await notes.clear_note(conn, ticker, actor)
+async def delete_note(ticker: Code, actor: CurrentUser, conn: Conn, clock: ClockDep) -> Any:
+    return await notes.clear_note(conn, ticker, actor, clock.now())
