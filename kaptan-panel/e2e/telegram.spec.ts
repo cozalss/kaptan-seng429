@@ -30,7 +30,7 @@ test("the four steps, a wrong code, then pairing through the link", async ({ pag
   await expect(section.getByRole("textbox", { name: "Bot kodu" })).toHaveValue(""); // never shown again
   await section.getByRole("button", { name: "Bağla", exact: true }).click();
   const open = section.getByRole("link", { name: "Telegram’da aç" });
-  await expect(open).toHaveAttribute("href", /^https:\/\/t\.me\/kaptan_mock_bot\?start=\w{8,}$/);
+  await expect(open).toHaveAttribute("href", /^https:\/\/t\.me\/kaptan_mock_bot\?start=[\w-]{8,}$/); // the backend's code is url-safe base64
 
   await expect(section.getByText(/^Bağlı \(@kaptan_mock_bot\)/)).toBeVisible({ timeout: 15_000 });
   await section.getByRole("button", { name: "Gelişmiş" }).click();

@@ -41,7 +41,7 @@ export function statusOf(state: MockState): MockStatus {
 /** The API's own sentences (backend/src/kaptan/ops/system_status.py). */
 const MESSAGE: Readonly<Record<string, string>> = {
   ingest_down: "KAPtan şu an bildirim okumuyor.",
-  ingest_stale: "KAPtan şu an bildirim okumuyor.",
+  ingest_stale: "KAPtan çalışıyor ama KAP'tan yeni bildirim alamıyor; kendiliğinden yeniden deniyor.",
   warming_up: "KAPtan ilk hazırlığını yapıyor. Bu 15-25 dakika sürebilir.",
   agents_down: "KAPtan bildirimleri okuyor ama şu an değerlendirmiyor.",
   scheduler_down: "Günlük işler (gün sonu fiyatları, hesaplar) şu an çalışmıyor.",
@@ -96,7 +96,7 @@ export function createStatus(ctx: MockCtx): Pick<KaptanApi, "systemStatus" | "al
       if (!alerts.ntfy && !alerts.email) return ok(alertSettings(db.snapshot));
       const real = Date.now();
       if (alerts.testedAtReal !== null && real - alerts.testedAtReal < TEST_GAP_MS) {
-        throw new ApiError(429, "rate_limited", "Deneme bildirimi dakikada bir kez gönderilir. Biraz sonra yeniden dene.");
+        throw new ApiError(429, "rate_limited", "Deneme bildirimi en fazla dakikada bir gönderilir. Biraz sonra yeniden dene.");
       }
       const result = alerts.failing
         ? { last_error_tr: "Telefon bildirimi gönderilemedi." }

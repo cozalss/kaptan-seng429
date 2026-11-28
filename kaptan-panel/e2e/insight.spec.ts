@@ -7,11 +7,14 @@ test("search finds a company by a Turkish-folded name, opens its page, and starr
   const errors = trackErrors(page);
   await loginApi(page);
   await page.goto("/benim");
-  await page.keyboard.press("/");
   const box = page.getByRole("searchbox");
-  await expect(box).toBeFocused();
+  // The key is heard once the page has hydrated (on the real backend that can take a moment): press until it is.
+  await expect(async () => {
+    await page.keyboard.press("/");
+    await expect(box).toBeFocused({ timeout: 1_000 });
+  }).toPass();
   await box.fill("misal yazilim"); // no ı/İ typed: still finds "MİSAL YAZILIM"
-  await expect(page.getByRole("link", { name: /Şirket.*YAZILIM/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Şirket .*YAZILIM/i })).toBeVisible();
   await box.press("Enter");
   await expect(page).toHaveURL(/\/hisse\/ORNYZ$/);
 
@@ -34,9 +37,11 @@ test("Ctrl+K opens the palette from anywhere, it goes to a page, Escape closes i
   const errors = trackErrors(page);
   await loginApi(page);
   await page.goto("/portfoy");
-  await page.keyboard.press("Control+k");
   const box = page.getByRole("combobox", { name: "Sayfa, şirket ya da duyuru" });
-  await expect(box).toBeFocused();
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(box).toBeFocused({ timeout: 1_000 });
+  }).toPass();
   await expect(page.getByRole("option", { name: /Öneriye düşenler/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(box).toBeHidden();

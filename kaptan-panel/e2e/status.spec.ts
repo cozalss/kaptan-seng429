@@ -22,7 +22,8 @@ test.describe("KAPtan tells the truth about itself", () => {
     await loginApi(page);
     await page.goto("/bildirimler");
     const line = page.getByTestId("system-line");
-    await expect(line).toContainText("KAPtan şu an bildirim okumuyor.");
+    // ingest_stale: the worker lives but KAP does not answer (the API's sentence, kaptan.ops.system_status).
+    await expect(line).toContainText("KAPtan çalışıyor ama KAP'tan yeni bildirim alamıyor");
     await expect(line).toContainText("kapatıp yeniden aç");
     // A polite live region that never takes focus.
     await expect(page.getByTestId("shell-banner")).toHaveAttribute("role", "status");
@@ -68,7 +69,7 @@ test.describe("alerts", () => {
     await expect(block.getByText(/Deneme bildirimi gönderildi\./)).toBeVisible();
     // One a minute: the second press is answered in plain words, not with a code.
     await block.getByRole("button", { name: "Deneme bildirimi gönder" }).click();
-    await expect(block.getByText(/dakikada bir kez/)).toBeVisible();
+    await expect(block.getByText(/en fazla dakikada bir/)).toBeVisible();
   });
 
   test("the test fails: the reason is shown and nothing breaks", async ({ page }) => {
@@ -106,11 +107,11 @@ test.describe("alerts", () => {
 
 test.describe("Okunanlar says what got no turn", () => {
   test("disclosures that waited: the count and the reason", async ({ page }) => {
-    await seedMock(page, { deferred: 3, deferredReason: "Bugünkü okuma hakkı doldu; yarın kaldığım yerden devam ederim." });
+    await seedMock(page, { deferred: 3, deferredReason: "Günlük okuma sınırı doldu; kalanlar yarın okunacak." });
     await loginApi(page);
     await page.goto("/bildirimler");
     await expect(page.getByText("Bugün 3 bildirime sıra gelmedi.")).toBeVisible();
-    await expect(page.getByText(/okuma hakkı doldu/)).toBeVisible();
+    await expect(page.getByText(/okuma sınırı doldu/)).toBeVisible();
     await expect(page.getByText(/Başlangıç paranı girene kadar/)).toHaveCount(0);
   });
 

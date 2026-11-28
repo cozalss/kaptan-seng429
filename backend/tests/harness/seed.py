@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final, Literal
 
 from psycopg import AsyncConnection
 from psycopg.types.json import Jsonb
@@ -47,6 +47,38 @@ SEEDED_TABLES = (
     "core.watchlist",
     "core.day_counters",
 )
+
+
+Wipe = Literal["truncate", "delete"]
+#: The sequences owned by (identity / serial columns of) the given tables.
+OWNED_SEQUENCES_SQL: Final = """
+SELECT s.oid::regclass::text AS seq
+  FROM pg_depend d
+  JOIN pg_class s ON s.oid = d.objid AND s.relkind = 'S'
+ WHERE d.refobjid::regclass::text = ANY(%s) AND d.deptype IN ('a', 'i')
+"""
+
+
+async def empty_tables(conn: AsyncConnection[Any], tables: Sequence[str], *, how: Wipe = "truncate") -> None:
+    """Empty `tables` and restart their identities, inside the caller's transaction.
+
+    `truncate`: TRUNCATE ... CASCADE. `delete`: DELETE with the foreign-key and user triggers off for the
+    transaction (`session_replication_role = replica`, so the owner must be a superuser: the compose test
+    database's is). The same result for tables that are all emptied together; on Docker Desktop TRUNCATE of ~60
+    relations takes seconds and DELETE milliseconds, which the panel's e2e suite pays once per test.
+    """
+    if how == "truncate":
+        await conn.execute(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE")
+        return
+    await conn.execute("SET LOCAL session_replication_role = replica")
+    for table in tables:
+        await conn.execute(f"DELETE FROM {table}")
+    async with conn.cursor() as cur:
+        await cur.execute(OWNED_SEQUENCES_SQL, (list(tables),))
+        sequences = [r["seq"] if isinstance(r, dict) else r[0] for r in await cur.fetchall()]
+    for seq in sequences:
+        await conn.execute(f"ALTER SEQUENCE {seq} RESTART")
+    await conn.execute("SET LOCAL session_replication_role = origin")
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,8 +308,11 @@ async def reseed(
     fx: DemoFixtures | None = None,
     *,
     started_at: datetime | None = None,
+    wipe: Wipe = "truncate",
 ) -> SeedResult:
-    """Replace all demo data with the fixture day. `conn` must be the owner connection (not autocommit)."""
+    """Replace all demo data with the fixture day. `conn` must be the owner connection (not autocommit).
+
+    `wipe`: how the seeded tables are emptied first (`empty_tables`)."""
     fx = fx or DemoFixtures()
     started = started_at or datetime.now(UTC)
     counts: dict[str, int] = {}
@@ -285,7 +320,7 @@ async def reseed(
         # Fail (instead of hanging) when another session still holds a lock on a seeded table.
         await conn.execute("SET LOCAL lock_timeout = '15s'")
         await conn.execute("ALTER TABLE audit.audit_log DISABLE TRIGGER USER")
-        await conn.execute(f"TRUNCATE {', '.join(SEEDED_TABLES)} RESTART IDENTITY CASCADE")
+        await empty_tables(conn, SEEDED_TABLES, how=wipe)
         await conn.execute("ALTER SEQUENCE trading.proposal_note_seq RESTART WITH 1")
         await _load_reference(conn, fx, counts)
         await _load_runs(conn, fx, counts)

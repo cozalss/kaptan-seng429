@@ -71,10 +71,18 @@ test("Geç takes the object away and the next one is the decision; a queued one 
   await skip.click();
   await expect(page.getByRole("button", { name: label })).toHaveCount(0);
   await expect(suggestions.getByRole("button", { name: /^Onayla: / })).toHaveCount(1);
-  await suggestions.getByRole("button", { name: /^Öne al: TUT / }).first().click();
-  await suggestions.getByRole("button", { name: /^Onayla: TUT / }).click();
-  await expect(suggestions.getByText(/elinde kalıyor\./)).toBeVisible();
-  await expect(suggestions.getByRole("group", { name: /^Bankana gireceğin işlem/ })).toHaveCount(0);
+  // A queued one comes forward and is the decision now. The test double queues a "TUT" (keep) card; the backend
+  // sends only its buy and sell cards (kaptan.portfolio.overview: no card proposes "tut").
+  const ahead = suggestions.getByRole("button", { name: /^Öne al: / }).first();
+  const what = ((await ahead.getAttribute("aria-label")) ?? "").replace(/^Öne al: /, "");
+  await ahead.click();
+  await suggestions.getByRole("button", { name: `Onayla: ${what}` }).click();
+  if (what.startsWith("TUT ")) {
+    await expect(suggestions.getByText(/elinde kalıyor\./)).toBeVisible();
+    await expect(suggestions.getByRole("group", { name: /^Bankana gireceğin işlem/ })).toHaveCount(0);
+  } else {
+    await expect(suggestions.getByRole("group", { name: /^Bankana gireceğin işlem/ }).first()).toContainText(what.split(" ").at(-1) ?? "");
+  }
   expect(errors).toEqual([]);
 });
 

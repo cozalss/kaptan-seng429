@@ -1,15 +1,24 @@
 import { expect, type Page } from "@playwright/test";
 import { STATE_VERSION } from "../src/lib/api/mock/state";
-import { IS_API } from "./backend";
+import { freshBackendOnce, IS_API, resetBackendDemo } from "./backend";
 
 /** The test double's passphrase; never shown anywhere. */
 export const PASSPHRASE = "kaptan2026";
+
+/**
+ * The browser's own line for an answered request with a 4xx status. On the real backend a refusal the screen shows
+ * in words (422 "the server's sentence", 404 "no morning brief yet", 409) is logged like this by the browser, not by
+ * the app; the test double makes no request, so it never appears there. 5xx and every other console error count.
+ */
+const ANSWERED_4XX = /^Failed to load resource: the server responded with a status of 4\d\d /;
 
 /** Collect console errors and uncaught page errors for a "no console errors" assertion. */
 export function trackErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() !== "error") return;
+    if (IS_API && ANSWERED_4XX.test(m.text())) return;
+    errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(e.message));
   return errors;
@@ -22,6 +31,7 @@ export async function skipFirstVisit(page: Page) {
 
 /** Sign in on /login: one password field, "Giriş yap". Lands on the home. */
 export async function login(page: Page) {
+  await freshBackendOnce();
   await skipFirstVisit(page);
   await page.goto("/login");
   await page.getByLabel("Parola").fill(PASSPHRASE);
@@ -35,6 +45,7 @@ export async function login(page: Page) {
  * lands on the app's origin, as for a browser).
  */
 export async function loginApi(page: Page) {
+  await freshBackendOnce();
   await skipFirstVisit(page);
   const r = IS_API
     ? await page.request.post("/api/v1/auth/login", { data: { passphrase: PASSPHRASE } })
@@ -106,9 +117,23 @@ export interface MockSeed {
   fresh?: boolean;
 }
 
-/** Start the test double in a chosen state (kept for the whole page, written once per context). */
+/**
+ * Start the test double in a chosen state (kept for the whole page, written once per context). In http mode the
+ * backend's harness starts the day in the same state instead (POST /demo/reset with the scenario).
+ */
 export async function seedMock(page: Page, seed: MockSeed) {
   const { fresh, ...status } = seed;
+  if (IS_API) {
+    await resetBackendDemo({
+      fresh: Boolean(fresh),
+      problems: status.problems ?? [],
+      deferred: status.deferred ?? 0,
+      deferred_reason: status.deferredReason ?? null,
+      ntfy: Boolean(status.alerts?.ntfy),
+      failing: Boolean(status.alerts?.failing),
+    });
+    return;
+  }
   await page.addInitScript(
     ([stateKey, freshKey, slice, isFresh, version]) => {
       try {

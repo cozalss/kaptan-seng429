@@ -14,7 +14,8 @@ test.describe("Ne öğrendim", () => {
     await expect(page).toHaveURL(/\/ogrendiklerim$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ne öğrendim");
     await expect(page.getByTestId("tur-E4")).toContainText("Finansal sonuç");
-    const change = page.getByTestId("degisiklik-2");
+    // The change of the week, whatever its version number (the double numbers it 2, a new install 1).
+    const change = page.locator("[data-testid^=degisiklik-]").first();
     await change.getByRole("button", { name: /Geri al/ }).click();
     await expect(change).toContainText("Geri alındı");
     await expect(change.getByRole("button")).toHaveCount(0);

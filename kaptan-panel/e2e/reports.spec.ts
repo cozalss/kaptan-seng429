@@ -11,7 +11,7 @@ test.describe("Karne and the track record", () => {
     await page.getByRole("button", { name: "Sabah özetini aç" }).click();
     await expect(page.getByTestId("bu-sabah")).toContainText("Bu sabah");
     await page.goto("/portfoy");
-    await expect(page.getByTestId("benchmark-line")).toContainText(/aynı sürede BIST 100 %3,2 arttı/);
+    await expect(page.getByTestId("benchmark-line")).toContainText(/aynı sürede BIST 100 %\d+(,\d)? (arttı|azaldı)/); // the double says %3,2; the backend computes it
     expect(errors).toEqual([]);
   });
 
