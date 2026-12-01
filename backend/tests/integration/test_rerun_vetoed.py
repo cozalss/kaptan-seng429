@@ -1,0 +1,134 @@
+"""`python -m kaptan.ops.rerun`: an E1/E2 run that R03 vetoed before the exemption is put back on the agent feed.
+
+The same path as the dead-letter re-drive (kaptan.ops.dlq): the feed row is reset, the index goes back on the
+stream, and the worker checks scope, window, caps and the pre-gate again. Nothing else is touched or invented.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from datetime import datetime, timedelta
+from typing import Any
+
+import pytest
+import redis.asyncio as aioredis
+from psycopg.types.json import Jsonb
+from psycopg_pool import AsyncConnectionPool
+
+from kaptan.agents.feed import AgentFeed, FeedConfig
+from kaptan.agents.feed_run import LiveResult, run_id_for
+from kaptan.clock import istanbul_date
+from kaptan.db import DictConn, connect
+from kaptan.ingest.publish import AGENT_STREAM
+from kaptan.ops import rerun
+from kaptan.settings import Settings
+from tests.integration.test_feed import NOW, FakeRunner, add_disclosure, feed_db, feed_row
+from tests.integration.test_feed import redis as feed_redis
+
+pytestmark = pytest.mark.integration
+__all__ = ["feed_db", "feed_redis"]
+
+R03 = "R03_UNIVERSE: hisse evren dışında — sert veto"
+RUN_SQL = """
+INSERT INTO trading.agent_runs (run_id, disclosure_index, ticker, company_name, event_type, kind, status, outcome,
+  mode, run_set, strategy_version, started_at, finished_at, explain)
+VALUES (%s, %s, 'ZZRUN', 'Test A.Ş.', %s, 'pregate_veto', 'completed', 'PREGATE_VETO', 'paper', 'live', 'v1',
+  %s, %s, %s)
+"""
+FEED_SQL = """
+INSERT INTO ops.agent_feed (disclosure_index, status, run_id, seen_at, started_at, finished_at, attempts, updated_at)
+VALUES (%s, 'done', %s, %s, %s, %s, 1, %s)
+"""
+CKPT_SQL = """
+INSERT INTO agent_ckpt.checkpoints (thread_id, checkpoint_ns, checkpoint_id, type, checkpoint, metadata)
+VALUES (%s, '', 'c1', 'json', '{}'::jsonb, '{}'::jsonb) ON CONFLICT DO NOTHING
+"""
+
+
+class RerunRunner(FakeRunner):
+    """FakeRunner that also rewrites the run row the way run_disclosure does (E1/E2 pass R03 now)."""
+
+    async def __call__(self, conn: Any, index: int, now: datetime) -> LiveResult:
+        result = await super().__call__(conn, index, now)
+        async with conn.transaction():
+            await conn.execute(
+                "UPDATE trading.agent_runs SET outcome = 'NO_TRADE', kind = 'no_trade' WHERE run_id = %s",
+                (run_id_for(index),),
+            )
+        return result
+
+
+@pytest.fixture
+async def redis(feed_redis: aioredis.Redis) -> AsyncIterator[aioredis.Redis]:
+    yield feed_redis
+
+
+async def _vetoed(pool: AsyncConnectionPool[DictConn], route: str, reasons: list[str], *, ckpt: bool = False) -> int:
+    idx = await add_disclosure(pool, route=route, subject="Pay Alım Satım Bildirimi", ticker="ZZRUN")
+    rid = run_id_for(idx)
+    explain: dict[str, Any] = {"pre_gate": {"passed": False, "reasons": reasons}}
+    async with pool.connection() as conn:
+        await conn.execute(RUN_SQL, (rid, idx, route, NOW, NOW, Jsonb(explain)))
+        await conn.execute(FEED_SQL, (idx, rid, NOW, NOW, NOW, NOW))
+        if ckpt:
+            await conn.execute(CKPT_SQL, (rid,))
+        await conn.commit()
+    return idx
+
+
+async def _count_ckpt(pool: AsyncConnectionPool[DictConn], rid: str) -> int:
+    async with pool.connection() as conn, conn.cursor() as cur:
+        await cur.execute("SELECT count(*) AS n FROM agent_ckpt.checkpoints WHERE thread_id = %s", (rid,))
+        row = await cur.fetchone()
+    return int(row["n"]) if row else 0
+
+
+async def test_only_today_s_r03_vetoed_e1_e2_runs_are_chosen_and_put_back(
+    feed_db: AsyncConnectionPool[DictConn], redis: aioredis.Redis, migrated: Settings
+) -> None:
+    e2 = await _vetoed(feed_db, "E2", [R03, "LLM çağrısı yapılmadı"], ckpt=True)
+    e1 = await _vetoed(feed_db, "E1", [R03])
+    e3 = await _vetoed(feed_db, "E3", [R03])  # E3 outside the universe stays vetoed
+    r04 = await _vetoed(feed_db, "E2", ["R04_RESTRICTED: tedbirli hisse"])  # another rule: not R03's doing
+    day = istanbul_date(NOW)
+    ok = RerunRunner(llm_calls=0)
+    feed = AgentFeed(feed_db, redis, ok, FeedConfig(block_ms=100), now=lambda: NOW)
+    await feed.ensure_group()
+
+    conn = await connect(migrated.database_url.get_secret_value())
+    try:
+        chosen = await rerun.vetoed(conn, day)
+        picked = {c.index for c in chosen}
+        assert {e1, e2} <= picked and not {e3, r04} & picked
+        assert all(c.route in ("E1", "E2") for c in chosen)
+        assert not {e1, e2} & {c.index for c in await rerun.vetoed(conn, day - timedelta(days=1))}
+        dry = await rerun.requeue(conn, redis, [c for c in chosen if c.index in (e1, e2)], dry_run=True)
+        assert {d.index for d in dry} == {e1, e2}
+        row = await feed_row(feed_db, e2)
+        assert row is not None and row["status"] == "done"  # a dry run changes nothing
+        done = await rerun.requeue(conn, redis, [c for c in chosen if c.index in (e1, e2)])
+    finally:
+        await conn.close()
+
+    assert {d.index for d in done} == {e1, e2}
+    row = await feed_row(feed_db, e2)
+    assert row is not None and (row["status"], row["attempts"], row["reason"]) == ("awaiting_text", 0, "rerun")
+    assert await _count_ckpt(feed_db, run_id_for(e2)) == 0  # a finished thread would otherwise be read back as is
+    tail = [fields for _id, fields in (await redis.xrange(AGENT_STREAM))[-2:]]
+    assert {f["disclosure_index"] for f in tail} == {str(e1), str(e2)} and {f["stage"] for f in tail} == {"rerun"}
+
+    handled = await feed.read_new(block_ms=200)
+    assert sorted(h.index for h in handled) == sorted([e1, e2]) and sorted(ok.calls) == sorted([e1, e2])
+
+    conn = await connect(migrated.database_url.get_secret_value())
+    try:  # idempotent: once re-run, the rows are not chosen again
+        assert not {e1, e2} & {c.index for c in await rerun.vetoed(conn, day)}
+    finally:
+        await conn.close()
+
+
+def test_the_cli_needs_a_day_or_indices() -> None:
+    args = rerun.parse_args(["--day", "2026-12-01", "--dry-run"])
+    assert str(args.day) == "2026-12-01" and args.dry_run
+    with pytest.raises(SystemExit):
+        rerun.parse_args([])
