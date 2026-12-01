@@ -24,8 +24,17 @@ import { holdingProgress, istanbulDate, positionReturn } from "./risk-math";
  * water: what is up sits above the line, what is down under it.
  */
 export function Holdings({ positions, today, onChanged, dividends = [] }: { positions: readonly Position[]; today: string; onChanged?: () => void; dividends?: readonly DividendTotal[] }) {
+  // "Sold all of it" is said here, not in the row: the row leaves the list once the share is gone.
+  const [goneNote, setGoneNote] = useState<string | null>(null);
+  const gone = goneNote ? (
+    <p role="status" className="pm-row-sold">
+      {goneNote}
+    </p>
+  ) : null;
   if (!positions.length) {
     return (
+      <>
+      {gone}
       <ScreenState
         kind="empty"
         title="Henüz hisse almadın."
@@ -37,6 +46,7 @@ export function Holdings({ positions, today, onChanged, dividends = [] }: { posi
       >
         KAPtan bir şey önerdiğinde Ana sayfa’da görürsün. Onaylayıp bankana girersen burada yerini alır.
       </ScreenState>
+      </>
     );
   }
   const { above, below } = waterSplit(positions);
@@ -48,9 +58,10 @@ export function Holdings({ positions, today, onChanged, dividends = [] }: { posi
         </h2>
         <p className="text-body text-ink-soft">Kötü bir haber gelirse KAPtan satmayı daha erken de önerebilir.</p>
       </div>
+      {gone}
       <ol aria-label="Elindekiler" className="pm-rows">
         {above.map((p) => (
-          <Holding key={p.id} p={p} today={today} onChanged={onChanged} received={dividends.find((d) => d.ticker === p.ticker)?.total_try} />
+          <Holding key={p.id} p={p} today={today} onChanged={onChanged} onSoldAll={setGoneNote} received={dividends.find((d) => d.ticker === p.ticker)?.total_try} />
         ))}
         <li aria-hidden={below.length === 0 ? true : undefined} className="pm-waterline">
           <Boat className="pm-waterline-boat" />
@@ -59,14 +70,14 @@ export function Holdings({ positions, today, onChanged, dividends = [] }: { posi
           </span>
         </li>
         {below.map((p) => (
-          <Holding key={p.id} p={p} today={today} onChanged={onChanged} received={dividends.find((d) => d.ticker === p.ticker)?.total_try} />
+          <Holding key={p.id} p={p} today={today} onChanged={onChanged} onSoldAll={setGoneNote} received={dividends.find((d) => d.ticker === p.ticker)?.total_try} />
         ))}
       </ol>
     </section>
   );
 }
 
-function Holding({ p, today, onChanged, received }: { p: Position; today: string; onChanged?: () => void; received?: number }) {
+function Holding({ p, today, onChanged, onSoldAll, received }: { p: Position; today: string; onChanged?: () => void; onSoldAll?: (note: string) => void; received?: number }) {
   const r = positionReturn(p);
   const own = p.origin === "own";
   const worth = p.qty * p.last_price;
@@ -103,14 +114,14 @@ function Holding({ p, today, onChanged, received }: { p: Position; today: string
         <p className="pm-row-age">
           <PriceAge asOf={p.price_as_of} holding />
         </p>
-        {own ? <OwnNote p={p} onChanged={onChanged} /> : null}
+        {own ? <OwnNote p={p} onChanged={onChanged} onSoldAll={onSoldAll} /> : null}
       </div>
     </li>
   );
 }
 
 /** A share the person added by hand: the plain note, and the way to write down that they sold it. */
-function OwnNote({ p, onChanged }: { p: Position; onChanged?: () => void }) {
+function OwnNote({ p, onChanged, onSoldAll }: { p: Position; onChanged?: () => void; onSoldAll?: (note: string) => void }) {
   const [selling, setSelling] = useState(false);
   const [sold, setSold] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -133,7 +144,13 @@ function OwnNote({ p, onChanged }: { p: Position; onChanged?: () => void }) {
           onSold={(left, draft) => {
             setSelling(false);
             const estimated = draft.commission.trim() ? "" : " Komisyonu yazmadın; KAPtan tahmin etti.";
-            setSold((left ? `Satışı yazdım: ${draft.qty} adet. ${fmtInt(left.qty)} adet kaldı.` : "Satışı yazdım: hepsi satıldı. Para nakde geçti.") + estimated);
+            if (left) {
+              setSold(`Satışı yazdım: ${draft.qty} adet. ${fmtInt(left.qty)} adet kaldı.${estimated}`);
+            } else {
+              const note = `Satışı yazdım: hepsi satıldı. Para nakde geçti.${estimated}`;
+              if (onSoldAll) onSoldAll(note);
+              else setSold(note);
+            }
             onChanged?.();
           }}
         />
