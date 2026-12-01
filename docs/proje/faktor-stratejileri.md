@@ -2,7 +2,38 @@
 
 Tarih: 1 Aralık 2026.
 
-<!-- ÖZET: sonuçlar çıktıktan sonra buraya yazılacak -->
+## Kısaca (uzman olmayanlar için)
+
+**Soru.** KAP haberlerine göre al-sat kuralları işe yaramadı. Peki ayda bir kez, kurallı biçimde 10–20 hisse
+seçip tutmak, yani yıllardır başka borsalarda denenen "faktör" sepetleri, BIST'te para kazandırır mı?
+
+**Ne yaptık.** 5 tür kural denedik: son bir yılda en çok yükselenler (momentum, 12 ve 6 aylık), geçen ay en çok
+düşenler (dönüş), en sakin hisseler (düşük oynaklık) ve sakinlik + momentum karışımı. Her birini 10 ya da 20
+hisseyle, en likit 100 ya da 200 hisse içinde kurduk: toplam 20 kural. Komisyon, BSMV, alış-satış farkı ve kayma
+dahil. Kuralları yalnız 2022–2024 verisiyle seçtik, sonra dondurduk ve 2025 Ocak – 2026 Kasım'da **bir kez**
+denedik.
+
+**2022–2024 (seçim dönemi).** Momentum ve dönüş kuralları XU100'ün gerisinde kaldı. Sakin hisseler ve sakinlik +
+momentum karışımı XU100'ü yılda 15–25 puan geçti. Önceden yazılan kurala göre iki tanesi seçildi:
+"sakinlik + momentum, 10 hisse" (yıllık %94, XU100 %73) ve "en sakin 10 hisse" (yıllık %98).
+
+**2025–2026 (gerçek sınav).**
+
+| | Toplam getiri (23 ay) | Yıllık | En büyük düşüş |
+|---|---|---|---|
+| Sakinlik + momentum, 10 hisse (1. seçim) | **+%32,7** | %16,1 | −%26 |
+| En sakin 10 hisse (2. seçim) | +%4,2 | %2,2 | −%23 |
+| XU100 | +%11,5 | %5,9 | −%26 |
+| Para piyasası (TCMB politika faizi) | **+%114,7** | %49,6 | %0 |
+| Enflasyon (TÜFE, Ekim 2026'ya kadar) | +%66,9 | | |
+
+**Sonuç, açıkça.** 1. seçim XU100'ü yılda yaklaşık 10 puan geçti; ama bu fark istatistiksel olarak sıfırdan
+ayırt edilemiyor (t = 0,84; %90 aralık yılda −6 ile +24 puan arası). 2. seçim XU100'ün bile gerisinde kaldı. Ve en
+önemlisi: **ikisi de para piyasasının çok gerisinde kaldı.** Bu dönemde parayı faizde tutmak, hisse sepetinin
+yaklaşık 3,5 katı kazandırdı ve enflasyonu yendi; hisse sepetleri enflasyonun altında kaldı (reel −%19 ve −%41).
+"Para kazandıran sistem" bu verilerle bulunmadı. Hisse tutmak isteniyorsa, sakinlik + momentum sepeti XU100 fonuna
+göre makul bir seçenek olabilir, ama bunun bir üstünlük olduğu kanıtlanmış değil; 23 aylık veri bunu ayırt
+etmeye yetmez.
 
 ## 1. Protokol (hiçbir getiri hesaplanmadan önce yazıldı)
 
@@ -78,3 +109,114 @@ Betik dondurmadan sonra değişirse yeniden koşulur ve iki özet de yazılır.
 - Dondurulan dosya `frozen.json` (yalnız bu iki kimlik ve betik özeti) SHA-256
   `4e3d51452c98aa97c9373ad3664b7bec8a6ace76f3e1787f0667c7b82766c37c`.
 - Dondurma zamanı: 1 Aralık 2026, 21:58 İstanbul. OOS bu dosya ve bu betikle bir kez koşulacak.
+- Protokol, betik ve dondurma kaydı OOS koşusundan önce ayrı bir commit olarak işlendi (`0f3331f`).
+
+## 2. Seçim dönemi sonuçları (Şubat 2022 – Aralık 2024, 35 ay)
+
+Karşılaştırmalar: XU100 yıllık %72,6 (toplam +%390,7, en büyük düşüş −%16,8); para piyasası yıllık %31,2
+(toplam +%120,7); TÜFE toplam +%251,7. Reel: XU100 +%39,5, para piyasası −%37,3.
+
+Bütün 20 varyant, baz maliyet sonrası. "Fazla" = CAGR − XU100 CAGR. "Havuz EW" = aynı likit evrenin eşit ağırlıklı
+ortalaması (maliyetsiz). Ciro = aylık tek yön. Bootstrap = XU100'e göre yıllık ortalama fazla getirinin %90 aralığı.
+
+| Varyant | CAGR | Fazla | Duyarlılık CAGR | Brüt CAGR | Havuz EW | Oynaklık | Sharpe (PP) | En büyük düşüş | Ciro | XU100'ü geçtiği ay | t | Bootstrap %90 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| MOM12-N10-L100 | 45,2 | −27,4 | 43,2 | 51,7 | 67,2 | 49,6 | 0,42 | −48,2 | 36 | 37 | −0,61 | −47 / +26 |
+| MOM12-N10-L200 | 31,3 | −41,3 | 29,3 | 38,3 | 68,4 | 50,3 | 0,22 | −43,7 | 42 | 37 | −1,08 | −54 / +13 |
+| MOM12-N20-L100 | 50,2 | −22,3 | 48,4 | 55,9 | 67,2 | 45,2 | 0,49 | −36,3 | 33 | 43 | −0,74 | −37 / +17 |
+| MOM12-N20-L200 | 48,1 | −24,4 | 46,2 | 54,8 | 68,4 | 45,0 | 0,46 | −38,6 | 35 | 46 | −0,76 | −39 / +16 |
+| MOM6-N10-L100 | 41,9 | −30,6 | 39,5 | 50,0 | 67,2 | 46,5 | 0,37 | −38,1 | 48 | 37 | −0,83 | −45 / +13 |
+| MOM6-N10-L200 | 46,2 | −26,4 | 43,6 | 55,4 | 68,4 | 44,9 | 0,44 | −31,7 | 49 | 49 | −0,67 | −44 / +15 |
+| MOM6-N20-L100 | 52,8 | −19,8 | 50,5 | 60,0 | 67,2 | 44,4 | 0,53 | −34,0 | 41 | 46 | −0,65 | −34 / +16 |
+| MOM6-N20-L200 | 47,6 | −24,9 | 45,2 | 56,2 | 68,4 | 41,4 | 0,46 | −32,0 | 45 | 49 | −0,91 | −39 / +10 |
+| REV1-N10-L100 | 23,4 | −49,1 | 19,3 | 35,7 | 67,2 | 41,4 | 0,03 | −34,5 | 93 | 29 | −2,71 | −51 / −16 |
+| REV1-N10-L200 | −0,7 | −73,2 | −4,0 | 9,7 | 68,4 | 38,3 | −0,54 | −41,0 | 93 | 23 | −4,31 | −74 / −35 |
+| REV1-N20-L100 | 33,4 | −39,1 | 29,4 | 45,2 | 67,2 | 39,1 | 0,21 | −32,0 | 84 | 34 | −2,76 | −41 / −10 |
+| REV1-N20-L200 | 21,0 | −51,6 | 17,0 | 33,1 | 68,4 | 38,5 | −0,03 | −33,6 | 91 | 31 | −3,50 | −53 / −18 |
+| LVOL-N10-L100 | 97,6 | +25,1 | 96,0 | 102,0 | 67,2 | 40,6 | 1,17 | −17,2 | 22 | 69 | 1,90 | +2 / +30 |
+| LVOL-N10-L200 | 80,3 | +7,7 | 78,8 | 84,2 | 68,4 | 37,1 | 1,01 | −16,1 | 21 | 51 | 0,70 | −5 / +14 |
+| LVOL-N20-L100 | 90,8 | +18,2 | 89,5 | 94,0 | 67,2 | 38,3 | 1,13 | −16,7 | 17 | 60 | 1,83 | +1 / +22 |
+| LVOL-N20-L200 | 93,3 | +20,8 | 91,9 | 97,2 | 68,4 | 40,0 | 1,13 | −16,3 | 19 | 71 | 2,06 | +2 / +26 |
+| MLV-N10-L100 | 69,7 | −2,8 | 67,9 | 75,3 | 67,2 | 33,5 | 0,90 | −20,4 | 29 | 43 | −0,29 | −13 / +9 |
+| **MLV-N10-L200** | **93,5** | **+21,0** | 91,2 | 100,6 | 68,4 | 35,2 | **1,24** | −21,1 | 32 | 54 | 1,30 | −3 / +28 |
+| MLV-N20-L100 | 88,9 | +16,3 | 87,2 | 93,4 | 67,2 | 36,6 | 1,15 | −19,3 | 23 | 49 | 1,59 | 0 / +21 |
+| MLV-N20-L200 | 87,5 | +15,0 | 85,7 | 92,8 | 68,4 | 33,8 | 1,19 | −17,5 | 26 | 60 | 1,35 | 0 / +17 |
+
+(Yüzde; Sharpe ve t birimsiz; Sharpe para piyasasına göre.) Kurala uyan 7 varyant: dört LVOL ve MLV-N10-L200,
+MLV-N20-L100, MLV-N20-L200 (MLV-N10-L100'ün fazlası −2,8). Sharpe'ı en yüksek MLV-N10-L200 (1,24) 1. seçim;
+farklı aileden en yüksek LVOL-N10-L100 (1,17) 2. seçim. Seçilenlerin reel toplamı: MLV +%95, LVOL +%107.
+
+Gözlemler: momentum bu dönemde BIST'te çalışmadı (havuzun 15–35 puan gerisinde). Kısa vadeli dönüş açıkça zarar
+ettirdi (t −2,7 ile −4,3; yüksek ciro yüzünden maliyet de yılda 10–13 puan). Düşük oynaklık seçim döneminin
+yıldızıydı; ama 20 varyantlık bir ızgaranın en iyisi şansla da bu kadar iyi görünebilir (uygun varyantların
+hiçbirinin t'si 2,1'i geçmiyor).
+
+## 3. Dönem dışı sonuç (Ocak 2025 – 24 Kasım 2026, 23 ay; bir kez koşuldu)
+
+Koşu: betik SHA-256 `baf5cb0a…dec40`, `frozen.json` SHA-256 `4e3d5145…66c37c` (dondurmadakilerle aynı). 24 Kasım
+2026, Kasım'ın tam kapsamlı son günü (sonrasında İş Yatırım satırları 616'dan 239'a düşüyor).
+
+| | MLV-N10-L200 | LVOL-N10-L100 | XU100 | Para piyasası |
+|---|---|---|---|---|
+| Toplam getiri | +%32,7 | +%4,2 | +%11,5 | +%114,7 |
+| Yıllık (CAGR) | %16,1 | %2,2 | %5,9 | %49,6 |
+| Duyarlılık maliyetiyle CAGR | %14,7 | %1,5 | | |
+| Maliyetsiz (brüt) CAGR | %20,3 | %3,8 | | |
+| Havuz EW CAGR (aynı likit evren) | −%3,4 | −%6,9 | | |
+| Yıllık oynaklık | %29,3 | %25,3 | %28,3 | %1,5 |
+| Sharpe (para piyasasına göre) | −0,75 | −1,40 | | |
+| En büyük düşüş (aylık) | −%26,4 | −%22,8 | −%25,5 | 0 |
+| Aylık ortalama ciro (tek yön) | %33 | %16 | | |
+| XU100'ü geçtiği ay | 15/23 (%65) | 9/23 (%39) | | |
+| XU100'e göre yıllık ort. fazla | +9,4 puan | −4,4 puan | | |
+| t (yaklaşık p, normal) | 0,84 (p 0,40) | −0,40 (p 0,69) | | |
+| Bootstrap %90 aralık (yıllık fazla) | −5,6 / +23,8 puan | −15,6 / +7,4 puan | | |
+| Reel toplam (TÜFE, Ocak 2025 – Ekim 2026, 22 ay) | −%19,0 | −%40,7 | −%34,4 | +%25,5 |
+
+TÜFE bu 22 ayda toplam +%66,9. XU100 bu dönemde Haziran 2026'da 14 122'ye çıkıp 24 Kasım'da 10 966'ya indi.
+
+**Hüküm.**
+
+- **Para piyasası karşısında: açık kayıp.** İki strateji de faizin yılda 33–47 puan gerisinde, Sharpe negatif.
+  Bu, istatistik belirsizliğinin çok ötesinde bir fark.
+- **XU100 karşısında: 1. seçim önde ama kanıtsız.** +10,2 puan/yıl CAGR farkı ve ayların %65'inde önde; ama t 0,84
+  ve %90 aralık sıfırı içeriyor. Ayrıca XU100 fiyat endeksi, hisse getirileri temettülü; bu, farkın yılda kabaca
+  2–4 puanını açıklayabilir. 2. seçim (düşük oynaklık) XU100'ün gerisinde; seçim dönemindeki üstünlüğü taşınmadı.
+- **Seçimin bir şey kattığına dair zayıf bir iz.** MLV, kendi likit havuzunun eşit ağırlıklı ortalamasını yılda
+  ~19 puan geçti; ama bu da tek bir 23 aylık örnek.
+- **Güç düşük.** Aylık fazla getirinin sd'si ~%10; 23 ayda yıllık ortalama fazlanın standart hatası ~±11 puan.
+  Gerçek bir 5 puanlık üstünlüğü bu örnekle görmek neredeyse imkânsız; gerçek bir 0 da kolayca +10 görünür.
+
+## 4. Sınırlar
+
+- **Hayatta kalma yanlılığı.** Veritabanındaki 618 şirketin hepsinin son fiyatı 2026'da; borsadan çıkmış tek bir
+  şirket yok. 2022'de işlem görüp sonra kotdan çıkanlar evrende hiç yok. Bu, bütün stratejileri iyimser gösterir;
+  XU100 bu yanlılıktan muaf.
+- **Benchmark asimetrisi.** Hisse serileri temettü düzeltmeli (temettü faktörleri `core.corporate_actions`'ta),
+  XU100 (Yahoo) fiyat endeksi. Getiri endeksi (XU100 TR) veritabanında yok.
+- **Para piyasası vekili** TCMB bir hafta vadeli repo faizi, günlük `faiz/365` bileşik; gerçek fonlar ücret ve
+  stopaj yüzünden birkaç puan daha az verir. Mart–Nisan 2025'te fonlama fiilen %46 gecelik oranından yapıldı;
+  burada 18 Nisan'a kadar %42,5 kullanıldı. Para piyasasının üstünlüğü bu düzeltmelerin çok üstünde.
+- **Maliyet modeli** reponunki (`event_cost`, 50 000 TL referans sermaye); çok daha büyük bir portföyde piyasa
+  etkisi artar. Son ayda tasfiye maliyeti alınmadı (~%0,3).
+- **Değer stratejisi denenemedi**: temel veri 74 şirket ve yalnız 2024-12-31 sonrası dönemler.
+- **Seçim 20 varyant arasından** yapıldı; seçim dönemi rakamları bu yüzden iyimser. OOS bundan muaf.
+- p değerleri normal yaklaşımla; 23–35 gözlemde t dağılımı biraz daha geniş (p biraz daha büyük olurdu).
+
+## 5. Kaynaklar ve yeniden üretim
+
+- TCMB politika faizi (bir hafta vadeli repo, borç verme): tcmb.gov.tr "Merkez Bankası Faiz Oranları → 1 Hafta
+  Vadeli Repo", 1 Aralık 2026'da okundu. Değişim tarihleri ve oranlar betikte `POLICY_RATE`.
+- TÜFE aylık % değişim (TÜİK): tcmb.gov.tr "Enflasyon Verileri → Tüketici Fiyatları", 1 Aralık 2026'da okundu
+  (Ocak 2022 – Ekim 2026). Betikte `CPI_MONTHLY`.
+- Fiyatlar: İş Yatırım (canlı veritabanı), XU100: Yahoo. Veritabanına yazılmadı, `core.holdout_runs` okunmadı.
+
+```
+cd backend
+uv run python scripts/factor_backtest.py export --out DIR
+uv run python scripts/factor_backtest.py select --data DIR --out SEL     # yalnız < 2025-01-01 satırları
+uv run python scripts/factor_backtest.py oos --data DIR --frozen SEL/frozen.json --out OOS
+```
+
+Dışa aktarım canlı veritabanının o anki halini alır; geçmiş fiyatlar ya da kurumsal işlemler sonradan
+düzeltilirse sayılar küçük ölçüde değişebilir.
