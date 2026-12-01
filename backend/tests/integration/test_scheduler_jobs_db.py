@@ -56,7 +56,7 @@ async def test_network_jobs_use_the_polite_client(
         seen["quotes"] = tickers
         return dict.fromkeys(tickers, 1)
 
-    async def fake_fetch(client: Any, ticker: str, start: date, end: date) -> Any:
+    async def fake_fetch(client: Any, ticker: str, start: date, end: date, sources: Any = ()) -> Any:
         if ticker == "XU100":
             raise SourceError("down")
         return ticker

@@ -49,6 +49,7 @@ from kaptan.prices.calendar import (
     istanbul_date,
     session_close,
 )
+from kaptan.prices.eod import CORE_TICKERS_SQL
 from kaptan.settings import ConfigError, Settings, cloud_watcher_on, get_settings
 from kaptan.telegram.runner import run_telegram
 
@@ -112,13 +113,8 @@ ORDER BY ticker
 #: The person's watchlist is always priced: a watched stock outside the universe is analysed, so its price and
 #: turnover (ADV) must be there for the risk gate to size it.
 WATCHED_SQL: Final = "SELECT ticker FROM core.watchlist ORDER BY ord"
-EOD_TICKERS_SQL: Final = """
-SELECT ticker FROM core.universe_daily WHERE d = %(day)s AND is_eligible
-UNION SELECT ticker FROM core.watchlist
-UNION SELECT ticker FROM trading.positions WHERE qty > 0
-UNION SELECT ticker FROM trading.orders WHERE status IN ('pending_open', 'accepted')
-ORDER BY ticker
-"""
+#: The book's evening tickers (kaptan.prices.eod; kept here for the readers that import it).
+EOD_TICKERS_SQL: Final = CORE_TICKERS_SQL
 
 
 async def job_issuer_profiles(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
@@ -288,26 +284,24 @@ async def job_fx_rates(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
 
 
 async def job_eod_prices(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
-    """`eod_prices` (18:30): the day's raw + adjusted bars and corporate actions (prices.ingest), per ticker
-    of the day's universe, the held/pending tickers and XU100. A failing ticker is skipped and counted."""
-    from kaptan.prices.http import SourceError
-    from kaptan.prices.ingest import fetch_ticker, store_fetched
+    """`eod_prices` (18:30): raw + adjusted bars and corporate actions (prices.ingest) of the book's tickers
+    (eligible universe, watchlist, held/pending, XU100) over the refill window (prices.eod)."""
+    from kaptan.prices.eod import core_tickers, fetch_many
+    from kaptan.prices.ingest import ALL_SOURCES
 
-    tickers = sorted({*await _tickers(conn, EOD_TICKERS_SQL, {"day": day}), XU100})
+    tickers = await core_tickers(conn, day)
     await conn.commit()
+    return await _polite(ctx, lambda c: fetch_many(conn, c, tickers, day, now, ALL_SOURCES))
 
-    async def body(client: Any) -> dict[str, Any]:
-        stored, failed = 0, []
-        for t in tickers:
-            try:
-                report = await store_fetched(conn, await fetch_ticker(client, t, day, day), now)
-            except SourceError:
-                failed.append(t)
-                continue
-            stored += report.raw_rows
-        return {"tickers": len(tickers), "raw_rows": stored, "failed": failed}
 
-    return await _polite(ctx, body)
+async def job_market_prices(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
+    """`market_prices` (after eod_prices): every other listed share from İş Yatırım (prices.eod), so an E1/E2
+    of any stock has its price and turnover, and the universe keeps seeing the whole market."""
+    from kaptan.prices.eod import MARKET_SOURCES, fetch_many, market_tickers
+
+    tickers = await market_tickers(conn, day)
+    await conn.commit()
+    return await _polite(ctx, lambda c: fetch_many(conn, c, tickers, day, now, MARKET_SOURCES))
 
 
 async def job_exits(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
@@ -425,6 +419,7 @@ JOBS: Final[tuple[Job, ...]] = (
     Job("telegram_weekend", job_telegram_weekend, at=time(18, 30), days="trading", timeout_s=120),
     Job("fx_rates", job_fx_rates, at=time(17, 0), days="trading", timeout_s=5 * 60),
     Job("eod_prices", job_eod_prices, at=time(18, 30), days="trading", timeout_s=60 * 60),
+    Job("market_prices", job_market_prices, at=time(18, 30), days="trading", after="eod_prices", timeout_s=100 * 60),
     Job("exits", job_exits, at=time(18, 30), days="trading", after="eod_prices", timeout_s=10 * 60, own_tx=True),
     Job("pnl_eod", job_pnl_eod, at=time(18, 45), days="trading", after="exits", timeout_s=10 * 60),
     Job("regime", job_regime, at=time(18, 45), days="trading", after="pnl_eod", timeout_s=5 * 60, own_tx=True),

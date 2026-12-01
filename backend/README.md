@@ -458,7 +458,8 @@ connection and timeout; one failure never stops the others.
 | every 30 min | `tedbir_sync` | `reference.tedbir.run_tedbir_sync` (+ SPK bulletin when `TEDBIR_BULLETIN_URL`) |
 | trading 08:45 | `morning_brief` | `brief.run_morning_brief` → `ops.morning_briefs`, `GET /brief/today\|{date}` |
 | in session, every 4 min | `quotes` | `prices.intraday.refresh_quotes` for held + pending-order tickers |
-| trading 18:30 | `eod_prices` | `prices.ingest.fetch_ticker` + `store_fetched` (bars + corporate actions) for the day's universe, held/pending tickers, XU100 |
+| trading 18:30 | `eod_prices` | `prices.eod.fetch_many` (both sources, last 5 sessions: a missed evening heals) for the day's universe, watchlist, held/pending tickers, XU100 |
+| after `eod_prices` | `market_prices` | `prices.eod.fetch_many` from İş Yatırım for every other listed share (bar in the last 60 days, or named by an E1/E2 notice), so an E1/E2 of any stock has its price and turnover |
 | after `eod_prices` | `exits` | `portfolio.exits.run_exits` (SSE `approval.requested` per exit card + `counters`) |
 | 18:45, after `exits` | `pnl_eod` | `risk.pnl_eod.run_pnl_eod` |
 | after `pnl_eod` | `regime` | `risk.regime.run_regime` |
