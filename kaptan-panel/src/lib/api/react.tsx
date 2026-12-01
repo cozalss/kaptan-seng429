@@ -75,6 +75,10 @@ export function useApiQuery<T>(fn: (api: KaptanApi) => Promise<T>, deps: Readonl
 
   useEffect(() => {
     void run();
+    // An answer that lands after the screen has gone (or after the key changed) is dropped, not set on nothing.
+    return () => {
+      seq.current += 1;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deps are the caller's query key
   }, [run, ...deps]);
 
