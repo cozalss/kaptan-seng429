@@ -11,9 +11,12 @@ import { defineConfig, devices } from "@playwright/test";
 const IS_API = process.env.E2E_API === "1";
 const PORT = Number(process.env.E2E_PORT ?? (IS_API ? 3100 : 3199));
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
-/** Local runs use Edge (msedge); CI sets E2E_BROWSER_CHANNEL=chromium for Playwright's bundled Chromium. */
-const CHANNEL = process.env.E2E_BROWSER_CHANNEL ?? "msedge";
-const channel = CHANNEL === "chromium" ? undefined : CHANNEL;
+/**
+ * Local runs use Edge (msedge); CI sets E2E_BROWSER_CHANNEL=chromium for Playwright's bundled Chromium. Both run the
+ * browser's own (new) headless mode. Without a channel Playwright would use chromium-headless-shell, which is not
+ * the browser a person has (Ayarlar's "Bu bilgisayar" read its notification permission as refused there).
+ */
+const channel = process.env.E2E_BROWSER_CHANNEL ?? "msedge";
 const API_ORIGIN = process.env.KAPTAN_API_ORIGIN ?? "http://127.0.0.1:8000";
 
 const panelServer = {

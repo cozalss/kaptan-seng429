@@ -22,7 +22,8 @@ test("every screen opens from the nav, and the account menu holds Ayarlar", asyn
   const errors = trackErrors(page);
   await loginApi(page);
   await page.goto("/benim");
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Ana sayfa", "Param", "Okunanlar", "Geçmiş"]);
+  // Okunanlar carries the unread count of your companies' disclosures when there is one (the backend's day has some).
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Ana sayfa", "Param", /^Okunanlar(.+ okunmamış duyuru)?$/, "Geçmiş"]);
 
   await go(page, "Param", /\/portfoy$/);
   await expect(page.getByRole("heading", { level: 1, name: "Param" })).toBeVisible();

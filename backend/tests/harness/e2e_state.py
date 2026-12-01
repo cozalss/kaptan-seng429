@@ -135,6 +135,30 @@ SOLD_TRADES: Final = (
     ("TMSLJ", 800, 9.70, datetime(2027, 1, 1, 7, 30, tzinfo=UTC), 10.54, datetime(2027, 1, 7, 11, 20, tzinfo=UTC)),
     ("DMOGD", 200, 52.40, datetime(2026, 12, 27, 7, 30, tzinfo=UTC), 49.62, datetime(2027, 1, 5, 12, 5, tzinfo=UTC)),
 )
+#: The double's finished suggestions of the weeks before the day (kaptan-panel/src/lib/api/mock/reports.ts PAST):
+#: the month before has results, so the Karne says how few they are and compares them. The recorded day has none
+#: (its earlier cards are the book's history, run-hist-*, which no report counts). Two were let go; the two taken
+#: are the sold trades, bought through their tickets. (n, ticker, suggested at, the card's status)
+PAST_SUGGESTIONS: Final = (
+    (1, "KRGTK", datetime(2026, 12, 8, 5, 20, tzinfo=UTC), "rejected"),
+    (2, "MSLEL", datetime(2026, 12, 14, 5, 20, tzinfo=UTC), "expired"),
+    (3, "DMOGD", datetime(2026, 12, 25, 5, 20, tzinfo=UTC), "approved"),
+    (4, "TMSLJ", datetime(2026, 12, 31, 5, 20, tzinfo=UTC), "approved"),
+)
+#: A short planned period (sessions), so every one of them is over on the fixture day.
+PAST_HOLDING: Final = (3, 5)
+#: The recorded E1 card each past suggestion is copied from: its disclosure, run, proposal, approval and ticket.
+PAST_SOURCE: Final = {
+    "disclosure": 1640106, "run": "run-hist-106", "proposal": "prop-hist-106", "ticket": "T-2027-0111-028",
+}  # fmt: skip
+PAST_INDEX_BASE: Final = 9000100
+#: The card's deadline and the ticket's validity: the next morning's 09:50 and 10:10 Istanbul.
+PAST_DEADLINE: Final = timedelta(days=1, hours=1, minutes=30)
+PAST_VALID: Final = timedelta(days=1, hours=1, minutes=50)
+COLUMNS_SQL: Final = """
+SELECT column_name AS c, data_type AS ty FROM information_schema.columns
+ WHERE table_schema || '.' || table_name = %s AND is_generated = 'NEVER' ORDER BY ordinal_position
+"""
 #: When the scheduler builds the morning brief: 08:45 Istanbul.
 BRIEF_AT: Final = timedelta(hours=5, minutes=45)
 #: The double's weekly learning pass (kaptan-panel/src/lib/api/mock/learning.ts): one threshold stepped, three left.
@@ -299,12 +323,13 @@ def _bars(ticker: str, last: float, end: date, source: str) -> list[tuple[Any, .
     rows: list[tuple[Any, ...]] = []
     for i, (d, close) in enumerate(walk):
         prev = walk[i - 1][1] if i else close
-        rows.append((ticker, d, close, max(prev, close), min(prev, close), DAILY_VOLUME, source))
+        rows.append((ticker, d, prev, close, max(prev, close), min(prev, close), DAILY_VOLUME, source))
     return rows
 
 
 async def _prices(conn: AsyncConnection[Any], fixture_now: datetime) -> None:
-    """Daily closes for every issuer and BIST 100, and the dollar (reference data: written once per database)."""
+    """Daily bars (open = the previous close) for every issuer and BIST 100, and the dollar (reference data:
+    written once per database)."""
     async with conn.cursor() as cur:
         await cur.execute("SELECT EXISTS (SELECT 1 FROM core.prices_daily) AS has")
         row = await cur.fetchone()
@@ -315,8 +340,8 @@ async def _prices(conn: AsyncConnection[Any], fixture_now: datetime) -> None:
         rows = [bar for r in await cur.fetchall() for bar in _bars(r["ticker"], float(r["price"]), end, "isyatirim")]
         rows += _bars(INDEX_TICKER, INDEX_LAST, end, "yfinance")
         await cur.executemany(
-            "INSERT INTO core.prices_daily (ticker, d, close, high, low, volume, price_basis, source) "
-            "VALUES (%s, %s, %s, %s, %s, %s, 'raw', %s)",
+            "INSERT INTO core.prices_daily (ticker, d, open, close, high, low, volume, price_basis, source) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, 'raw', %s)",
             rows,
         )
         friday = end - timedelta(days=3 if end.weekday() == 0 else 1)
@@ -381,18 +406,108 @@ async def _panel_names(conn: AsyncConnection[Any]) -> None:
         )
 
 
-async def _sold_trades(conn: AsyncConnection[Any]) -> None:
+async def _sold_trades(conn: AsyncConnection[Any], tickets: dict[str, str]) -> None:
+    """The finished trades; each buy is its suggestion's ticket (`tickets`: ticker -> ticket_no)."""
     rows: list[tuple[Any, ...]] = []
     for ticker, qty, buy, bought, sell, sold in SOLD_TRADES:
         cost, proceeds = round(qty * buy, 2), round(qty * sell, 2)
-        rows.append(("buy", bought, cost, -cost, ticker, qty, buy))
-        rows.append(("sell", sold, proceeds, proceeds, ticker, -qty, sell))
+        rows.append(("buy", bought, cost, -cost, ticker, qty, buy, tickets.get(ticker)))
+        rows.append(("sell", sold, proceeds, proceeds, ticker, -qty, sell, None))
     async with conn.cursor() as cur:
         await cur.executemany(
             "INSERT INTO trading.book_ledger (kind, occurred_at, recorded_at, amount_try, cash_delta, ticker, "
-            "qty_delta, price) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-            [(k, at, at, amount, cash, t, q, price) for k, at, amount, cash, t, q, price in rows],
+            "qty_delta, price, ticket_no) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            [(k, at, at, amount, cash, t, q, price, no) for k, at, amount, cash, t, q, price, no in rows],
         )
+
+
+async def _copy_row(conn: AsyncConnection[Any], table: str, key: str, value: Any, changes: dict[str, Any]) -> None:
+    """One recorded row again under new values (`changes`); jsonb columns are merged into, not replaced."""
+    async with conn.cursor() as cur:
+        await cur.execute(COLUMNS_SQL, (table,))
+        kinds = {r["c"]: r["ty"] for r in await cur.fetchall()}
+        await cur.execute(f"SELECT * FROM {table} WHERE {key} = %s", (value,))  # noqa: S608 - fixed names
+        source = await cur.fetchone()
+    if source is None:
+        raise RuntimeError(f"{table}: no recorded row {key} = {value!r} to copy")
+    row: dict[str, Any] = {}
+    for column, kind in kinds.items():
+        new = changes.get(column, source[column])
+        if kind == "jsonb" and isinstance(source[column], dict) and isinstance(new, dict):
+            new = {**source[column], **new}
+        row[column] = Jsonb(new) if kind == "jsonb" and new is not None else new
+    names = ", ".join(f'"{c}"' for c in row)
+    marks = ", ".join(["%s"] * len(row))
+    await conn.execute(f"INSERT INTO {table} ({names}) VALUES ({marks})", list(row.values()))  # noqa: S608
+
+
+def _iso(at: datetime) -> str:
+    return at.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+async def _past_suggestions(conn: AsyncConnection[Any], fixture_now: datetime) -> dict[str, str]:
+    """The finished suggestions of the weeks before the day; returns the taken ones' tickets (ticker -> ticket_no)."""
+    async with conn.cursor() as cur:
+        await cur.execute("SELECT ticker, name, price FROM core.issuers")
+        issuers = {r["ticker"]: (r["name"], float(r["price"])) for r in await cur.fetchall()}
+    bought = {ticker: (qty, buy, at) for ticker, qty, buy, at, _sell, _sold in SOLD_TRADES}
+    tickets: dict[str, str] = {}
+    for n, ticker, at, status in PAST_SUGGESTIONS:
+        name, last = issuers[ticker]
+        closes = dict(price_walk(ticker, last, PRICE_DAYS, fixture_now.date()))
+        ref = closes[max(d for d in closes if d < at.date())]
+        qty, limit, filled_at = bought.get(ticker, (round(50_000 / ref), round(ref * 1.02, 2), None))
+        index, run, proposal = PAST_INDEX_BASE + n, f"run-past-{n}", f"prop-past-{n}"
+        decided = at + timedelta(minutes=45)
+        await _copy_row(conn, "core.disclosures", "disclosure_index", PAST_SOURCE["disclosure"], {
+            "disclosure_index": index, "disclosure_oid": None, "stock_codes": [ticker], "primary_ticker": ticker,
+            "company_name": name, "release_order": None,
+            "published_at": at, "first_seen_at": at, "available_at": at, "created_at": at,
+        })  # fmt: skip
+        await _copy_row(conn, "trading.agent_runs", "run_id", PAST_SOURCE["run"], {
+            "run_id": run, "disclosure_index": index, "ticker": ticker, "company_name": name, "run_set": "day",
+            "started_at": at, "finished_at": at + timedelta(seconds=27), "created_at": at,
+        })  # fmt: skip
+        await _copy_row(conn, "trading.trade_proposals", "proposal_id", PAST_SOURCE["proposal"], {
+            "proposal_id": proposal, "run_id": run, "ticker": ticker, "created_at": at,
+            "doc": {"proposal_id": proposal, "run_id": run, "ticker": ticker, "disclosure_index": index,
+                    "ref_price": ref, "limit_price": limit, "ref_price_at": _iso(at),
+                    "holding_days_min": PAST_HOLDING[0], "holding_days_max": PAST_HOLDING[1]},
+        })  # fmt: skip
+        decision: dict[str, Any] = dict.fromkeys(("decided_by", "decided_role", "decided_at", "decision_comment"))
+        if status != "expired":
+            comment = "Onay." if status == "approved" else "Ana sayfadan geçildi."
+            decision = {"decided_by": "sahip", "decided_role": "risk_officer", "decided_at": decided,
+                        "decision_comment": comment}  # fmt: skip
+        await _copy_row(conn, "trading.approvals", "proposal_id", PAST_SOURCE["proposal"], {
+            **decision, "proposal_id": proposal, "run_id": run, "status": status, "created_at": at,
+            "expires_at": at + PAST_DEADLINE, "approved_notional_try": None,
+            "card": {"proposal_id": proposal, "run_id": run, "ticker": ticker, "company_name": name,
+                     "status": status, "created_at": _iso(at), "expires_at": _iso(at + PAST_DEADLINE),
+                     "decided_by": decision["decided_by"],
+                     "decided_at": None if status == "expired" else _iso(decided),
+                     "decision_comment": decision["decision_comment"], "disclosure_index": index,
+                     "disclosure_url": f"https://www.kap.org.tr/tr/Bildirim/{index}", "qty": qty,
+                     "limit_price": limit, "final_notional_try": round(qty * limit),
+                     "requested_notional_try": round(qty * ref), "holding_days": list(PAST_HOLDING)},
+        })  # fmt: skip
+        if filled_at is None:
+            continue
+        no = f"T-{at:%Y-%m%d}-9{n:02d}"
+        await _copy_row(conn, "trading.order_tickets", "ticket_no", PAST_SOURCE["ticket"], {
+            "ticket_no": no, "order_id": f"ord-fis-past-{n}", "proposal_id": proposal, "run_id": run,
+            "entry_status": "entered", "filled_qty": qty, "avg_price": limit, "filled_at": filled_at,
+            "marked_at": filled_at, "note": None, "created_at": decided, "valid_until": at + PAST_VALID,
+            "doc": {"ticket_no": no, "order_id": f"ord-fis-past-{n}", "proposal_id": proposal, "run_id": run,
+                    "ticker": ticker, "company_name": name, "qty": qty, "ref_price": ref, "limit_price": limit,
+                    "est_notional_try": round(qty * limit), "created_at": _iso(decided),
+                    "approved_at": _iso(decided), "valid_until": _iso(at + PAST_VALID),
+                    "approval_deadline": _iso(at + PAST_DEADLINE),
+                    "kap_line_tr": f"idx {index} · Geri alım eşiği aşıldı",
+                    "planned_exit_tr": f"{PAST_HOLDING[0]}. borsa günü kapanışı (en çok {PAST_HOLDING[1]} borsa günü)"},
+        })  # fmt: skip
+        tickets[ticker] = no
+    return tickets
 
 
 async def _learning(conn: AsyncConnection[Any]) -> None:
@@ -422,6 +537,6 @@ async def settle(
         if scenario.fresh:
             await empty_tables(conn, NEW_INSTALL_EMPTY, how="delete")
         else:  # a new install has no morning brief yet: it is built the first morning after the money
-            await _sold_trades(conn)
+            await _sold_trades(conn, await _past_suggestions(conn, fixture_now))
             day = fixture_now.date()
             await run_morning_brief(conn, day, datetime.combine(day, datetime.min.time(), UTC) + BRIEF_AT)

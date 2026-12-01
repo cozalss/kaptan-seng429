@@ -7,7 +7,23 @@ import { loginApi, openFolds, trackErrors } from "./helpers";
 const GROUPS = ["Telefon ve bildirimler", "Param ve sınırlar", "Görünüm", "Hesap ve yedek"] as const;
 const group = (page: Page, name: string) => page.getByRole("region", { name });
 
+/**
+ * axe reads colours as they are drawn: a dialog still fading in has a half-transparent button, which is not a
+ * contrast fault. Wait until every finite animation and transition on the page has ended.
+ */
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 async function violations(page: Page) {
+  await settled(page);
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   return result.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`);
 }
