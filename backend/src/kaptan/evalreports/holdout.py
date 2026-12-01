@@ -10,7 +10,8 @@ nothing behind and a repeat leaves nothing changed. Canon's complete-window rule
 (event, primary window) pairs closed before it ran; one `completion` run may later report the pairs closed after,
 separately, with the same code. Its result never replaces `main`.
 
-Per type: independent events (06 §12.3 clustering) at the primary window (E1/E2 CAR[1,20], E3/E4 CAR[1,5]);
+Per type: independent events (06 §12.3 clustering) at the primary window (E1/E2 CAR[1,20], E3/E4 CAR[1,5]), with the
+frozen CAR method `CAR_MODEL` (β-only market model, α = 0; `METHOD_SPEC`, its SHA-256 in 06 §12.3 and E5-kesif.md);
 CAR_net = CAR − round_trip_used of §8 (base %0,05 / side, sensitivity %0,20 / side); a type passes when
 mean(CAR_net) > 0, BMP–KP t ≥ 2,0 and n ≥ 30 in the base scenario (12 §1, 06 §12.6). The Holm-adjusted p of the four
 primary tests is reported beside them. Zero or negative is a valid result; nothing here can be rerun to improve it.
@@ -24,6 +25,7 @@ import json
 import logging
 import math
 import random
+import re
 import statistics
 import subprocess
 import sys
@@ -45,6 +47,7 @@ from kaptan.evidence.inference import bmp_kp_t, holm, two_sided_p
 from kaptan.evidence.params import CLUSTER_SESSIONS, ESTIMATION_WINDOW
 from kaptan.evidence.sessions import event_session, last_known_session
 from kaptan.evidence.study import (
+    CarModel,
     EventResult,
     MarketModel,
     PastEvent,
@@ -62,7 +65,22 @@ from kaptan.sizing.params import DEFAULT_SIZING, SizingParams
 log = logging.getLogger("kaptan.evalreports.holdout")
 
 CONFIRM_PHRASE: Final = "HOLDOUT BIR KEZ"
-PREREG_TAG: Final = "rules-v1.0-prereg"
+PREREG_TAG: Final = "rules-v1.1-prereg"
+#: The CAR method of the one run, frozen before it by tag `rules-v1.1-prereg` (06 §12.3). Chosen on pre-2025 data only:
+#: on generic ODA notices and random R03 pseudo-events of 2022–2024 the full market model (α̂ + β̂) showed up to −3,2
+#: points of CAR where nothing happened; β-only kept every placebo cell within ±0,95 (docs/proje/E5-kesif.md).
+CAR_MODEL: Final[CarModel] = "beta_only"
+METHOD_SPEC: Final = (
+    "holdout CAR method v1.1: AR_i,t = R_i,t - beta_i * R_XU100,t with alpha = 0; beta_i by OLS of the stock's daily "
+    "close-to-close returns on XU100's over sessions [-250, -30] of the event session (ex-dates of bonus and rights "
+    "issues and splits and the company's other E1-E4 sessions removed), at least 120 returns, else beta = 1; "
+    "CAR[1,h] = sum of AR over the entry session t0 .. t0+h-1, t0 from open to close; the BMP-KP sigma is the sd of "
+    "these residuals over the estimation window. Chosen 2026-12-01 on pre-2025 placebos (generic ODA notices and "
+    "random R03 pseudo-events), rule sha256 22cd76ffe767a57fd205efd6a58703071d9410323a54cb4234c6611c4dbde4d6."
+)
+METHOD_SPEC_SHA256: Final = "c7100f849e7cef06783977f28df3614859c9aa3a413f8ad58ebd2be5cb5e4601"
+#: `--prereg-ref` where git is not available (the api image has no .git): the tag and the commit it points to.
+PREREG_REF_RE: Final = re.compile(rf"^{re.escape(PREREG_TAG)}@[0-9a-f]{{40}}$")
 MAIN: Final = "main"
 COMPLETION: Final = "completion"
 TYPES: Final = ("E1", "E2", "E3", "E4")
@@ -128,7 +146,7 @@ class Outcome:
     """One independent event at its primary window."""
 
     car: float
-    sigma: float | None  # sd of the market-model residuals over the estimation window
+    sigma: float | None  # sd of the CAR model's residuals over the estimation window
     cost_base: float
     cost_sensitivity: float
     open_known: bool
@@ -342,7 +360,7 @@ async def _study_type(
     tickers = sorted({e.ticker for e in events})
     series: dict[str, Series] = {t: await repo.series(conn, t, start, last) for t in tickers}
     excluded = await repo.excluded_days(conn, tickers, as_of, last) if tickers else {}
-    result = study(events, series, bench, as_of, [horizon], excluded)
+    result = study(events, series, bench, as_of, [horizon], excluded, car_model=CAR_MODEL)
     kept = [
         r
         for r in result.results
@@ -382,6 +400,7 @@ async def compute(conn: DictConn, kind: str, as_of: datetime, only_closed_after:
         "window": [HOLDOUT_START.isoformat(), HOLDOUT_END.isoformat()],
         "only_closed_after": None if only_closed_after is None else only_closed_after.isoformat(),
         "definition": EVENT_DEFINITION,
+        "method": {"car_model": CAR_MODEL, "spec": METHOD_SPEC, "spec_sha256": METHOD_SPEC_SHA256},
         "criteria": {"t_min": T_MIN, "n_min": N_MIN, "mean_net_above": 0},
         "types": judged,
         "passed_types": verdict(judged),
@@ -456,6 +475,23 @@ def _git(*args: str) -> str | None:
     return out.stdout.strip() or None if out.returncode == 0 else None
 
 
+def resolve_prereg(tag_commit: str | None, head: str | None, given: str | None) -> tuple[str | None, str | None] | str:
+    """(prereg_ref, git_sha) for the run, or why it is refused.
+
+    With git (a checkout): `<tag>@<commit the tag points to>` and HEAD. Without it (the api image): the operator's
+    `--prereg-ref <tag>@<commit>`, whose commit is also the code's sha; where git is there too, both must agree."""
+    if given is not None:
+        if not PREREG_REF_RE.match(given):
+            return f"--prereg-ref must be {PREREG_TAG}@<40-hex commit>"
+        commit = given.split("@", 1)[1]
+        if tag_commit is not None and tag_commit != commit:
+            return f"--prereg-ref names {commit[:10]}, but git tag {PREREG_TAG} is {tag_commit[:10]}"
+        return given, head or commit
+    if tag_commit is None:
+        return None, head
+    return f"{PREREG_TAG}@{tag_commit}", head
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="python -m kaptan.evalreports.holdout", description="The one holdout run (12 §1)")
     sub = p.add_subparsers(dest="command", required=True)
@@ -465,6 +501,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     run.add_argument("--confirm", required=True, help=f'type exactly "{CONFIRM_PHRASE}"')
     run.add_argument("--actor", required=True, help="who decided (goes to the audit record)")
     run.add_argument("--without-prereg-tag", action="store_true", help=f"no git tag {PREREG_TAG}: recorded as such")
+    run.add_argument("--prereg-ref", help=f"without git (the api image): {PREREG_TAG}@<commit sha of the tag>")
     return p.parse_args(argv)
 
 
@@ -478,6 +515,7 @@ def _print_report(report: Mapping[str, Any]) -> None:
         )
     print(f"passed types: {report['passed_types'] or 'none: no real money (12 §1)'}")
     print(f"definition: {report['definition']}")
+    print(f"method: {report['method']['car_model']} (spec sha256 {report['method']['spec_sha256']})")
 
 
 async def _main(args: argparse.Namespace, url: str) -> int:  # pragma: no cover - thin wiring
@@ -493,9 +531,21 @@ async def _main(args: argparse.Namespace, url: str) -> int:  # pragma: no cover 
                 print(f"{kind}: {'ran ' + row['finished_at'].isoformat() if row else 'has not run'}")
             print("problems:", await readiness_problems(conn, now) or "none")
             return 0
-        tag = _git("rev-parse", "--verify", "--quiet", f"refs/tags/{PREREG_TAG}")
+        resolved = resolve_prereg(
+            _git("rev-parse", "--verify", "--quiet", f"refs/tags/{PREREG_TAG}^{{commit}}"),
+            _git("rev-parse", "HEAD"),
+            args.prereg_ref,
+        )
+        if isinstance(resolved, str):
+            print(f"refused: {resolved}", file=sys.stderr)
+            return 2
+        tag, git_sha = resolved
         if tag is None and not args.without_prereg_tag:
-            print(f"refused: git tag {PREREG_TAG} does not exist (06 §12.6); see --without-prereg-tag", file=sys.stderr)
+            print(
+                f"refused: git tag {PREREG_TAG} is not found (06 §12.6); pass --prereg-ref {PREREG_TAG}@<commit> "
+                "where git is not available, or --without-prereg-tag",
+                file=sys.stderr,
+            )
             return 2
         overrides = await active_overrides(conn)  # the thresholds the learning loop left active, frozen now
         rules_hash = params_from(overrides).rules_hash
@@ -512,7 +562,7 @@ async def _main(args: argparse.Namespace, url: str) -> int:  # pragma: no cover 
             actor=args.actor,
             rules_hash=rules_hash,
             strategy=strategy,
-            git_sha=_git("rev-parse", "HEAD"),
+            git_sha=git_sha,
             prereg_ref=tag,
         )
         await conn.commit()

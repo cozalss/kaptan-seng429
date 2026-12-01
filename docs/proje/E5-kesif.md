@@ -1,6 +1,6 @@
 # E5 keşfi: başka bir bildirim türünde masraf sonrası kazanç var mı?
 
-Tarih: 1 Aralık 2026. Bu belge yalnızca bir rapordur; kod değişmedi.
+Tarih: 1 Aralık 2026. İlk tarama kodu değiştirmedi; plasebo kararı holdout'un CAR yöntemini değiştirdi (aşağıda).
 
 ## Kısa sonuç
 
@@ -9,6 +9,12 @@ keşif dönemi) bile geçmedi. Evren kısıtlı (R03) örnekte de, kısıtsız �
 yapılmadı. Tek seferlik holdout koşusu yalnızca E1–E4'ü, şimdiki dondurulmuş kodla ölçecek.
 
 Holdout dönemine (2025-01-01 → 2026-10-31) ait hiçbir getiri, fiyat ya da sonuç okunmadı. Ayrıntısı aşağıda.
+
+**Yöntem değişti (aynı gün, holdout'tan önce):** 2025 öncesi plasebo testi, şimdiki piyasa modelinin hiçbir şey
+olmayan yerde 20 seansta −%3,2'ye varan CAR gösterdiğini ortaya koydu. Önceden yazılmış kurala göre holdout koşusu
+artık **yalnız β (α = 0)** yöntemini kullanıyor (`rules-v1.1-prereg`). Bu yöntemle 31 türlük tarama yeniden yapıldı ve
+yine aday çıkmadı. Ayrıntı "Yöntem kararı" bölümünde. Aşağıdaki tür tabloları ilk taramanın, yani tam piyasa
+modelinin sayıları.
 
 ## Kural, sonuçlara bakmadan önce yazıldı
 
@@ -275,18 +281,91 @@ holdout değerlendiricisi E3/E4 için ayrıca sınıflandırıcının kayıtlı 
 
 2022–2024 geliştirme verisinde, R03 evreninde E1–E4'ün de hiçbiri bu şartları sağlamıyor.
 
-## Holdout'u okuyacak kişi için önemli bir gözlem
+## Yöntem kararı: plasebo testi (1 Aralık 2026)
 
-Neredeyse her türün *brüt* ortalaması eksi, genel karşılaştırma tabanı olan K31 ve K22 dahil. Bu, tek tek türlerden
-çok yöntemin bu dönemdeki davranışını gösteriyor. Canlı veritabanında 2025 öncesi E1–E4 olaylarının saklı
-getirilerine baktım (yalnızca 2025 öncesi satırlar). Piyasa modelinin α'sı 2023'te günde ortalama %0,15, 2024'te
-%0,10 çıkıyor. Bu, CAR[1,20]'den yaklaşık 3 ve 2 puan, CAR[1,5]'ten yaklaşık 0,7 ve 0,5 puan düşüyor demek. Yüksek
-nominal TL getirisi olan bir tahmin penceresi, beklenen getiriyi yukarı çekiyor. Yalnız α da her şeyi açıklamıyor:
-basit piyasa düzeltmeli getiri (hisse − XU100) 2024'te CAR[1,20]'de de eksi (−%1,4).
+Neredeyse her türün *brüt* ortalaması eksi çıktı, genel karşılaştırma tabanları da dahil. Bu, ölçünün kendisinin
+kayık olabileceğini düşündürdü. Tek seferlik holdout'u kayık bir ölçüyle harcamamak için, holdout'tan önce ve
+yalnızca 2025 öncesi veriyle bir plasebo testi yapıldı. Mühürlü kopya ve tuzak kontrolleri E5 taramasındakiyle aynı.
+Holdout dönemine ait hiçbir satır okunmadı.
 
-Yöntem dondurulmuş (06 §12.3, `rules-v1.0-prereg`) ve bu keşif onu değiştirmedi. Değiştirmek holdout'tan önce yeni
-bir ön kayıt gerektirir. Holdout dönemi de (2025–2026) yüksek nominal getirili bir dönem; sonuç okunurken bu etki
-akılda tutulmalı. Sayılar düşük çıkarsa bunun bir kısmı α kaynaklı olabilir.
+**Kural, hesaptan önce yazıldı** (`placebo_rule.md`, SHA-256
+`22cd76ffe767a57fd205efd6a58703071d9410323a54cb4234c6611c4dbde4d6`, 1 Aralık 2026 12:53 İstanbul):
+
+- Denenen yöntemler: **M1** şimdiki piyasa modeli (α̂ + β̂); **M2** piyasa düzeltmeli (α = 0, β = 1, yani hisse −
+  XU100); **M3** yalnız β (β̂ aynı pencereden ve aynı kurallarla tahmin edilir, α = 0).
+- Büyüklük ya da evren eşleştirmeli bir endeks (M4) denenmedi. Holdout'ta kullanılabilmesi için 2025–2026'nın
+  point-in-time evreni gerekirdi. Canlı `core.universe_daily` yalnızca Kasım 2026'dan başlıyor ve onu doldurmak
+  canlı veritabanına yazmak demekti. Bu yüzden baştan dışarıda bırakıldı.
+- Plasebo örnekleri, ikisi de R03 evreninde: (a) genel ÖDA bildirimleri (K31); (b) rastgele sahte olaylar, her dönem
+  için evrenin uygun (seans, pay) satırlarından 3000 çekiliş, tohum 429, saat 08:00.
+- Ufuklar 5 ve 20 seans. Dönemler 2022–23 ve 2024. Böylece her yöntem için 2 × 2 × 2 = 8 hücre var.
+- Puan: bir yöntemin 8 hücredeki en büyük |ortalama brüt CAR|'ı. M1'in puanı en iyinin 0,10 puan yakınındaysa M1
+  kalır, kod değişmez. Değilse en düşük puanlı yöntem seçilir. M2 ile M3 arasındaki fark 0,10 puandan küçükse M2
+  seçilir (tahmin edilen bir şey olmadığı için daha basit).
+
+**Sonuç:** puanlar M1 = 3,19, M2 = 1,27, M3 = 0,95 puan. **M3 (yalnız β, α = 0) seçildi.** Tam piyasa modeli,
+hiçbir şey olmayan rastgele tarihlerde 2024'te 20 seansta −%3,19 gösteriyordu (t −8,1). Bunun nedeni, yüksek nominal
+TL getirili tahmin penceresinin α̂'yı şişirmesi. M3'te kalan en büyük sapma 2024'te 20 seansta −0,95 puan; üç
+yöntemde de görülen bu kalıntı, o yıl ortalama hissenin XU100'ün gerisinde kalmasından geliyor.
+
+| Yöntem | Örnek | Dönem | H | n | Brüt CAR % | t (brüt) | Net CAR % | BMP–KP t (net) |
+|---|---|---|---|---|---|---|---|---|
+| M1 piyasa modeli (α̂+β̂, şimdiki) | genel ÖDA | 2022–23 | 5 | 1056 | -0,77 | -3,40 | -1,64 | -0,91 |
+| M1 piyasa modeli (α̂+β̂, şimdiki) | rastgele tarih | 2022–23 | 5 | 1628 | -0,46 | -2,59 | -1,34 | -0,71 |
+| M1 piyasa modeli (α̂+β̂, şimdiki) | genel ÖDA | 2022–23 | 20 | 1015 | -1,75 | -3,56 | -2,63 | -0,68 |
+| M1 piyasa modeli (α̂+β̂, şimdiki) | rastgele tarih | 2022–23 | 20 | 1557 | -1,43 | -3,68 | -2,31 | -0,55 |
+| M1 piyasa modeli (α̂+β̂, şimdiki) | genel ÖDA | 2024 | 5 | 911 | -0,97 | -4,27 | -1,79 | -1,02 |
+| M1 piyasa modeli (α̂+β̂, şimdiki) | rastgele tarih | 2024 | 5 | 1470 | -0,55 | -3,05 | -1,40 | -0,81 |
+| M1 piyasa modeli (α̂+β̂, şimdiki) | genel ÖDA | 2024 | 20 | 852 | -2,96 | -5,78 | -3,78 | -0,87 |
+| M1 piyasa modeli (α̂+β̂, şimdiki) | rastgele tarih | 2024 | 20 | 1379 | -3,19 | -8,12 | -4,05 | -0,98 |
+| M2 piyasa düzeltmeli (α=0, β=1) | genel ÖDA | 2022–23 | 5 | 1056 | -0,39 | -1,75 | -1,26 | -0,65 |
+| M2 piyasa düzeltmeli (α=0, β=1) | rastgele tarih | 2022–23 | 5 | 1628 | -0,08 | -0,47 | -0,96 | -0,49 |
+| M2 piyasa düzeltmeli (α=0, β=1) | genel ÖDA | 2022–23 | 20 | 1015 | -0,16 | -0,35 | -1,04 | -0,27 |
+| M2 piyasa düzeltmeli (α=0, β=1) | rastgele tarih | 2022–23 | 20 | 1557 | +0,01 | 0,02 | -0,88 | -0,20 |
+| M2 piyasa düzeltmeli (α=0, β=1) | genel ÖDA | 2024 | 5 | 911 | -0,55 | -2,47 | -1,36 | -0,86 |
+| M2 piyasa düzeltmeli (α=0, β=1) | rastgele tarih | 2024 | 5 | 1470 | -0,04 | -0,24 | -0,89 | -0,57 |
+| M2 piyasa düzeltmeli (α=0, β=1) | genel ÖDA | 2024 | 20 | 852 | -1,15 | -2,48 | -1,97 | -0,54 |
+| M2 piyasa düzeltmeli (α=0, β=1) | rastgele tarih | 2024 | 20 | 1379 | -1,27 | -3,52 | -2,13 | -0,59 |
+| M3 yalnız β (α=0) | genel ÖDA | 2022–23 | 5 | 1056 | -0,21 | -0,94 | -1,09 | -0,64 |
+| M3 yalnız β (α=0) | rastgele tarih | 2022–23 | 5 | 1628 | +0,04 | 0,24 | -0,84 | -0,48 |
+| M3 yalnız β (α=0) | genel ÖDA | 2022–23 | 20 | 1015 | +0,48 | 1,01 | -0,41 | -0,14 |
+| M3 yalnız β (α=0) | rastgele tarih | 2022–23 | 20 | 1557 | +0,61 | 1,64 | -0,27 | -0,07 |
+| M3 yalnız β (α=0) | genel ÖDA | 2024 | 5 | 911 | -0,47 | -2,10 | -1,28 | -0,79 |
+| M3 yalnız β (α=0) | rastgele tarih | 2024 | 5 | 1470 | +0,00 | 0,02 | -0,85 | -0,55 |
+| M3 yalnız β (α=0) | genel ÖDA | 2024 | 20 | 852 | -0,83 | -1,77 | -1,65 | -0,45 |
+| M3 yalnız β (α=0) | rastgele tarih | 2024 | 20 | 1379 | -0,95 | -2,62 | -1,80 | -0,49 |
+
+Holdout koşusunun yöntemi koda dondurulmuş durumda:
+
+- `kaptan.evalreports.holdout.CAR_MODEL = "beta_only"`;
+- tanım metni `METHOD_SPEC`, SHA-256 özeti `c7100f849e7cef06783977f28df3614859c9aa3a413f8ad58ebd2be5cb5e4601`
+  (06 §12.3'te de yazılı; bir test bu özetin metinle ve iki belgeyle aynı olduğunu denetler);
+- tag `rules-v1.1-prereg`.
+
+Canlı kanıt kartı ve `core.event_returns` tam piyasa modeliyle kalıyor; değişiklik yalnızca holdout koşusunu
+etkiliyor.
+
+### Seçilen yöntemle E1–E4 (yalnızca kayıt için, R03, birincil ufuk)
+
+| Tip | H | Dönem | n | Brüt CAR % | Net CAR % | BMP–KP t | Duyarlılık net % | Geçti mi |
+|---|---|---|---|---|---|---|---|---|
+| E1 | 20 | 2022–23 | 160 | +2,69 | +1,87 | 0,67 | +1,57 | hayır |
+| E1 | 20 | 2024 | 109 | -1,47 | -2,25 | -0,48 | -2,55 | hayır |
+| E2 | 20 | 2022–23 | 8 | +1,52 | +0,58 | 0,08 | +0,27 | hayır |
+| E2 | 20 | 2024 | 7 | -5,46 | -6,31 | -0,61 | -6,62 | hayır |
+| E3 | 5 | 2022–23 | 148 | -0,23 | -1,25 | -0,36 | -1,55 | hayır |
+| E3 | 5 | 2024 | 201 | -1,19 | -2,09 | -0,55 | -2,39 | hayır |
+| E4 | 5 | 2022–23 | 504 | -0,93 | -1,84 | -0,91 | -2,14 | hayır |
+| E4 | 5 | 2024 | 439 | -1,31 | -2,15 | -1,14 | -2,45 | hayır |
+
+Seçilen yöntemle de E1–E4'ün hiçbiri 2022–24'te geçme şartını sağlamıyor. E1'in 2022–23 sonucu artıya döndü
+(+%1,87 net), ama t yalnızca 0,67.
+
+### Seçilen yöntemle 31 türlük tarama yeniden
+
+31 türlük tarama, aynı kurallarla ve aynı aileyle (62 test) üç yöntemin üçüyle de yeniden yapıldı. **Hiçbir yöntemde
+aday yok**: hiçbir tür keşif döneminde baz şartı sağlamıyor. En küçük Holm p M1'de 0,062, M2'de 0,763, M3'te 0,486.
+E5 ön kaydı bu yüzden yapılmadı.
 
 ## Yeniden üretme
 

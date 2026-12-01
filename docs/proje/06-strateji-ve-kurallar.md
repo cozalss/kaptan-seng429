@@ -770,6 +770,16 @@ Tahmin penceresi: [−250, −30] seans (olay seansına göre), ≥ 120 geçerli
 AR_i,t = R_i,t − (α̂_i + β̂_i × R_XU100,t)
 CAR_i[a,b] = Σ AR_i,t (giriş seansının ilk gününde açılıştan kapanışa getiri kullanılır)
 ```
+- **Holdout yöntemi (Revizyon, 01.12.2026, `rules-v1.1-prereg`): yalnız β, α = 0.** Tek seferlik holdout koşusu
+  CAR'ı `AR_i,t = R_i,t − β̂_i × R_XU100,t` ile hesaplar. β̂ yukarıdaki pencereden ve aynı kurallarla tahmin edilir;
+  120 gözlem yoksa β = 1 alınır. α̂ çıkarılmaz. Neden: 2025 öncesi plasebo testinde (genel ÖDA bildirimleri ve R03
+  evreninden rastgele tarihler, 2022–23 ve 2024) tam piyasa modeli, hiçbir şey olmayan yerde 20 seansta −%3,2'ye varan
+  CAR gösterdi. Yüksek nominal TL getirili tahmin penceresi α̂'yı şişiriyor. Yalnız β bütün plasebo hücrelerini
+  ±0,95 puan içinde tuttu, piyasa düzeltmeli model ±1,27 puan içinde. Seçim kuralı sonuçtan önce yazıldı ve
+  dondurulmuştu. Ayrıntı ve tablo `E5-kesif.md` belgesinde. Kodda bu yöntem `kaptan.evalreports.holdout.CAR_MODEL`
+  sabitinde, tanım metni `METHOD_SPEC` sabitinde. Metnin SHA-256 özeti
+  `c7100f849e7cef06783977f28df3614859c9aa3a413f8ad58ebd2be5cb5e4601`; bir test bu özetin bu belgeyle aynı kaldığını
+  denetler. Canlı kanıt kartı ve `core.event_returns` tam piyasa modeliyle kalır.
 - Tahmin penceresinde başka bir E-olayı veya bedelsiz/bedelli varsa o günler çıkarılır.
 - Aynı firmada 10 seans içinde tekrarlayan E1 bildirimleri **tek olay** (ilk tetik) olarak sayılır; örtüşme ayrıca raporlanır.
 - **Bağımsız olay kümeleme (Revizyon 3, zorunlu):** Bildirim ≠ bağımsız olay. Geri alımlar 45 şirkette yoğunlaşıyor ve piyasa düşüş günlerinde topluca geliyor (29.09.2026: tek günde 47 geri alım). Bu yüzden olaylar **şirket + pencere** bazında kümelenir; raporlanan `n` bağımsız küme sayısıdır (ham bildirim sayısı ayrıca verilir) ve takvim kümelenmesi §12.4'teki Kolari–Pynnönen düzeltmesi, firma kümelenmiş standart hata ve takvim-zaman portföyüyle ele alınır.
@@ -790,7 +800,7 @@ CAR_i[a,b] = Σ AR_i,t (giriş seansının ilk gününde açılıştan kapanış
 
 ### 12.6 Ön kayıt (pre-registration)
 1. `prereg/rules-v1.0.yaml` (§13) + `prereg/analysis-plan.md` (bu bölüm) yazılır.
-2. SHA-256 hash audit log'a eklenir, git tag `rules-v1.0-prereg` atılır. **Tarih: W5 (2 Kas 2026) sonu, holdout sorgusundan önce.**
+2. SHA-256 hash audit log'a eklenir, git tag `rules-v1.0-prereg` atılır. **Tarih: W5 (2 Kas 2026) sonu, holdout sorgusundan önce.** Holdout yöntemi (§12.3, yalnız β) için ek tag: `rules-v1.1-prereg` (01.12.2026, yine holdout sorgusundan önce). Koşu bu tag'i kaydeder. Git'in olmadığı api imajında tag, `--prereg-ref rules-v1.1-prereg@<commit>` ile verilir.
 3. Holdout fiyat verisi ayrı şemada (`holdout.*`) tutulur; okuma rolü yalnızca `holdout_runner` servis hesabına verilir, çalıştırma kullanıcının onayını ister ve denetim defterine yazılır.
 4. Holdout **bir kez** çalıştırılır. Sonrasında yapılan her kural değişikliği yeni `rules_version`'dır ve yalnızca ileri dönük paper ile değerlendirilir.
 5. Gerçek paraya geçiş ölçütü (tip bazında): holdout'ta birincil pencerede `mean(CAR_net) > 0`, **t ≥ 2,0** (BMP-KP düzeltmeli) ve **n ≥ 30**. `mean(CAR_net) > 0` ama t < 2 → yalnızca paper'da kalır. Ek şartlar (Kanonik R2): ≥ 3 ay ve ≥ 50 paper işlem + gölge aşaması (bkz. `12-kisisel-kullanim-plani.md`).

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Literal, NamedTuple
 
@@ -39,6 +39,9 @@ class Bar(NamedTuple):
 
 Series = Mapping[date, Bar]
 ModelKind = Literal["market_model", "market_adj"]
+#: How AR is formed: the full market model (α̂ + β̂, the live evidence) or β̂ only with α = 0 (the holdout, 06 §12.3,
+#: chosen on a pre-2025 placebo: docs/proje/E5-kesif.md).
+CarModel = Literal["market_model", "beta_only"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +137,11 @@ def fit_market_model(stock: Series, bench: Series, days: Sequence[date]) -> Mark
     return MarketModel(mean_s - beta * mean_b, beta, n, "market_model")
 
 
+def for_car_model(model: MarketModel, car_model: CarModel) -> MarketModel:
+    """The fitted model as `car_model` uses it: `beta_only` keeps β̂ and sets α = 0 (a fallback stays α = 0, β = 1)."""
+    return replace(model, alpha=0.0) if car_model == "beta_only" else model
+
+
 def event_cars(
     stock: Series, bench: Series, t0: date, horizons: Sequence[int], model: MarketModel
 ) -> dict[int, float] | None:
@@ -187,11 +195,15 @@ def study(
     horizons: Sequence[int],
     excluded: Mapping[str, Collection[date]] | None = None,
     precomputed: Mapping[str, Precomputed] | None = None,
+    car_model: CarModel = "market_model",
 ) -> StudyResult:
     """CARs of every usable past event and their cross-sectional statistics per horizon.
 
     `precomputed` (ref_id → materialised CARs) skips the computation of an event whose every horizon
-    is there; the point-in-time filters and the clustering are applied exactly as for computed ones."""
+    is there; the point-in-time filters and the clustering are applied exactly as for computed ones. `car_model`
+    applies to computed events only (materialised rows are always the full market model)."""
+    if precomputed and car_model != "market_model":
+        raise ValueError("materialised CARs are full market-model CARs: compute every event for another car_model")
     hs = tuple(sorted(set(horizons)))
     if not hs or hs[0] < 1:
         raise ValueError("horizons must be positive session counts")
@@ -226,7 +238,7 @@ def study(
                 dropped["no_prices"] += 1
                 continue
             days = estimation_days(session, (excluded or {}).get(ev.ticker, ()))
-            model = fit_market_model(stock, bench, days)
+            model = for_car_model(fit_market_model(stock, bench, days), car_model)
             cars = event_cars(stock, bench, t0, hs, model)
         except CalendarRangeError:
             dropped["out_of_calendar"] += 1
