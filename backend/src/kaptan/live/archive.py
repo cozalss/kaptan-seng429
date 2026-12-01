@@ -13,6 +13,7 @@ Steps, each resumable and safe beside the running system:
    core.ticker_history; Yahoo's adjusted rows stay out, except XU100, only İş Yatırım's are read).
 3. **texts**: the full text of E1 and company-filed E2 notices (the parsers say executed / net purchase, the
    evidence definition needs it). Stored directly, not through the live queue: it never competes with today's rows.
+   `--text-ids FILE` asks for exactly the listed notices instead (any type, the file's order; a research sample).
 4. **returns**: `core.events` + `core.event_returns` outside the sealed holdout (`kaptan.reference.event_returns`).
 5. **report**: counts per type and year, gaps, what may be a renamed code. It never reads a return of the holdout.
 
@@ -89,6 +90,14 @@ SELECT d.disclosure_index, d.subject FROM core.disclosures d
    )
  ORDER BY d.published_at, d.disclosure_index
 """
+#: `--text-ids`: exactly these notices (any type) that still have no Turkish text; the caller's order is kept.
+TEXTS_IDS_SQL: Final = """
+SELECT d.disclosure_index, d.subject FROM core.disclosures d
+ WHERE d.origin = 'kap' AND d.disclosure_index = ANY(%(ids)s::bigint[])
+   AND NOT EXISTS (
+     SELECT 1 FROM core.disclosure_texts t WHERE t.disclosure_index = d.disclosure_index AND t.lang = 'tr'
+   )
+"""
 #: A price history is "done" for the span it was asked for: key `CODE` = since CANONICAL_START (the default run),
 #: `CODE@YYYY-MM-DD` = since that day. A later run that starts earlier asks again instead of skipping the code.
 PRICES_COVERED_SQL: Final = """
@@ -117,6 +126,7 @@ class Plan:
     block_retries: int = BLOCK_RETRIES
     report_file: Path | None = None
     classify: ClassifyBudget | None = None  # None (the default): no model is ever called
+    text_ids: tuple[int, ...] | None = None  # None (the default): the E1/E2 texts of the span
 
 
 @dataclass(slots=True)
@@ -275,14 +285,43 @@ async def step_prices(pool: Any, fetch: FetchPrices, plan: Plan, now: datetime, 
         await conn.commit()
 
 
+def read_text_ids(path: Path) -> tuple[int, ...]:
+    """One disclosure index per line ('#' starts a comment, blanks skipped); repeats dropped, order kept."""
+    out: dict[int, None] = {}
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        raw = line.split("#", 1)[0].strip()
+        if not raw:
+            continue
+        if not raw.isdigit():
+            raise ValueError(f"{path}:{n}: not a disclosure index: {raw!r}")
+        out[int(raw)] = None
+    return tuple(out)
+
+
+def texts_todo(plan: Plan) -> tuple[str, dict[str, Any]]:
+    """The query of the texts step: the span's E1/E2 notices, or exactly the listed ones (`--text-ids`)."""
+    if plan.text_ids is not None:
+        return TEXTS_IDS_SQL, {"ids": list(plan.text_ids)}
+    return TEXTS_TODO_SQL, _bounds(plan)
+
+
+def in_given_order(rows: Sequence[dict[str, Any]], ids: Sequence[int] | None) -> list[dict[str, Any]]:
+    """`--text-ids` rows in the file's order (the SQL's order otherwise)."""
+    if ids is None:
+        return list(rows)
+    rank = {idx: i for i, idx in enumerate(ids)}
+    return sorted(rows, key=lambda r: rank[int(r["disclosure_index"])])
+
+
 async def step_texts(
     pool: Any, kap: Any, fetch_text: FetchText, plan: Plan, result: ArchiveResult, sleep: Sleep
 ) -> None:
     async def go() -> None:
         async with pool.connection() as conn:
-            todo = await fetch_all(conn, TEXTS_TODO_SQL, _bounds(plan))
+            sql, params = texts_todo(plan)
+            todo = in_given_order(await fetch_all(conn, sql, params), plan.text_ids)
             await conn.commit()
-            meter = Meter("E1/E2 texts", len(todo))
+            meter = Meter("E1/E2 texts" if plan.text_ids is None else "listed texts", len(todo))
             streak = 0
             for i, row in enumerate(todo, 1):
                 idx, subject = int(row["disclosure_index"]), str(row["subject"])
@@ -431,6 +470,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--block-retries", type=int, default=BLOCK_RETRIES)
     p.add_argument("--rename", type=_rename, action="append", default=[], metavar="OLD:NEW")
     p.add_argument("--report-file", type=Path, default=None, help="also write the report here (JSON)")
+    p.add_argument("--text-ids", type=Path, default=None, help="texts step: only these notices (one index per line)")
     p.add_argument("--classify-max-calls", type=int, default=None, help="paid: most Classifier calls in this run")
     p.add_argument("--classify-max-usd", type=float, default=None, help="paid: hard dollar ceiling of this run")
     args = p.parse_args(argv)
@@ -454,9 +494,11 @@ async def _main(args: argparse.Namespace, settings: Any) -> int:  # pragma: no c
     now = datetime.now(UTC)
     end = args.end or (istanbul_date(now) - timedelta(days=1))
     budget = None if args.classify_max_calls is None else ClassifyBudget(args.classify_max_calls, args.classify_max_usd)
+    text_ids = None if args.text_ids is None else read_text_ids(args.text_ids)
     plan = Plan(
-        args.start, end, args.steps, args.raw_dir, args.block_wait * 60, args.block_retries, args.report_file, budget
-    )
+        args.start, end, args.steps, args.raw_dir, args.block_wait * 60, args.block_retries, args.report_file, budget,
+        text_ids,
+    )  # fmt: skip
     span = (end - args.start).days + 1  # İş Yatırım and Yahoo answer the whole span in one request each
     pool = create_pool(settings.database_url.get_secret_value(), min_size=1, max_size=2)
     await pool.open(wait=True)

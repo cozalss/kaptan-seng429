@@ -25,7 +25,19 @@ from kaptan.evidence.holdout import EVENT_ROW_SQL, HOLDOUT_END, HOLDOUT_START, u
 from kaptan.ingest.normalize import from_by_criteria
 from kaptan.ingest.parsers import parse_detail
 from kaptan.ingest.repo import CompanyIndex
-from kaptan.live.archive import Meter, human_span, parse_args, prev_or_same, price_key
+from kaptan.live.archive import (
+    TEXTS_IDS_SQL,
+    TEXTS_TODO_SQL,
+    Meter,
+    Plan,
+    human_span,
+    in_given_order,
+    parse_args,
+    prev_or_same,
+    price_key,
+    read_text_ids,
+    texts_todo,
+)
 from kaptan.sizing.costs import HLC
 from kaptan.sizing.params import DEFAULT_SIZING
 
@@ -216,3 +228,26 @@ def test_stage_only_repeats_the_recorded_run() -> None:
     assert failed[0]["met"] is False and failed[0]["progress"] == 0.0
     crit = paper_criteria(60, 120, -0.04)
     assert all(c["met"] for c in crit) and crit[0]["progress"] == 1.0
+
+
+def test_text_ids_file_keeps_order_and_drops_repeats(tmp_path: Path) -> None:
+    f = tmp_path / "ids.txt"
+    f.write_text("# sample\n300\n\n100  # E4\n300\n200\n", encoding="utf-8")
+    assert read_text_ids(f) == (300, 100, 200)
+    assert parse_args(["--text-ids", str(f)]).text_ids == f
+    assert parse_args([]).text_ids is None
+    f.write_text("12x\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="not a disclosure index"):
+        read_text_ids(f)
+
+
+def test_texts_step_asks_for_the_listed_notices_only_when_given() -> None:
+    plain = Plan(date(2022, 1, 1), date(2022, 12, 31))
+    sql, params = texts_todo(plain)
+    assert sql == TEXTS_TODO_SQL and "lo" in params
+    listed = Plan(date(2022, 1, 1), date(2022, 12, 31), text_ids=(30, 10, 20))
+    sql, params = texts_todo(listed)
+    assert sql == TEXTS_IDS_SQL and params == {"ids": [30, 10, 20]}
+    rows = [{"disclosure_index": i, "subject": "s"} for i in (10, 20, 30)]
+    assert [r["disclosure_index"] for r in in_given_order(rows, listed.text_ids)] == [30, 10, 20]
+    assert in_given_order(rows, None) == rows
