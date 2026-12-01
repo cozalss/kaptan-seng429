@@ -4,6 +4,7 @@ import { noteServerTime } from "@/lib/clock";
 import { Company, DisclosureReading, SearchResult, WatchItem } from "@/lib/company/company";
 import { Compare, ReadingState } from "@/lib/domain/reading";
 import { Calendar, MarketStrip } from "@/lib/domain/agenda";
+import { MonthBasket } from "@/lib/domain/basket";
 import { Digest } from "@/lib/domain/digest";
 import { SignalItem, SignalList } from "@/lib/domain/signal";
 import { AlertSettings, SystemStatus } from "@/lib/domain/system";
@@ -228,6 +229,7 @@ export function createHttpApi(): KaptanApi {
     calendar: (days) => request(Calendar, `/me/calendar${qs({ days })}`),
     digest: (day) => request(Digest, `/me/digest${qs({ day })}`),
     marketStrip: () => request(MarketStrip, "/market/strip"),
+    monthBasket: () => request(MonthBasket, "/me/month-basket"),
     systemStatus: () => request(SystemStatus, "/system/status"),
     alertSettings: () => request(AlertSettings, "/me/alerts"),
     testAlerts: () => request(AlertSettings, "/me/alerts/test", post()),

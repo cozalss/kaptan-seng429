@@ -25,6 +25,7 @@ from kaptan.api.routers import (
     approvals,
     audit,
     auth,
+    basket,
     brief,
     companies,
     corporate,
@@ -89,6 +90,7 @@ ROUTERS: Final = (
     imports.router,  # /me/import: statement upload, preview, apply (wave 5 IMPORT)
     signals.router,  # /me/signals, /me/triage: one meaning of important (wave 6 SIGNAL)
     learning.router,  # /me/learning: Ne öğrendim, self-learning switch, Geri al (agent LEARN)
+    basket.router,  # /me/month-basket: the monthly MLV list (faktor-stratejileri.md)
 )
 
 

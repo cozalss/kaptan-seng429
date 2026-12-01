@@ -40,17 +40,22 @@ from typing import Any, Final
 
 from kaptan.evalreports.holdout import BASE, SENSITIVITY, event_cost
 from kaptan.evidence.inference import two_sided_p
+from kaptan.portfolio_model.basket import month_end_days
+from kaptan.portfolio_model.mlv import (
+    Feats,
+    Stock,
+    adjust_factors,
+    liquid_pool,
+    mlv_scores,
+    top_n,
+)
 from kaptan.sizing.costs import HLC
 from kaptan.sizing.params import DEFAULT_SIZING, SizingParams
 
 SEAL_DAY: Final = date(2025, 1, 1)
 SELECT_MONTHS: Final = ((2022, 1), (2024, 12))  # rebalance months: first buy .. last rebalance
 OOS_MONTHS: Final = ((2024, 12), (2026, 11))
-COVERAGE: Final = 0.90
-HISTORY: Final = 252
-MIN_RETURNS: Final = 200
-SKIP: Final = 21
-LIQ_WINDOW: Final = 60
+# COVERAGE, HISTORY, MIN_RETURNS, SKIP, LIQ_WINDOW: kaptan.portfolio_model.mlv (shared with the live list).
 ADV_WINDOW: Final = 20
 COST_BARS: Final = 21
 FAMILIES: Final = ("MOM12", "MOM6", "REV1", "LVOL", "MLV")
@@ -119,29 +124,8 @@ EXPORTS: Final = {
 # ── data ──────────────────────────────────────────────────────────────────────────────────────────
 
 
-@dataclass(frozen=True, slots=True)
-class Stock:
-    dates: list[date]
-    close: list[float]  # adjusted
-    high: list[float | None]  # adjusted
-    low: list[float | None]
-    turnover: list[float | None]  # raw TL
-
-
 def _opt(s: str) -> float | None:
     return float(s) if s else None
-
-
-def _factors(acts: list[tuple[date, float]], dates: list[date]) -> list[float]:
-    """core.prices_daily_adj: product of the factors with ex_date > d."""
-    acts = sorted(acts)
-    out, f, j = [1.0] * len(dates), 1.0, len(acts)
-    for i in range(len(dates) - 1, -1, -1):
-        while j > 0 and acts[j - 1][0] > dates[i]:
-            j -= 1
-            f *= acts[j][1]
-        out[i] = f
-    return out
 
 
 class Data:
@@ -166,7 +150,7 @@ class Data:
         for t, rs in rows.items():
             rs.sort()
             ds = [x[0] for x in rs]
-            fs = _factors(acts.get(t, []), ds)
+            fs = adjust_factors(acts.get(t, []), ds)
             self.stocks[t] = Stock(
                 ds,
                 [x[3] * k for x, k in zip(rs, fs, strict=True)],
@@ -197,27 +181,13 @@ class Data:
             raise RuntimeError(f"tripwire: a row dated {last} reached a phase sealed at {self.until}")
 
     def rebalance_days(self, first: tuple[int, int], last: tuple[int, int]) -> list[date]:
-        by_month: dict[tuple[int, int], list[date]] = defaultdict(list)
-        for d in self.calendar:
-            by_month[(d.year, d.month)].append(d)
-        out = []
-        for ym in sorted(by_month):
-            if first <= ym <= last:
-                ds = by_month[ym]
-                top = max(self.count[d] for d in ds)
-                out.append(max(d for d in ds if self.count[d] >= COVERAGE * top))
-        return out
+        return [d for ym, d in month_end_days(self.count).items() if first <= ym <= last]
 
     def prev_session(self, d: date) -> date:
         return self.calendar[bisect.bisect_left(self.calendar, d) - 1]
 
     def xu_at(self, d: date) -> float:
         return self.xu100[self.xu_dates[bisect.bisect_right(self.xu_dates, d) - 1]]
-
-
-def idx_on(s: Stock, d: date) -> int | None:
-    i = bisect.bisect_left(s.dates, d)
-    return i if i < len(s.dates) and s.dates[i] == d else None
 
 
 def close_at_or_before(s: Stock, d: date) -> float:
@@ -227,52 +197,9 @@ def close_at_or_before(s: Stock, d: date) -> float:
 # ── signals (closes up to the signal session only) ────────────────────────────────────────────────
 
 
-@dataclass(frozen=True, slots=True)
-class Feats:
-    mom12: float
-    mom6: float
-    rev1: float
-    vol: float
-    liq: float
-
-
-def features(s: Stock, i: int) -> Feats | None:
-    """i = index of the signal session in the stock's own rows."""
-    if i < HISTORY:
-        return None
-    c = s.close
-    rets = [c[k] / c[k - 1] - 1 for k in range(i - HISTORY + 1, i + 1) if c[k - 1] > 0]
-    liq = [x for x in s.turnover[i - LIQ_WINDOW + 1 : i + 1] if x is not None]
-    if len(rets) < MIN_RETURNS or len(liq) * 2 < LIQ_WINDOW or min(c[i - HISTORY], c[i - SKIP], c[i - 126]) <= 0:
-        return None
-    return Feats(
-        mom12=c[i - SKIP] / c[i - HISTORY] - 1,
-        mom6=c[i - SKIP] / c[i - 126] - 1,
-        rev1=c[i] / c[i - SKIP] - 1,
-        vol=statistics.stdev(rets),
-        liq=statistics.median(liq),
-    )
-
-
 def universe(data: Data, r: date, liq_top: int) -> dict[str, Feats]:
     """Liquid, tradable-at-r stocks with features at the session before r."""
-    sig = data.prev_session(r)
-    pool: dict[str, Feats] = {}
-    for t, s in data.stocks.items():
-        i = idx_on(s, sig)
-        if i is None or idx_on(s, r) is None:
-            continue
-        f = features(s, i)
-        if f is not None:
-            pool[t] = f
-    keep = sorted(pool, key=lambda t: (-pool[t].liq, t))[:liq_top]
-    return {t: pool[t] for t in keep}
-
-
-def _pct_rank(vals: dict[str, float]) -> dict[str, float]:
-    order = sorted(vals, key=lambda t: (vals[t], t))
-    n = max(len(order) - 1, 1)
-    return {t: k / n for k, t in enumerate(order)}
+    return liquid_pool(data.stocks, data.prev_session(r), r, liq_top)
 
 
 SCORES: Final[dict[str, Callable[[dict[str, Feats]], dict[str, float]]]] = {
@@ -280,19 +207,12 @@ SCORES: Final[dict[str, Callable[[dict[str, Feats]], dict[str, float]]]] = {
     "MOM6": lambda u: {t: f.mom6 for t, f in u.items()},
     "REV1": lambda u: {t: -f.rev1 for t, f in u.items()},
     "LVOL": lambda u: {t: -f.vol for t, f in u.items()},
-    "MLV": lambda u: _combo(u),
+    "MLV": mlv_scores,
 }
 
 
-def _combo(u: dict[str, Feats]) -> dict[str, float]:
-    mom = _pct_rank({t: f.mom12 for t, f in u.items()})
-    low = _pct_rank({t: -f.vol for t, f in u.items()})
-    return {t: mom[t] + low[t] for t in u}
-
-
 def pick(family: str, u: dict[str, Feats], n: int) -> list[str]:
-    score = SCORES[family](u)
-    return sorted(score, key=lambda t: (-score[t], t))[:n]
+    return top_n(SCORES[family](u), n)
 
 
 # ── costs (the repo's model) ──────────────────────────────────────────────────────────────────────

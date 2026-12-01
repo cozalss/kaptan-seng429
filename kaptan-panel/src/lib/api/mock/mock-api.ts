@@ -3,6 +3,7 @@ import { MOCK_USER } from "@/lib/auth/mock-user";
 import { ApiError, type KaptanApi } from "../types";
 import { getMockDb, type Actor, type MockDb } from "./db";
 import { createAgenda } from "./agenda";
+import { createBasket } from "./basket";
 import { createDigest } from "./digest";
 import { createAlertsMore } from "./alerts-more";
 import { createComfort } from "./comfort";
@@ -59,6 +60,7 @@ export function createMockApi(opts: MockApiOptions = {}): KaptanApi {
     ...createInsight(ctx),
     ...createReading(ctx),
     ...createAgenda(ctx),
+    ...createBasket(ctx),
     ...createDigest(ctx),
 
     async me(): Promise<Me> {

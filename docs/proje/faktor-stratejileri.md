@@ -218,5 +218,11 @@ uv run python scripts/factor_backtest.py select --data DIR --out SEL     # yaln�
 uv run python scripts/factor_backtest.py oos --data DIR --frozen SEL/frozen.json --out OOS
 ```
 
+**Sonradan değişiklik (1 Aralık 2026, 23:00).** Seçim mantığı (evren, sinyal, MLV puanı, ay sonu günü) panelin
+"Bu ayın 10 hissesi" listesiyle aynı kodu kullansın diye `kaptan.portfolio_model.mlv` ve `.basket` modüllerine
+taşındı; betik onları içe aktarıyor. Yeni betik SHA-256 `f2c27366…8d28` (`mlv.py` `bbc3c270…b173`, `basket.py`
+`a3dfa009…e853`). Protokol gereği OOS aynı dışa aktarımla yeniden koşuldu: aynı `PYTHONHASHSEED` ile eski ve yeni
+betiğin `oos_results.json` çıktısı (özet satırı hariç) bayt bayt aynı; sayılar ve aylık sepetler değişmedi.
+
 Dışa aktarım canlı veritabanının o anki halini alır; geçmiş fiyatlar ya da kurumsal işlemler sonradan
 düzeltilirse sayılar küçük ölçüde değişebilir.

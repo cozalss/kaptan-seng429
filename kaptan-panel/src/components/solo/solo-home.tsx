@@ -27,6 +27,7 @@ import { HomeHighlights } from "@/components/home/home-highlights";
 import { HomeLinks } from "@/components/home/home-links";
 import { HomeSuggested } from "@/components/home/home-suggested";
 import { MoneyCard } from "@/components/home/money-card";
+import { MonthBasket } from "@/components/home/month-basket";
 import { TodayHeader } from "@/components/home/today-header";
 import { todayWords } from "@/components/home/today-words";
 
@@ -147,6 +148,7 @@ export function SoloHome() {
             <CorporatePrompt onChanged={() => void q.refetch()} />
             <SignalStrip limit={HOME_LIST_MAX} compact onMine={onMine} />
             <DayLearned mine={mine} />
+            <MonthBasket />
             <HomeHighlights />
             <div className="hm-links-narrow">
               <HomeLinks />

@@ -1192,3 +1192,74 @@
   flex-wrap: wrap;
   gap: 0 var(--space-6);
 }
+
+/* ── Bu ayın 10 hissesi (the monthly MLV list) ── */
+.hm-basket-when {
+  font-size: var(--text-dense);
+  line-height: var(--text-dense--line-height);
+  color: var(--ink-soft);
+  max-width: 70ch;
+}
+.hm-basket-list {
+  display: grid;
+  border-top: 1px solid var(--hairline);
+}
+.hm-basket-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  border-bottom: 1px solid var(--hairline);
+}
+.hm-basket-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-ui);
+  color: var(--ink);
+  text-decoration: none;
+}
+.hm-basket-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hm-basket-name:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.hm-basket-ticker {
+  font-weight: 650;
+}
+.hm-basket-weight {
+  font-size: var(--text-dense);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.hm-basket-badge {
+  display: inline-block;
+  min-width: 5ch;
+  font-size: var(--text-dense);
+  font-weight: 600;
+  text-align: right;
+  color: var(--ink-soft);
+}
+.hm-basket-badge[data-status="new"] {
+  color: var(--gain);
+}
+.hm-basket-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  font-size: var(--text-dense);
+  color: var(--ink-soft);
+}
+.hm-basket-note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--text-dense);
+  line-height: var(--text-dense--line-height);
+  color: var(--ink);
+  max-width: 70ch;
+}

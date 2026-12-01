@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "ticker": {
+   "type": "string",
+   "pattern": "^[A-Z0-9]{3,6}$"
+  },
+  "name": {
+   "type": "string"
+  },
+  "weight": {
+   "type": "number"
+  },
+  "status": {
+   "type": "string",
+   "enum": [
+    "new",
+    "kept"
+   ]
+  }
+ },
+ "required": [
+  "ticker",
+  "name",
+  "weight",
+  "status"
+ ],
+ "additionalProperties": false
+}

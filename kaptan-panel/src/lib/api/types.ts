@@ -36,6 +36,7 @@ import type { ImportApplyRequest, ImportPreview, ImportRequest, ImportResult, Im
 import type { AlertHistoryItem, PriceAlert, PriceAlertInput } from "@/lib/domain/price-alerts";
 import type { BackupList } from "@/lib/domain/restore";
 import type { LearningReport, LearningSettingsInput } from "@/lib/domain/learning";
+import type { MonthBasket } from "@/lib/domain/basket";
 import type { WeeklySummary } from "@/lib/domain/weekly";
 import type { AlertPrefs, BackupStatus, PasswordChanged, PauseInput, Preferences } from "@/lib/domain/preferences";
 import type { Company, DisclosureReading, Period, SearchResult, WatchItem } from "@/lib/company/company";
@@ -210,6 +211,8 @@ export interface KaptanApi {
   digest(day?: string): Promise<Digest>;
   /** GET /market/strip: BIST 100 (last stored close), open or closed, USD/TRY; missing values are null. */
   marketStrip(): Promise<MarketStrip>;
+  /** GET /me/month-basket: this month's 10 stocks of the monthly "momentum + calm" rule, new / kept / left. */
+  monthBasket(): Promise<MonthBasket>;
 
   /** GET /system/status: is KAPtan actually working (the shell's one line, and Ayarlar · Sistem). */
   systemStatus(): Promise<SystemStatus>;
