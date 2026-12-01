@@ -99,7 +99,9 @@ function itemOf(d: DisclosureListItem, held: Set<string>, watched: Set<string>, 
   const sig = signalOf(d, held, watched, cards);
   if (!sig || !sig.ticker || !sig.kind) return null;
   const ticker = sig.ticker;
-  const outside = !ISSUERS.some((i) => i.ticker === ticker && i.inUniverse);
+  // A buyback (E1) or insider trade (E2) is looked at for any stock (R03 exempt), so it is never out of scope.
+  const exempt = sig.kind === "buyback" || sig.kind === "insider";
+  const outside = !exempt && !ISSUERS.some((i) => i.ticker === ticker && i.inUniverse);
   return {
     disclosure_index: d.disclosure_index,
     kind: sig.kind as DigestKind,

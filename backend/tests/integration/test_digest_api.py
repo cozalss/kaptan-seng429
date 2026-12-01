@@ -93,7 +93,8 @@ async def test_the_day_lists_only_notable_new_events_watched_first(owner_pg: Dic
     ]
     assert mine[0]["why"] == "watched" and "2030 yıllık" in mine[0]["line"]
     assert all(i["source_url"].endswith(str(i["disclosure_index"])) for i in mine)
-    assert all(i["outside_list"] for i in mine)  # none of them is in the test universe
+    # none of them is in the test universe; the insider trade (E2) is not out of scope for any stock (R03 exempt)
+    assert [i["outside_list"] for i in mine] == [True, False, True]
     assert out["note"] is None and out["is_trading_day"] is True
 
 

@@ -64,6 +64,14 @@ export function kindBars(items: readonly DigestItem[]): KindBar[] {
   return [...by.values()].sort((a, b) => b.total - a.total || a.title.localeCompare(b.title, "tr"));
 }
 
+/** Buybacks (E1) and insider trades (E2): KAPtan looks at these for any stock, in its list or not (R03 exempt). */
+const ANY_STOCK_KINDS: ReadonlySet<DigestKind> = new Set<DigestKind>(["buyback", "insider"]);
+
+/** True when KAPtan gives no suggestion for this item: outside its list and not a buyback / insider trade. */
+export function outOfScope(i: Pick<DigestItem, "kind" | "outside_list">): boolean {
+  return i.outside_list && !ANY_STOCK_KINDS.has(i.kind);
+}
+
 /** Two or three plain one-line takeaways, always in the same order for the same data. */
 export function takeaways(digest: Pick<Digest, "items"> | null, mine: number | null): string[] {
   const out: string[] = [];
@@ -71,7 +79,7 @@ export function takeaways(digest: Pick<Digest, "items"> | null, mine: number | n
   const top = kindBars(items)[0];
   if (top) out.push(`Bugün en çok ${KIND_PHRASE[top.kind]} vardı (${fmtInt(top.total)}).`);
   if (mine !== null) out.push(mine === 0 ? "Senin hisselerinde önemli bir şey olmadı." : `Senin hisselerinde ${fmtInt(mine)} önemli duyuru var.`);
-  const outside = items.filter((i) => i.outside_list).length;
+  const outside = items.filter(outOfScope).length;
   if (items.length > 0 && outside * 2 > items.length) {
     out.push(`Öne çıkanların ${fmtInt(outside)} tanesi KAPtan'ın öneri vermediği hisselerden.`);
   } else if (items.length > 0) {
@@ -83,8 +91,8 @@ export function takeaways(digest: Pick<Digest, "items"> | null, mine: number | n
 }
 
 /** One sentence over the highlights instead of the same tag on every row. Null when none is outside the list. */
-export function outsideSummary(items: readonly Pick<DigestItem, "outside_list">[]): string | null {
-  const k = items.filter((i) => i.outside_list).length;
+export function outsideSummary(items: readonly Pick<DigestItem, "kind" | "outside_list">[]): string | null {
+  const k = items.filter(outOfScope).length;
   if (k === 0) return null;
   if (k === items.length) return "Bunların hepsi KAPtan'ın öneri vermediği hisselerden; bilgi için burada.";
   if (k * 2 > items.length) return "Bunların çoğu KAPtan'ın öneri vermediği hisselerden; bilgi için burada.";

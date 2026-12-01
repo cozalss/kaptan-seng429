@@ -36,14 +36,21 @@ describe("KAPtan bugün ne öğrendi", () => {
   });
 
   it("says two or three deterministic takeaways", () => {
-    const items = [item("buyback", "olumlu", true), item("buyback", "olumlu", true), item("insider", "olumsuz")];
-    expect(takeaways({ items }, 0)).toEqual(["Bugün en çok pay geri alımı vardı (2).", "Senin hisselerinde önemli bir şey olmadı.", "Öne çıkanların 2 tanesi KAPtan'ın öneri vermediği hisselerden."]);
+    const items = [item("contract", "olumlu", true), item("contract", "olumlu", true), item("insider", "olumsuz")];
+    expect(takeaways({ items }, 0)).toEqual(["Bugün en çok yeni iş ve ihale duyurusu vardı (2).", "Senin hisselerinde önemli bir şey olmadı.", "Öne çıkanların 2 tanesi KAPtan'ın öneri vermediği hisselerden."]);
     expect(takeaways({ items: [item("dividend", "olumlu")] }, 2)).toEqual(["Bugün en çok kâr payı duyurusu vardı (1).", "Senin hisselerinde 2 önemli duyuru var.", "1 olumlu, 0 olumsuz duyuru vardı."]);
     expect(takeaways(null, null)).toEqual([]);
   });
 
+  it("never calls a buyback or an insider trade out of scope, whatever the stock", () => {
+    const items = [item("buyback", "olumlu", true), item("insider", "olumlu", true), item("contract", "olumlu", true)];
+    expect(takeaways({ items }, null)).toEqual(["Bugün en çok pay geri alımı vardı (1).", "3 olumlu, 0 olumsuz duyuru vardı."]);
+    expect(outsideSummary(items)).toBe("1 tanesi KAPtan'ın öneri vermediği hisselerden; bilgi için burada.");
+    expect(outsideSummary([item("buyback", "olumlu", true), item("insider", "olumsuz", true)])).toBeNull();
+  });
+
   it("sums the outside-list note once instead of on every row", () => {
-    expect(outsideSummary([{ outside_list: true }, { outside_list: true }, { outside_list: false }])).toMatch(/^Bunların çoğu/);
-    expect(outsideSummary([{ outside_list: false }])).toBeNull();
+    expect(outsideSummary([{ kind: "contract", outside_list: true }, { kind: "earnings", outside_list: true }, { kind: "contract", outside_list: false }])).toMatch(/^Bunların çoğu/);
+    expect(outsideSummary([{ kind: "contract", outside_list: false }])).toBeNull();
   });
 });

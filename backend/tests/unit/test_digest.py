@@ -144,6 +144,19 @@ def test_the_outside_tag_says_no_suggestion_unless_the_company_is_watched() -> N
     assert not inside["outside_list"] and inside["outside_note"] is None
 
 
+@pytest.mark.parametrize(
+    ("subject", "route", "parsed"),
+    [
+        ("Payların Geri Alınmasına İlişkin Bildirim", "E1", {}),
+        ("Pay Alım Satım Bildirimi", "E2", {"status": "ok", "direction": "buy"}),
+    ],
+)
+def test_a_buyback_or_insider_trade_is_never_out_of_scope(subject: str, route: str, parsed: dict[str, Any]) -> None:
+    """E1/E2 are not vetoed by R03 (kaptan.risk.universe_exempt): KAPtan looks at them for any stock."""
+    item = store.build_items([row(subject, route, parsed=parsed)], set(), set(), set())[0]
+    assert not item["outside_list"] and item["outside_note"] is None
+
+
 def test_a_disclosure_without_a_usable_ticker_is_left_out() -> None:
     r = row("Finansal Rapor", "E4", primary_ticker=None, stock_codes=["TRXYZ1234567"])
     assert store.build_items([r], set(), set(), set()) == []

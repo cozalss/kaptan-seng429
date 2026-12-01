@@ -4,7 +4,8 @@
 Order: held companies first, then watched ones, then the rest; inside each, the kind order of `KIND_ORDER`, then
 the newest. Corrections, updates and cancellations are not new events and are left out (reason NEW only).
 A company outside the universe carries a tag: KAPtan gives no suggestion for it (thin trading), unless you watch
-it: then KAPtan does analyse it, and the tag says that instead.
+it: then KAPtan does analyse it, and the tag says that instead. A buyback (E1) or insider trade (E2) has no tag:
+R03 does not veto those for any stock (kaptan.risk.universe_exempt), so KAPtan does look at them.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from kaptan.digest.kinds import KIND_ORDER, KIND_TITLES, classify, headline_of
 from kaptan.disclosures.listing import TICKER_SHAPE, day_bounds
 from kaptan.domain.schemas._base import iso_ms
 from kaptan.reference._sql import fetch_all
+from kaptan.risk.universe_exempt import universe_exempt
 from kaptan.rules.calendar import is_trading_day
 
 KAP_URL: Final = "https://www.kap.org.tr/tr/Bildirim/{}"
@@ -85,7 +87,7 @@ def item_of(row: dict[str, Any], held: set[str], watched: set[str], universe: se
         return None
     kind, line = read
     why = "held" if ticker in held else "watched" if ticker in watched else None
-    outside = ticker not in universe
+    outside = ticker not in universe and not universe_exempt(row["subject_route"])
     note = None
     if outside:
         note = WATCHED_OUTSIDE_NOTE if ticker in watched else OUTSIDE_NOTE
