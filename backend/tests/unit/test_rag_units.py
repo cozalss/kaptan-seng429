@@ -105,7 +105,9 @@ async def test_attach_similar_skips_a_run_the_pre_gate_vetoes() -> None:
     from kaptan.rag.agent_context import pregate_vetoes
 
     live = _ctx(provider="live")
-    outside = replace(live, desk=replace(live.desk, in_universe=False))
+    # an E3 notice outside the universe (E1/E2 are not vetoed by R03 since 2026-12-01)
+    contract = replace(live.disclosure, subject="Yeni İş İlişkisi")
+    outside = replace(live, disclosure=contract, desk=replace(live.desk, in_universe=False))
     calls: list[Any] = []
 
     class Counting:

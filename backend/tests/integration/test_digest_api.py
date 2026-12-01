@@ -117,6 +117,8 @@ async def test_a_watched_stock_is_not_vetoed_by_the_universe(owner_pg: DictConn,
     assert await is_watched(owner_pg, OTHER) is False
     assert await _pre_gate_vetoes(owner_pg, OTHER) is True  # outside the universe, not watched
     assert await _pre_gate_vetoes(owner_pg, WATCHED) is False  # watched: analysed like any other
+    assert await _pre_gate_vetoes(owner_pg, OTHER, "E2") is False  # E1/E2 are not vetoed by R03 (2026-12-01)
+    assert await _pre_gate_vetoes(owner_pg, OTHER, "E3") is True
 
 
 async def test_an_exclusion_you_wrote_beats_the_star(owner_pg: DictConn, data: None) -> None:

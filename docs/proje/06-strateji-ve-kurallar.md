@@ -471,6 +471,8 @@ def r03(p, c, l):
 | 2 | XYZAB | {THYAO} | REJECT |
 | 3 | thyao (küçük harf) | {THYAO} | REJECT (normalizasyon üst katmanın işi; kapı kör değildir) |
 
+**2026-12-01 kararı:** E1 (pay geri alımı) ve E2 (içeriden açık piyasa alımı) evren dışındaki hisselerde R03 vetosuna takılmaz (ön eleme ve R16 dahil; diğer tüm kurallar, E1.capital_10d, E2.open_market ve R06 avantaj ≥ 2× maliyet aynen geçerli; E3/E4 evren dışında yine REJECT). Neden: mühürlü 2025–26 holdout bu olayları tüm hisselerde ölçtü (E2 H20 n=205, net +%2,49; E1 H20 n=960, net +%0,20; ikisi de anlamlı değil); kullanıcı riski 2026-12-01'de kabul etti. Kod: `kaptan.risk.universe_exempt`.
+
 ### R04 — Tedbir / N1 sert vetosu + tedbir verisi tazeliği
 ```python
 def r04(p, c, l):

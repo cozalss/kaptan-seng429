@@ -1,8 +1,9 @@
 """route → pre_gate → guard: everything that happens before (or instead of) the first model call.
 
 pre_gate is the LLM-free first brake (06 R03, R04, R13): no model — Prompt Guard included — ever sees
-a disclosure it vetoes. guard sanitises: Turkish rule-based injection patterns, masked person names
-(KİŞİ_n) and the Prompt Guard score (the only model call here, not counted as an LLM call).
+a disclosure it vetoes (R03 lets an E1/E2 subject route through outside the universe, kaptan.risk.universe_exempt).
+guard sanitises: Turkish rule-based injection patterns, masked person names (KİŞİ_n) and the Prompt Guard score
+(the only model call here, not counted as an LLM call).
 """
 
 from __future__ import annotations
@@ -16,7 +17,9 @@ from kaptan.agents.context import Restriction, RunContext
 from kaptan.agents.nodes._common import ask_or_fail, step
 from kaptan.agents.state import KaptanState
 from kaptan.agents.subject_map import TABLE_VERSION, route_of
+from kaptan.ingest.subject_routes import route_for
 from kaptan.risk.gate import HARD_RESTRICTIONS
+from kaptan.risk.universe_exempt import EXEMPT_NOTE, universe_exempt
 from kaptan.risk.watch import WATCHED_NOTE
 from kaptan.rules.format import fmt_dec
 
@@ -32,6 +35,8 @@ NO_LLM: Final = "LLM çağrısı yapılmadı"
 PASS_REASONS: Final = ("R03 evren ✓", "R04 tedbir yok ✓", "R13 engel listesi dışı ✓")
 #: A watched stock outside the universe passes R03 on the person's star; the line says so (audit / explain).
 WATCHED_PASS_REASONS: Final = (f"R03 {WATCHED_NOTE}", "R04 tedbir yok ✓", "R13 engel listesi dışı ✓")
+#: An E1/E2 disclosure outside the universe passes R03 (06 R03, 2026-12-01); the line says so.
+EXEMPT_PASS_REASONS: Final = (f"R03 {EXEMPT_NOTE}", "R04 tedbir yok ✓", "R13 engel listesi dışı ✓")
 
 #: Turkish injection patterns (09 §4): name → regex. A hit is quoted verbatim in the guard result.
 INJECTION_PATTERNS: Final = (
@@ -53,8 +58,11 @@ async def route(state: KaptanState, runtime: Runtime[RunContext]) -> dict[str, A
     }
 
 
-def _veto_reasons(restrictions: tuple[Restriction, ...], in_universe: bool, watched: bool = False) -> list[str] | None:
-    if not in_universe and not watched:
+def _veto_reasons(
+    restrictions: tuple[Restriction, ...], in_universe: bool, watched: bool = False, route: str | None = None
+) -> list[str] | None:
+    """`route`: the disclosure's subject route (ingest `route_for`); E1/E2 are not vetoed by R03."""
+    if not in_universe and not watched and not universe_exempt(route):
         return ["R03_UNIVERSE: hisse evren dışında — sert veto", NO_LLM]
     hard = [r for r in restrictions if r.kind in HARD_RESTRICTIONS]
     if hard:
@@ -69,9 +77,17 @@ def _veto_reasons(restrictions: tuple[Restriction, ...], in_universe: bool, watc
     return None
 
 
+def pass_reasons(*, in_universe: bool, watched: bool, route: str | None) -> tuple[str, ...]:
+    """The pre-gate's pass lines: why R03 let a stock outside the universe through, when it did."""
+    if in_universe:
+        return PASS_REASONS
+    return WATCHED_PASS_REASONS if watched else EXEMPT_PASS_REASONS if universe_exempt(route) else PASS_REASONS
+
+
 async def pre_gate(state: KaptanState, runtime: Runtime[RunContext]) -> dict[str, Any]:
     ctx = runtime.context
-    vetoed = _veto_reasons(ctx.desk.restrictions, ctx.desk.in_universe, ctx.desk.watched)
+    route = route_for(ctx.disclosure.subject)
+    vetoed = _veto_reasons(ctx.desk.restrictions, ctx.desk.in_universe, ctx.desk.watched, route)
     if vetoed is not None:
         return {
             "pre_gate": {"passed": False, "reasons": vetoed},
@@ -79,8 +95,7 @@ async def pre_gate(state: KaptanState, runtime: Runtime[RunContext]) -> dict[str
             "outcome": "PREGATE_VETO",
             "steps": [step(ctx, "pre_gate", note="Sert veto — LLM çağrısı 0")],
         }
-    outside = ctx.desk.watched and not ctx.desk.in_universe
-    reasons = WATCHED_PASS_REASONS if outside else PASS_REASONS
+    reasons = pass_reasons(in_universe=ctx.desk.in_universe, watched=ctx.desk.watched, route=route)
     return {"pre_gate": {"passed": True, "reasons": list(reasons)}, "steps": [step(ctx, "pre_gate")]}
 
 

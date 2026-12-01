@@ -36,8 +36,10 @@ def is_live(ctx: RunContext) -> bool:
 def pregate_vetoes(ctx: RunContext) -> bool:
     """True when the run's pre-gate (R03 universe, R04 hard measures, R13 insider list) will veto it."""
     from kaptan.agents.nodes.screen import _veto_reasons  # lazy: the agents package imports this module
+    from kaptan.ingest.subject_routes import route_for
 
-    return _veto_reasons(ctx.desk.restrictions, ctx.desk.in_universe, ctx.desk.watched) is not None
+    route = route_for(ctx.disclosure.subject)
+    return _veto_reasons(ctx.desk.restrictions, ctx.desk.in_universe, ctx.desk.watched, route) is not None
 
 
 async def attach_similar(

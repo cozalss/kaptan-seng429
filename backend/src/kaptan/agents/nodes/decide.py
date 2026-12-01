@@ -24,6 +24,7 @@ from kaptan.domain.schemas._base import iso_ms
 from kaptan.domain.schemas.trading import ApprovalDecision, TradeProposal
 from kaptan.evidence.toolbox import live_tools
 from kaptan.risk.gate import GateContext, GateOrder, evaluate, evaluate_at_send
+from kaptan.risk.universe_exempt import EXEMPT_OUTSIDE_NOTE, universe_exempt
 from kaptan.risk.watch import OUTSIDE_LIST_NOTE
 from kaptan.rules import RuleInput, SizingInput, decide, size
 from kaptan.rules.calendar import approval_expiry
@@ -354,7 +355,7 @@ def approval_card(state: KaptanState, ctx: RunContext, created_at: Any) -> dict[
         "skeptic_flags": [{k: v for k, v in f.items() if k != "supporting_ref"} for f in (sk or {}).get("flags", [])],
         "skeptic_note_tr": (sk or {}).get("strongest_counterargument_tr") or NO_SKEPTIC_NOTE,
         "size_multiplier": (sk or {}).get("size_multiplier", 1),
-        "outside_list_note_tr": OUTSIDE_LIST_NOTE if ctx.desk.watched and not ctx.desk.in_universe else None,
+        "outside_list_note_tr": outside_list_note(ctx, str(p["event_type"])),
         "compliance_summary_tr": "Tedbir yok; bir kontrol insan incelemesi istiyor."
         if compliance == "escalate"
         else "Tedbir yok, injection yok.",
@@ -370,6 +371,15 @@ def approval_card(state: KaptanState, ctx: RunContext, created_at: Any) -> dict[
         "approved_notional_try": None,
         "is_fixture": d.is_fixture,
     }
+
+
+def outside_list_note(ctx: RunContext, event_type: str) -> str | None:
+    """Why a stock outside the universe was analysed at all (watchlist, or an E1/E2 notice); None inside it."""
+    if ctx.desk.in_universe:
+        return None
+    if ctx.desk.watched:
+        return OUTSIDE_LIST_NOTE
+    return EXEMPT_OUTSIDE_NOTE if universe_exempt(event_type) else None
 
 
 def _sub_type_tr(state: KaptanState) -> str:

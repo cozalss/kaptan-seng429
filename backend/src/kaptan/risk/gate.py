@@ -13,6 +13,7 @@ from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Final, Literal
 
 from kaptan.domain.schemas.rules import RISK_GATE_ORDER, RISK_RULES, RiskRuleCode
+from kaptan.risk.universe_exempt import EXEMPT_NOTE, universe_exempt
 from kaptan.rules.format import fmt_dec, fmt_pct
 
 Outcome = Literal["pass", "resize", "reject", "hold", "approval_required"]
@@ -195,6 +196,8 @@ def r03(o: GateOrder, c: GateContext, lim: GateLimits, ph: Phase) -> RiskResult:
         return _ok("R03", ph)
     if c.watched:
         return _ok("R03", ph, "İzleme listesinde: evren kuralı atlandı.")
+    if universe_exempt(o.event_type):  # 06 R03 (2026-12-01): E1/E2 are measured on all stocks
+        return _ok("R03", ph, f"Evren dışında; {EXEMPT_NOTE}.")
     return _no("R03", ph, "reject", "Hisse evren dışında.")
 
 

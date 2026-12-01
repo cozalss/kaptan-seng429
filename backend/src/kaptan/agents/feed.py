@@ -225,14 +225,15 @@ def _usable(usage: DayUsage) -> bool:
     )
 
 
-async def _pre_gate_vetoes(conn: Any, ticker: str) -> bool:
-    """The graph's pre-gate decision, read before any budget is asked for (its run costs no LLM call)."""
+async def _pre_gate_vetoes(conn: Any, ticker: str, route: str | None = None) -> bool:
+    """The graph's pre-gate decision, read before any budget is asked for (its run costs no LLM call).
+    `route`: the stored subject route (E1/E2 are not vetoed by R03, kaptan.risk.universe_exempt)."""
     try:
         in_universe = bool((await q.issuer(conn, ticker))["in_universe"])
     except LookupError:
         in_universe = False
     restrictions = tuple(Restriction(r["kind"], r["source_ref"]) for r in await q.restrictions(conn, ticker))
-    return _veto_reasons(restrictions, in_universe, await is_watched(conn, ticker)) is not None
+    return _veto_reasons(restrictions, in_universe, await is_watched(conn, ticker), route) is not None
 
 
 class AgentFeed:
@@ -319,7 +320,9 @@ class AgentFeed:
                 await conn.commit()
                 log.info("disclosure %s deferred: %s", index, PAUSED)
                 return await self._mark(conn, index, "deferred", PAUSED, stream_id)
-            if not resuming and not await _pre_gate_vetoes(conn, str(disc["primary_ticker"])):
+            if not resuming and not await _pre_gate_vetoes(
+                conn, str(disc["primary_ticker"]), disc.get("subject_route")
+            ):
                 capped = await self._over_cap(conn, index, str(disc["subject_route"]))
                 await conn.commit()
                 if capped is not None:
