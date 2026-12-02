@@ -52,7 +52,14 @@ class ProviderSpec(_Strict):
     thinking: Literal["enabled", "disabled"] | None = None
     #: gpt-oss spends completion tokens on reasoning: added on top of the agent's output budget.
     reasoning_buffer_tokens: int = Field(default=768, ge=0)
+    #: Ceiling on one request's prompt + max_tokens (Groq free tier: 8000 tokens per minute, HTTP 413 above it).
+    max_request_tokens: int | None = Field(default=None, gt=0)
     price_usd_per_mtok: Pricing | None = None
+
+    @property
+    def output_overhead(self) -> int:
+        """Tokens a client adds on top of an agent's output budget (gpt-oss reasoning)."""
+        return self.reasoning_buffer_tokens if self.reasoning_effort else 0
 
 
 class GuardSpec(_Strict):

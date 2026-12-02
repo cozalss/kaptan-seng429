@@ -27,7 +27,9 @@ BASE_BACKOFF_S: Final = 0.5
 MAX_WAIT_S: Final = 30.0
 RETRYABLE_STATUS: Final = frozenset({408, 409, 429, 500, 502, 503, 504})
 _DAILY_MARKERS: Final = ("perday", "per_day", "per day", "requests per day", "tokens per day", "daily")
-_TOO_LONG_MARKERS: Final = ("reduce the length", "context_length_exceeded", "maximum context length")
+_TOO_LONG_MARKERS: Final = (
+    "reduce the length", "context_length_exceeded", "maximum context length", "request too large", "reduce your message"
+)  # fmt: skip
 
 Sleep = Callable[[float], Awaitable[None]]
 
@@ -42,6 +44,11 @@ class PromptTooLongError(ProviderError):
 
 class InvalidOutputError(ProviderError):
     """The model answered, but not with JSON matching the schema (eligible for one repair attempt)."""
+
+
+class TruncatedOutputError(InvalidOutputError):
+    """The answer stopped at the output-token limit (Gemini `MAX_TOKENS`, chat `length`): a cut-off JSON is
+    never repaired or accepted; it earns one retry with a larger budget, then the chain moves on."""
 
 
 @dataclass(frozen=True, slots=True)

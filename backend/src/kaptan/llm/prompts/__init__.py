@@ -80,5 +80,5 @@ def render_user(context: Mapping[str, Any], document: str, nonce: str) -> str:
         "TASK_CONTEXT (güvenilir, KAPtan kodu üretti):\n"
         f"{ctx}\n\n"
         f"<<<DATA_{nonce}\n{neutralise(document)}\nDATA_{nonce}>>>\n\n"
-        "JSON nesnesini şimdi döndür."
+        "JSON nesnesini şimdi döndür: tek satır, girintisiz, kompakt."
     )

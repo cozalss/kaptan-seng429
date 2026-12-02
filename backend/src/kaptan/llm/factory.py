@@ -102,7 +102,14 @@ def build_live_provider(
             continue
         pricing = spec.price_usd_per_mtok
         client = _client(name, spec, key, http, settings)
-        providers[name] = StructuredProvider(client, budget, pricing=pricing, max_attempts=1 + spec.max_retries)
+        providers[name] = StructuredProvider(
+            client,
+            budget,
+            pricing=pricing,
+            max_attempts=1 + spec.max_retries,
+            request_token_limit=spec.max_request_tokens,
+            output_overhead_tokens=spec.output_overhead,
+        )
     guard_key = keys.get(models.guard.provider)
     guard_client = (
         None

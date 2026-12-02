@@ -35,7 +35,8 @@ class LLMRequest:
     inputs: Mapping[str, Any]
     output_schema: type[BaseModel] | None = None
     run_id: str | None = None
-    max_output_tokens: int = 2_048
+    #: The live registry caps this per agent (config/models.yaml `agents.*.max_output_tokens`).
+    max_output_tokens: int = 4_096
     #: Live mode only (never part of the replay key): the untrusted disclosure text the model reads
     #: (masked and fenced by the live provider) and trusted, structured task context (05 §2.3).
     document: str | None = None

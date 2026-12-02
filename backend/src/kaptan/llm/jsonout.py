@@ -19,6 +19,7 @@ _KEEP: Final = frozenset(
     {"type", "properties", "required", "items", "enum", "anyOf", "description", "minimum", "maximum",
      "minItems", "maxItems", "minLength", "maxLength"}
 )  # fmt: skip
+_DECODER: Final = json.JSONDecoder()
 _FENCE: Final = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$", re.I)
 REPAIR_MSG: Final = (
     "Önceki çıktın istenen JSON şemasına uymadı.\nDoğrulama hatası: {err}\n"
@@ -76,13 +77,13 @@ def portable_schema(schema: type[BaseModel]) -> dict[str, Any]:
 
 
 def parse_object(text: str, *, provider: str) -> dict[str, Any]:
-    """Model text → one JSON object (tolerates code fences and prose around the object)."""
+    """Model text → one JSON object (tolerates code fences and prose around the object).
+
+    The first complete object from the first `{` is decoded; a cut-off object never parses (no guessing)."""
     body = _FENCE.sub("", text or "").strip()
-    if not body.startswith("{"):
-        start, end = body.find("{"), body.rfind("}")
-        body = body[start : end + 1] if 0 <= start < end else body
+    start = body.find("{")
     try:
-        obj = json.loads(body)
+        obj = json.loads(body) if start < 0 else _DECODER.raw_decode(body, start)[0]
     except json.JSONDecodeError as exc:
         raise InvalidOutputError(f"{provider}: not JSON ({exc.msg})", provider=provider) from None
     if not isinstance(obj, dict):

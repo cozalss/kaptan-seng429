@@ -21,7 +21,7 @@ from pydantic import SecretStr
 
 from kaptan.llm.provider import ProviderError
 from kaptan.llm.registry import ProviderSpec
-from kaptan.llm.transport import InvalidOutputError, Sleep, post_json
+from kaptan.llm.transport import InvalidOutputError, Sleep, TruncatedOutputError, post_json
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +97,8 @@ class GeminiClient:
         if not candidates:
             reason = (body.get("promptFeedback") or {}).get("blockReason", "no candidates")
             raise ProviderError(f"{self.name}: empty answer ({reason})", provider=self.name)
+        if candidates[0].get("finishReason") == "MAX_TOKENS":
+            raise TruncatedOutputError(f"{self.name}: answer cut off at {max_tokens} max tokens", provider=self.name)
         parts = (candidates[0].get("content") or {}).get("parts") or []
         text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
         usage = body.get("usageMetadata") or {}
@@ -135,7 +137,7 @@ class OpenAICompatClient:
             "messages": [{"role": "system", "content": system}]
             + [{"role": m.role, "content": m.content} for m in messages],
             "temperature": 0,
-            "max_tokens": max_tokens + (spec.reasoning_buffer_tokens if spec.reasoning_effort else 0),
+            "max_tokens": max_tokens + spec.output_overhead,
         }
         if schema is not None and spec.response_format == "json_schema":
             payload["response_format"] = {
@@ -168,6 +170,8 @@ class OpenAICompatClient:
         choices = body.get("choices") or []
         if not choices:
             raise ProviderError(f"{self.name}: empty answer", provider=self.name)
+        if choices[0].get("finish_reason") == "length":
+            raise TruncatedOutputError(f"{self.name}: answer cut off at {max_tokens} max tokens", provider=self.name)
         message = choices[0].get("message") or {}
         text = message.get("content") or ""
         if not text.strip():

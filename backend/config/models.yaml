@@ -37,6 +37,10 @@ providers:
     max_retries: 2
     response_format: json_schema   # best-effort structured outputs (strict: false) on gpt-oss
     reasoning_effort: low
+    # Free tier: 8000 tokens per minute, and ONE request's prompt + max_tokens counts against it (HTTP 413
+    # "Request too large", 12-13k requested for evidence/skeptic on 2026-12-02). Bigger requests are trimmed
+    # (kaptan.llm.fit: similar disclosures, text tail, candidate tail, output budget) or Groq is skipped.
+    max_request_tokens: 8000
   ollama:
     # Local model, off unless OLLAMA_BASE_URL is set (M3 B3, FR-21). `base_url` below is only the
     # documented default; the setting overrides it. Appended after every chain (… → Groq → Ollama → HOLD).
@@ -71,12 +75,14 @@ guard:
 default_chain: [gemini, deepseek, groq]
 agents:
   classifier: {chain: [groq, gemini, deepseek], max_output_tokens: 600}
-  reader: {max_output_tokens: 1500}
+  # Output budgets: evidence (up to 25 picks with a reason each), reader and skeptic answers were cut at 1000/1500/900
+  # ("Unterminated string", HOLD.agent_failed, 2026-12-02). A cut answer is retried once with twice the budget.
+  reader: {max_output_tokens: 2500}
   # one-line summary of an important disclosure (kaptan.signal): the free tiers only, never the paid DeepSeek
   liner: {chain: [gemini, groq], max_output_tokens: 300}
   materiality: {max_output_tokens: 900}
-  evidence: {max_output_tokens: 1000}
-  skeptic: {chain: [groq, gemini, deepseek], max_output_tokens: 900}
+  evidence: {max_output_tokens: 3500}
+  skeptic: {chain: [groq, gemini, deepseek], max_output_tokens: 2000}
   compliance: {max_output_tokens: 1200}
   # RAGAS-style judge (kaptan.eval.ragas_eval, 08 §2; offline eval only, never in the graph). DeepSeek first:
   # a different family from the Gemini-first analysts and it leaves the free tiers to the live desk.
