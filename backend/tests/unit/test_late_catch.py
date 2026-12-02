@@ -201,3 +201,14 @@ def test_the_late_trace_row_is_a_valid_rule_trace_entry() -> None:
 
     row = trace_row(late_check(0.05, 170))
     assert RuleTraceEntry.model_validate(row).rule == "LATE.price_ran"
+
+
+def test_late_runs_skip_only_the_kap_lag_part_of_r11() -> None:
+    from kaptan.agents.context import DeskState
+    from kaptan.agents.nodes.decide import live_gate_fields
+
+    desk = DeskState(True, D(10), D(1), 0.5, D(1000), live=True, kap_delay_s=14_000.0, restrictions_age_h=2.0)
+    p = {"entry": "intraday_limit"}
+    assert live_gate_fields(p, desk)["kap_delay_s"] == 14_000.0  # on time: unchanged
+    late = live_gate_fields(p, desk, late=True)
+    assert late["kap_delay_s"] == 0.0 and late["restrictions_age_h"] == 2.0

@@ -188,7 +188,7 @@ def build_features(
     snapshot = dict(ctx.tools.features(d.fingerprint) or {})
     amount = reader_amount(reader)
     amounts = list(source_of(state, ctx).confirming(amount))  # what the gate's R14 gets as `regex_amounts`
-    last = Decimal(str((mat or {}).get("trade_day_close", {}).get("value") or desk.last_price))
+    last = Decimal(str(((mat or {}).get("trade_day_close") or {}).get("value") or desk.last_price))
     computed: dict[str, Any] = {
         "run_id": d.run_id,
         "disclosure_index": d.disclosure_index,

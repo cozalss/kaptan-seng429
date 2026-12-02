@@ -220,8 +220,11 @@ async def rule_engine(state: KaptanState, runtime: Runtime[RunContext]) -> dict[
     return update | {"proposal": proposal, "outcome": "PROPOSE"}
 
 
-def live_gate_fields(p: dict[str, Any], desk: DeskState) -> dict[str, Any]:
-    """The gate inputs only a real run computes (kaptan.risk.desk); none for a recorded run."""
+def live_gate_fields(p: dict[str, Any], desk: DeskState, *, late: bool = False) -> dict[str, Any]:
+    """The gate inputs only a real run computes (kaptan.risk.desk); none for a recorded run.
+
+    `late` (geç yakalama, 06 §5.1): R11's KAP-lag check is not applied. The lag is exactly why the run is late;
+    the price it let pass is judged by LATE.price_ran and the late entry instead. R11's other checks stay."""
     if not desk.live:
         return {}
     try:
@@ -231,7 +234,7 @@ def live_gate_fields(p: dict[str, Any], desk: DeskState) -> dict[str, Any]:
         schema_ok = False
     return {
         "restrictions_age_h": desk.restrictions_age_h,
-        "kap_delay_s": desk.kap_delay_s,
+        "kap_delay_s": 0.0 if late else desk.kap_delay_s,
         # R09 staleness matters for an order into the running session; an auction order is banded on the close.
         "price_age_s": desk.price_age_s if p.get("entry") == "intraday_limit" else 0.0,
         "daily_entries": desk.daily_entries,
@@ -297,7 +300,7 @@ def gate_inputs(state: KaptanState, ctx: RunContext, qty: int | None = None) -> 
         mode=desk.mode,
         live_armed=desk.live_armed,
         compliance_decision="escalate" if compliance == "escalate" else "pass",
-        **live_gate_fields(p, desk),
+        **live_gate_fields(p, desk, late=ctx.late is not None),
     )
     return order, gctx
 
