@@ -27,12 +27,17 @@ BASE_BACKOFF_S: Final = 0.5
 MAX_WAIT_S: Final = 30.0
 RETRYABLE_STATUS: Final = frozenset({408, 409, 429, 500, 502, 503, 504})
 _DAILY_MARKERS: Final = ("perday", "per_day", "per day", "requests per day", "tokens per day", "daily")
+_TOO_LONG_MARKERS: Final = ("reduce the length", "context_length_exceeded", "maximum context length")
 
 Sleep = Callable[[float], Awaitable[None]]
 
 
 class QuotaExhaustedError(ProviderError):
     """The provider says today's quota is used up: skip it for the rest of the day."""
+
+
+class PromptTooLongError(ProviderError):
+    """The request is over the model's context (Groq: "Please reduce the length of the messages")."""
 
 
 class InvalidOutputError(ProviderError):
@@ -129,6 +134,8 @@ async def post_json(
             raise QuotaExhaustedError(f"{provider}: daily quota exhausted", provider=provider)
         if resp.status_code == 400 and "json_validate_failed" in resp.text:  # Groq: output broke the schema
             raise InvalidOutputError(f"{provider}: model output failed JSON validation", provider=provider)
+        if resp.status_code in (400, 413) and any(m in resp.text.lower() for m in _TOO_LONG_MARKERS):
+            raise PromptTooLongError(f"{provider}: {_short_error(resp)}", provider=provider)
         if resp.status_code not in RETRYABLE_STATUS or attempt >= max_retries:
             log.warning("llm provider %s failed: %s", provider, _short_error(resp))
             raise ProviderError(f"{provider}: {_short_error(resp)}", provider=provider)

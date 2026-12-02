@@ -10,7 +10,7 @@ import respx
 from pydantic import SecretStr
 
 from kaptan.llm.budget import Caps
-from kaptan.llm.guard import GuardProvider, PromptGuardClient, chunks, to_score
+from kaptan.llm.guard import MAX_CALLS_FACTOR, GuardProvider, PromptGuardClient, chunks, split_in_two, to_score
 from kaptan.llm.injection_rules_tr import rule_hits, tr_lower
 from kaptan.llm.mask_persons import mask_persons
 from kaptan.llm.provider import LLMRequest
@@ -79,6 +79,51 @@ async def test_prompt_guard_scores_each_chunk_and_takes_the_max() -> None:
     assert result.extra["chunks_scored"] == 2 and result.extra["rule_hits"] == []
     assert result.usage.model_id == MODELS.guard.model
     assert json.loads(route.calls[0].request.content)["model"] == MODELS.guard.model
+
+
+TOO_LONG = {"error": {"message": "Please reduce the length of the messages or completion.", "type": "invalid_request"}}
+
+
+def _guard_reply(request: httpx.Request) -> httpx.Response:
+    """Groq's answer for Prompt Guard's 512-token context: a piece over 120 chars is 'too long' (tables, numbers)."""
+    content = json.loads(request.content)["messages"][0]["content"]
+    if len(content) > 120:
+        return httpx.Response(400, json=TOO_LONG)
+    score = "0.93" if "SAKLI" in content else "0.01"
+    return httpx.Response(200, json=chat_body(score, model=MODELS.guard.model))
+
+
+@respx.mock
+async def test_a_chunk_over_the_model_context_is_split_and_scored_not_dropped() -> None:
+    # GLYHO 1704853 (2026-12-01): 4 of 6 chunks answered "Please reduce the length" and the guard went rules-only.
+    route = respx.post(GROQ_URL).mock(side_effect=_guard_reply)
+    text = ("1.234.567 " * 15) + "SAKLI " + ("9,87 " * 8)  # one 196-char chunk of table-like numbers
+    async with httpx.AsyncClient() as http:
+        result = await GuardProvider(_client(http), MODELS.guard).complete(
+            LLMRequest("guard", "guard@1.1.0", {}, document=text)
+        )
+    assert "prompt_guard" not in result.extra  # it ran normally: not "unavailable"
+    assert result.output == {"injection_score": 0.93}  # the flagged half was scored
+    assert result.usage.model_id == MODELS.guard.model
+    sent = [json.loads(c.request.content)["messages"][0]["content"] for c in route.calls]
+    assert sent[0] == text and all(len(s) <= 120 for s in sent[1:])  # every scored piece fits
+    assert "".join(sent[1:]).replace(" ", "") == text.replace(" ", "")  # and together they are the whole chunk
+
+
+def test_split_in_two_cuts_at_the_space_nearest_the_middle() -> None:
+    assert split_in_two("12.345 67,89 1.000") == ("12.345", "67,89 1.000")
+    assert split_in_two("abcdef") == ("abc", "def")  # no space: the exact middle
+
+
+@respx.mock
+async def test_splitting_is_bounded_and_then_falls_back_to_rules_only() -> None:
+    respx.post(GROQ_URL).mock(return_value=httpx.Response(400, json=TOO_LONG))
+    async with httpx.AsyncClient() as http:
+        result = await GuardProvider(_client(http), MODELS.guard).complete(
+            LLMRequest("guard", "guard@1.1.0", {}, document="x" * 200)
+        )
+    assert result.extra["prompt_guard"] == "unavailable" and result.output == {"injection_score": 0.0}
+    assert respx.calls.call_count <= MAX_CALLS_FACTOR * MODELS.guard.max_chunks
 
 
 @respx.mock
