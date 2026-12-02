@@ -77,6 +77,7 @@ DEFERRED_REASON_TR: Final = {
     "llm_daily_cap": "Yapay zekâ sağlayıcılarının bugünkü ücretsiz kotası doldu.",
     "waiting_for_money": "Başlangıç paranı girene kadar KAPtan bildirimleri yorumlamaz.",
     "awaiting_prices": "Hissenin bugünkü kapanış fiyatı bekleniyor; gelince okunacak.",
+    "late_catch": "KAPtan kapalıyken kaçırdığı bildirimleri şimdi okuyor; uygunsa güncel fiyattan öneri yapar.",
     "paused": "Ara verdin: KAPtan bildirimleri okuyor ve saklıyor, ama ara bitene kadar değerlendirmiyor.",
 }
 

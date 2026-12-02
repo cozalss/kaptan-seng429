@@ -114,7 +114,14 @@ class LiveToolbox:
         return self.merge_inputs
 
     async def prepare_sizing(
-        self, event_type: str, *, equity_try: Decimal, upper_limit: Decimal | None, t_dec: datetime, personal: bool
+        self,
+        event_type: str,
+        *,
+        equity_try: Decimal,
+        upper_limit: Decimal | None,
+        t_dec: datetime,
+        personal: bool,
+        late: bool = False,
     ) -> SizingPlan | Unknown | None:
         """Run the live sizer once for this decision; afterwards `sizing()` serves its answer."""
         if not self._sizing_tried:
@@ -129,6 +136,7 @@ class LiveToolbox:
                         t_pub=d.published_at,
                         t_dec=t_dec,
                         self_index=d.disclosure_index,
+                        late=late,
                     )
                     self.correction = await correction_for(self.conn, event_type)
                 self.sizing_plan = plan_sizing(

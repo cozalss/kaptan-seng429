@@ -41,10 +41,23 @@ def feed_for(settings: Settings, pool: Any, redis: Any, deps: LiveDeps) -> Agent
     async def settle(now: datetime) -> int:
         return await settle_waiting(pool, deps, now)
 
+    async def quotes(ticker: str, now: datetime) -> object:
+        """Late catch-up in session: the share's delayed intraday bars (Yahoo, kaptan.prices.intraday)."""
+        from kaptan.prices.http import PoliteClient, make_http_client
+        from kaptan.prices.intraday import refresh_quotes
+
+        async with make_http_client() as http, pool.connection() as conn:
+            client = PoliteClient(http, min_interval_s=settings.prices_min_interval_s)
+            stored = await refresh_quotes(conn, [ticker], now, client=client)
+            await conn.commit()
+        return stored
+
     cfg = FeedConfig(
         max_runs_per_hour=settings.agent_max_runs_per_hour, max_runs_per_day=settings.agent_max_runs_per_day
     )
-    return AgentFeed(pool, redis, runner, cfg, budget_ok=budget_ok, settle=settle, now=lambda: datetime.now(UTC))
+    return AgentFeed(
+        pool, redis, runner, cfg, budget_ok=budget_ok, settle=settle, quotes=quotes, now=lambda: datetime.now(UTC)
+    )
 
 
 async def run_worker(settings: Settings, stop: asyncio.Event | None = None) -> int:

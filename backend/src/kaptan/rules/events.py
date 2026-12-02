@@ -64,6 +64,8 @@ class RuleInput:
     edge_unknown: str | None = None
     evidence_n: int | None = None
     evidence_card_id: str | None = None
+    #: Late mode only (kaptan.rules.late): late entry price / last close before publication − 1. None: on time.
+    late_move: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

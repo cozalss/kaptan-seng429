@@ -112,6 +112,7 @@ def rule_input(
         edge_unknown=unknown,
         evidence_n=m.get("evidence_n"),
         evidence_card_id=m.get("evidence_card_id"),
+        late_move=(sizing or {}).get("late_move"),
     )
 
 
@@ -188,6 +189,7 @@ async def prepare_live_sizing(state: KaptanState, ctx: RunContext) -> None:
         upper_limit=_dec(m["upper_limit"]) if m.get("upper_limit") else None,
         t_dec=decision_time(state, ctx),
         personal=ctx.desk.mode == "personal",
+        late=ctx.late is not None,
     )
 
 
@@ -370,7 +372,13 @@ def approval_card(state: KaptanState, ctx: RunContext, created_at: Any) -> dict[
         "decision_comment": None,
         "approved_notional_try": None,
         "is_fixture": d.is_fixture,
+        **late_fields(ctx),
     }
+
+
+def late_fields(ctx: RunContext) -> dict[str, str]:
+    """ "Geç yakalandı (…)" on a late-caught card only: an on-time card keeps exactly its keys."""
+    return {} if ctx.late is None else {"late_tr": ctx.late.label_tr()}
 
 
 def outside_list_note(ctx: RunContext, event_type: str) -> str | None:

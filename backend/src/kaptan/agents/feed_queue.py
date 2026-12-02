@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Final
 
+from kaptan.agents.late_window import LATE_LOOKBACK_GONE, in_lookback
 from kaptan.prices.calendar import CalendarRangeError
 from kaptan.sizing.entry import entry_plan
 
@@ -38,6 +39,8 @@ class Waiting:
     published_at: datetime
     in_universe: bool
     has_text: bool
+    #: Caught up late (kaptan.agents.late_catch): it waits while inside the lookback, not inside its §5 window.
+    late: bool = False
 
 
 def entry_window_open(published_at: datetime, now: datetime) -> bool:
@@ -57,6 +60,15 @@ def unrun_reason(status: str, reason: str | None, has_text: bool) -> str:
     return reason or "not_run"
 
 
+def still_open(row: Waiting, now: datetime) -> bool:
+    """An on-time row waits inside its §5 window; a late-caught one inside the catch-up lookback."""
+    return in_lookback(row.published_at, now) if row.late else entry_window_open(row.published_at, now)
+
+
+def _closed_reason(row: Waiting) -> str:
+    return LATE_LOOKBACK_GONE if row.late else unrun_reason(row.status, row.reason, row.has_text)
+
+
 def _priority(row: Waiting) -> tuple[bool, int, float, int]:
     return (not row.in_universe, TIERS.get(row.route, LAST_TIER), -row.published_at.timestamp(), -row.index)
 
@@ -73,11 +85,7 @@ def split_waiting(
     An open `running` row belongs to `replay_pending`; an open `awaiting_text` row waits unless its text is
     already there (its `text` entry was lost)."""
     all_rows = tuple(rows)
-    closed = tuple(
-        (r, unrun_reason(r.status, r.reason, r.has_text))
-        for r in all_rows
-        if not entry_window_open(r.published_at, now)
-    )
+    closed = tuple((r, _closed_reason(r)) for r in all_rows if not still_open(r, now))
     gone = {r.index for r, _reason in closed}
     runnable = (
         r

@@ -38,6 +38,7 @@ from kaptan.agents.context import (
 )
 from kaptan.agents.explain import assemble
 from kaptan.agents.graph import compile_graph
+from kaptan.agents.late_catch import late_of
 from kaptan.agents.reader_facts import attachment_facts
 from kaptan.agents.run_rows import write_run_rows
 from kaptan.agents.runner import AUDIT_STRATEGY_VERSION, audit_outcome
@@ -234,6 +235,7 @@ async def build_live_context(
         ),
         prompt_manifest_hash=graph_version(),  # NFR-07: <prompt manifest>@<git sha>
         decided_after=now,
+        late=await late_of(conn, index),  # geç yakalama: the next executable entry, LATE.price_ran
     )
     ctx = await with_active_limits(conn, ctx)  # FR-33: the limit version active now
     ctx = await with_active_rules(conn, ctx)  # the thresholds the learning loop left active (kaptan.learn)

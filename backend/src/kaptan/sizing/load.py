@@ -20,8 +20,10 @@ from kaptan.evidence.params import DEFAULT_HORIZONS
 from kaptan.evidence.service import study_events
 from kaptan.evidence.sessions import last_known_session
 from kaptan.prices.calendar import next_session
-from kaptan.prices.reads import adv20, latest_mark
+from kaptan.prices.intraday import latest_quote
+from kaptan.prices.reads import adv20, close_on, latest_mark
 from kaptan.sizing.costs import HLC
+from kaptan.sizing.late_entry import close_before
 from kaptan.sizing.params import DEFAULT_SIZING
 from kaptan.sizing.plan import SizingInputs
 
@@ -56,8 +58,15 @@ async def load_sizing_inputs(
     t_pub: datetime,
     t_dec: datetime,
     self_index: int,
+    late: bool = False,
 ) -> SizingInputs:
     now_mark = await latest_mark(conn, ticker, t_dec)
+    ref_price = None if now_mark is None else now_mark.price
+    pub_close = None
+    if late:  # the next executable price: the latest delayed intraday quote in session (kaptan.sizing.late_entry)
+        quote = await latest_quote(conn, ticker, t_dec)
+        ref_price = None if quote is None else quote.price
+        pub_close = await close_on(conn, ticker, close_before(t_pub))
     pre_mark = await latest_mark(conn, ticker, t_pub)
     bars, raw_last = await bars_until(conn, ticker, t_dec, DEFAULT_SIZING.atr_window + 1)
     adv = await adv20(conn, ticker, next_session(last_known_session(t_dec)))
@@ -69,11 +78,13 @@ async def load_sizing_inputs(
         event_type=event_type,
         t_pub=t_pub,
         t_dec=t_dec,
-        ref_price=None if now_mark is None else now_mark.price,
+        ref_price=ref_price,
         p_pre=None if pre_mark is None else pre_mark.price,
         bars=bars,
         raw_last_close=raw_last,
         adv20_try=adv,
         type_study=kind,
         firm_study=firm,
+        late=late,
+        pub_close=pub_close,
     )

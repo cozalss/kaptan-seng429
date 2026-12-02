@@ -22,10 +22,14 @@ visible row, stage `text` after the detail fetcher stored its text). For each en
    (`waiting_for_money`), is still listed, and is re-driven by the first sweep after the money exists.
    Tatil modu (`ops.preferences.pause_until` in the future) is the same hold with the reason `paused`.
    llm-route rows may use only part of a cap, so a flood of them leaves room for an E row.
-5. **Re-drive:** housekeeping (`sweep`) ends what can no longer run and puts deferred rows back on the stream in
+5. **Geç yakalama** (kaptan.agents.late_catch, 2026-12-02): on start and in every sweep, E1/E2 rows that ended
+   `window_closed` / `expired_unrun` only because KAPtan was off or behind, published since the previous trading
+   session, become `deferred` (`late_catch`, `late_at`). They wait inside that lookback instead of their §5 window,
+   run with the next executable entry (an intraday quote is fetched first in session) and LATE.price_ran.
+6. **Re-drive:** housekeeping (`sweep`) ends what can no longer run and puts deferred rows back on the stream in
    priority order, as many as the caps have room for. They then take the normal path below, so the ack, the
    crash replay and the idempotency are the same as for a new entry.
-6. **Ack after persist:** the entry is XACKed only after the run's transaction (which also writes the
+7. **Ack after persist:** the entry is XACKed only after the run's transaction (which also writes the
    feed row) committed. A crash before that leaves the entry pending; on restart the consumer reads its
    own pending entries first (`XREADGROUP … 0`) and claims stale ones of dead consumers (`XAUTOCLAIM`).
    A row found `running` is resumed (from its checkpoint with CHECKPOINTER=postgres) without counting
@@ -50,6 +54,8 @@ from kaptan.agents import db as q
 from kaptan.agents.context import Restriction
 from kaptan.agents.feed_queue import Waiting, cap_reason, entry_window_open, pick_redrive, split_waiting, unrun_reason
 from kaptan.agents.feed_run import LiveResult
+from kaptan.agents.late_catch import catch_up
+from kaptan.agents.late_window import LATE_LOOKBACK_GONE, in_lookback
 from kaptan.agents.nodes.screen import _veto_reasons
 from kaptan.agents.price_wait import AWAITING_PRICES, waits_for_close
 from kaptan.ingest.publish import AGENT_STREAM, AGENT_STREAM_MAXLEN
@@ -57,6 +63,7 @@ from kaptan.ingest.subject_routes import DETAIL_ROUTES
 from kaptan.llm.budget import DayUsage
 from kaptan.ops.pause import PAUSED, paused_until
 from kaptan.portfolio.ledger import started as book_started
+from kaptan.risk.desk import is_session_open
 from kaptan.risk.watch import is_watched
 from kaptan.text.turkish import IST
 
@@ -79,9 +86,9 @@ SELECT d.origin, d.ingest_source, d.subject_route, d.primary_ticker, d.reason, d
                         AND a.status IN ('queued', 'running')) AS has_text
   FROM core.disclosures d WHERE d.disclosure_index = %s
 """
-FEED_ROW_SQL: Final = "SELECT status, attempts, reason FROM ops.agent_feed WHERE disclosure_index = %s"
+FEED_ROW_SQL: Final = "SELECT status, attempts, reason, late_at FROM ops.agent_feed WHERE disclosure_index = %s"
 WAITING_SQL: Final = """
-SELECT f.disclosure_index, f.status, f.reason, d.subject_route, d.published_at,
+SELECT f.disclosure_index, f.status, f.reason, f.late_at, d.subject_route, d.published_at,
        (coalesce(i.in_universe, false)
         OR EXISTS (SELECT 1 FROM core.watchlist w WHERE w.ticker = d.primary_ticker)) AS in_universe,
        EXISTS (SELECT 1 FROM core.disclosure_texts t WHERE t.disclosure_index = d.disclosure_index
@@ -140,6 +147,7 @@ async def dead_letter(redis: Any, index: int, stream_id: str | None, reason: str
 Runner = Callable[[Any, int, datetime], Awaitable[LiveResult]]
 BudgetCheck = Callable[[], Awaitable[bool]]
 Settle = Callable[[datetime], Awaitable[int]]
+Quotes = Callable[[str, datetime], Awaitable[object]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,6 +201,7 @@ def _waiting(row: dict[str, Any]) -> Waiting:
         published_at=row["published_at"],
         in_universe=bool(row["in_universe"]),
         has_text=bool(row["has_text"]),
+        late=row.get("late_at") is not None,
     )
 
 
@@ -249,6 +258,7 @@ class AgentFeed:
         *,
         budget_ok: BudgetCheck | None = None,
         settle: Settle | None = None,
+        quotes: Quotes | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.pool = pool
@@ -257,6 +267,7 @@ class AgentFeed:
         self.cfg = cfg or FeedConfig()
         self.budget_ok = budget_ok
         self.settle = settle
+        self.quotes = quotes
         self.now = now
         #: Re-driven rows still on the stream: a slow consumer must not get them queued again every minute.
         self._queued: frozenset[int] = frozenset()
@@ -310,7 +321,10 @@ class AgentFeed:
             reason = scope_reason(disc)
             if reason is not None:
                 return await self._mark(conn, index, "skipped", reason, stream_id)
-            if not entry_window_open(disc["published_at"], self.now()):
+            late = feed is not None and feed.get("late_at") is not None
+            if late and not in_lookback(disc["published_at"], self.now()):  # geç yakalama: lookback passed
+                return await self._mark(conn, index, "expired_unrun", LATE_LOOKBACK_GONE, stream_id)
+            if not late and not entry_window_open(disc["published_at"], self.now()):
                 return await self._window_closed(conn, index, feed, disc, stream_id)
             if not disc["has_text"]:
                 return await self._mark(conn, index, "awaiting_text", None, stream_id)
@@ -335,7 +349,18 @@ class AgentFeed:
                     log.info("disclosure %s deferred: %s", index, capped)
                     return await self._mark(conn, index, "deferred", capped, stream_id)
             await conn.commit()
+            if late:
+                await self._fresh_quote(ticker)
             return await self._run(conn, index, stream_id)
+
+    async def _fresh_quote(self, ticker: str) -> None:
+        """Late mode in session: fetch the share's delayed intraday quote first (the late entry's price)."""
+        if self.quotes is None or not is_session_open(self.now()):
+            return
+        try:
+            await self.quotes(ticker, self.now())
+        except Exception:  # no fresh quote: the sizer reads the latest mark and R09 judges its age
+            log.exception("late catch-up: intraday quote of %s not fetched", ticker)
 
     async def _run(self, conn: Any, index: int, stream_id: str | None) -> Handled:
         now = self.now()
@@ -426,6 +451,15 @@ class AgentFeed:
         self._queued = self._queued | set(redriven)
         return Swept(len(closed), redriven)
 
+    async def catch_up(self) -> tuple[int, ...]:
+        """Geç yakalama (kaptan.agents.late_catch): missed E1/E2 rows become `deferred`; the sweep re-drives them."""
+        try:
+            async with self.pool.connection() as conn:
+                return await catch_up(conn, self.now())
+        except Exception:  # never stops the worker: the next sweep tries again (rows are marked one by one)
+            log.exception("late catch-up failed; retried in the next sweep")
+            return ()
+
     async def _picks(self, conn: Any, waiting: list[Waiting]) -> tuple[Waiting, ...]:
         if not waiting or (self.budget_ok is not None and not await self.budget_ok()):
             return ()
@@ -442,6 +476,7 @@ class AgentFeed:
             if closed:
                 log.info("settled %d runs waiting on approval", closed)
         await self.replay_pending()
+        await self.catch_up()
         swept = await self.sweep()
         if swept.expired or swept.redriven:
             log.info("feed sweep: %d expired unrun, %d re-driven", swept.expired, len(swept.redriven))

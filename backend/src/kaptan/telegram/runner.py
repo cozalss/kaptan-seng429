@@ -151,7 +151,13 @@ async def announce_suggestions(
         ticker = str(data["ticker"])
         if ticker in prefs["muted"] or state.get("chat_id") is None or quiet_reason(state, prefs, now):
             continue  # a suggestion is still on the home screen; quiet hours and muted companies stay quiet
-        text = fmt.suggestion(ticker, str(data.get("side") or ""), str(data.get("headline_tr") or ""))
+        late = data.get("late_tr")
+        text = fmt.suggestion(
+            ticker,
+            str(data.get("side") or ""),
+            str(data.get("headline_tr") or ""),
+            late=late if isinstance(late, str) else None,
+        )
         try:
             await api.send_message(int(state["chat_id"]), text)
         except TelegramError as exc:

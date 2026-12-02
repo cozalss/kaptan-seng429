@@ -218,6 +218,12 @@
     "null"
    ]
   },
+  "late_tr": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
   "compliance_summary_tr": {
    "type": "string"
   },

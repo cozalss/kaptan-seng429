@@ -227,6 +227,12 @@
         "null"
        ]
       },
+      "late_tr": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
       "compliance_summary_tr": {
        "type": "string"
       },
@@ -597,6 +603,12 @@
        "type": "number"
       },
       "outside_list_note_tr": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "late_tr": {
        "type": [
         "string",
         "null"

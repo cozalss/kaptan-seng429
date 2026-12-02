@@ -27,6 +27,7 @@ from kaptan.rules.sizing import Sizing, SizingInput
 from kaptan.sizing.costs import HLC, CostBreakdown, atr, cost_model, daily_sigma, median_cs_spread, stop_pct
 from kaptan.sizing.edge import EdgeEstimate, shrunk_edge
 from kaptan.sizing.entry import EntryPlan, entry_plan
+from kaptan.sizing.late_entry import late_entry_plan, late_move
 from kaptan.sizing.params import DEFAULT_SIZING, SizingParams
 
 BPS: Final = Decimal(10_000)
@@ -49,11 +50,14 @@ class SizingInputs:
     adv20_try: Decimal | None
     type_study: StudyResult | None
     firm_study: StudyResult | None
+    #: Late mode ("geç yakalama", kaptan.sizing.late_entry): a missed §5 window takes the next executable entry.
+    late: bool = False
+    pub_close: Decimal | None = None  # late mode: the last raw close before publication (LATE.price_ran)
 
 
 @dataclass(frozen=True, slots=True)
 class Unknown:
-    reason: str  # no_price | missed | no_atr | no_volatility | no_spread | no_adv | no_evidence | ...
+    reason: str  # no_price | missed | late_no_ref | no_atr | no_volatility | no_spread | no_adv | no_evidence | ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +73,8 @@ class SizingPlan:
     costs: CostBreakdown
     edge: EdgeEstimate
     holding_days: tuple[int, int]
+    #: Late mode only: late entry price / last close before publication − 1 (None on the on-time path).
+    late_move: Decimal | None = None
 
     @property
     def expected_edge_bps(self) -> int:
@@ -79,7 +85,7 @@ class SizingPlan:
         return int((self.costs.round_trip_used * BPS).to_integral_value(rounding=ROUND_CEILING))
 
     def tool_doc(self) -> dict[str, Any]:
-        return {
+        doc: dict[str, Any] = {
             "ref_price": _num(self.ref_price.quantize(CENT, rounding=ROUND_HALF_UP)),
             "stop_pct": float(self.stop_pct),
             "holding_days": list(self.holding_days),
@@ -91,6 +97,9 @@ class SizingPlan:
             "limit_price": _num(self.limit_price),
             "evidence_multiplier": _num(self.evidence_multiplier),
         }
+        if self.late_move is not None:  # only a late run carries it: the on-time answer keeps its keys
+            doc["late_move"] = float(self.late_move)
+        return doc
 
 
 def _num(x: Decimal) -> int | float:
@@ -142,6 +151,12 @@ def plan_sizing(
     entry = entry_plan(
         x.event_type, x.t_pub, x.t_dec, p_pre=x.p_pre, p_now=x.ref_price, near_upper=near_upper, params=p
     )
+    move = None
+    if entry is None and x.late:
+        move = late_move(x.pub_close, x.ref_price)
+        if move is None:
+            return Unknown("late_no_ref")
+        entry = late_entry_plan(x.t_dec)
     if entry is None:
         return Unknown("missed")
     atr_adj = atr(x.bars, p.atr_window, p.min_window_obs)
@@ -184,4 +199,5 @@ def plan_sizing(
         costs=costs,
         edge=edge,
         holding_days=p.holding[x.event_type],
+        late_move=move,
     )

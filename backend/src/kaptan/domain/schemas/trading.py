@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SerializerFunctionWrapHandler, field_validator, model_serializer
 
 from kaptan.domain.schemas._base import (
     Confidence,
@@ -113,6 +113,8 @@ class ApprovalCard(KModel):
     size_multiplier: float
     #: Set when the stock is outside KAPtan's list and was analysed only because you watch it (thin trading).
     outside_list_note_tr: str | None
+    #: "Geç yakalandı (bildirim 08:57, KAPtan 12:51'de gördü)": the notice's entry window passed while KAPtan was off.
+    late_tr: str | None = None
     compliance_summary_tr: str
     rule_trace_summary: list[RuleTraceEntry]
     degraded: bool
@@ -125,6 +127,14 @@ class ApprovalCard(KModel):
     decision_comment: str | None
     approved_notional_try: float | None
     is_fixture: bool
+
+    @model_serializer(mode="wrap")
+    def _late_only_when_late(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """An on-time card keeps exactly its keys: `late_tr` is sent only on a late-caught card."""
+        data: dict[str, Any] = handler(self)
+        if data.get("late_tr") is None:
+            data.pop("late_tr", None)
+        return data
 
 
 def _trimmed_max_500(v: str) -> str:

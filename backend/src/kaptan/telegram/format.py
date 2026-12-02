@@ -107,10 +107,13 @@ def keyboard(sigs: Sequence[SignalLike]) -> dict[str, Any]:
     return {"inline_keyboard": rows}
 
 
-def suggestion(ticker: str, side: str, reason: str) -> str:
-    """ "KAPtan: THYAO için al önerisi hazır" and the one-line reason. No approve button, no amounts."""
+def suggestion(ticker: str, side: str, reason: str, late: str | None = None) -> str:
+    """ "KAPtan: THYAO için al önerisi hazır" and the one-line reason. No approve button, no amounts.
+    `late`: the card's "Geç yakalandı (bildirim 08:57, KAPtan 12:51'de gördü)" line (times only, never money)."""
     word = "al" if side == "buy" else "sat"
     rows = [f"KAPtan: <b>{esc(ticker)}</b> için {word} önerisi hazır."]
+    if late:
+        rows.append(f"<i>{esc(late[:120])}</i>")
     if reason:
         rows.append(esc(reason[:200]))
     rows.append("Karar uygulamada; burada onaylanmaz.")

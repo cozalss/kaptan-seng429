@@ -150,3 +150,42 @@ async def test_live_graph_without_ranges_holds(pg: DictConn) -> None:
     state, live = await _run(pg, "sizing-live-hold")
     assert state["outcome"] == "HOLD" and state["proposal"] is None
     assert getattr(live.sizing_plan, "reason", None) == "no_atr" and live.sizing(live.fp) is None
+
+
+async def _run_late(conn: DictConn, thread: str) -> dict[str, Any]:
+    """The same notice caught up late: KAPtan was off overnight and saw it at 12:00 of the entry session."""
+    from kaptan.agents.late_window import LateCatch
+
+    pub, seen = at(DAYS[PUB_IDX], 19), at(DAYS[PUB_IDX + 1], 12)
+    ctx = context_for(RUN, published_at=pub)
+    disclosure = replace(ctx.disclosure, is_fixture=False)
+    live = LiveToolbox(conn, disclosure, base=ReplayToolbox())
+    late = LateCatch(published_at=pub, seen_at=seen, caught_at=seen)
+    run_ctx = replace(ctx, disclosure=disclosure, tools=live, provider=_CitingProvider(), decided_after=seen, late=late)
+    return dict(await run_graph(run_ctx, thread))
+
+
+async def test_late_graph_proposes_at_the_next_price_and_says_so(pg: DictConn) -> None:
+    await _world(pg)
+    state = await _run_late(pg, "sizing-live-late")
+    assert state["outcome"] == "PROPOSE", state.get("rules")
+    p, card = state["proposal"], state["approval_card"]
+    assert p["entry"] == "intraday_limit"  # the auction was gone: the session's continuous trading
+    # that day's open (the latest mark at 12:00; the synthetic open equals the close), not the close before the notice
+    assert Decimal(str(p["ref_price"])) == _d(STOCK[PUB_IDX + 1]).quantize(Decimal("0.01"))
+    trace = {r["rule"]: r for r in state["rules"]["trace"]}
+    assert trace["LATE.price_ran"]["passed"] is True
+    assert card["late_tr"].startswith("Geç yakalandı (bildirim ") and "'de gördü)" in card["late_tr"]
+
+
+async def test_late_graph_skips_when_the_price_already_ran(pg: DictConn) -> None:
+    await _world(pg)
+    await pg.execute(
+        "UPDATE core.prices_daily SET open = open * 1.05 WHERE ticker = %s AND d = %s AND source = 'isyatirim'",
+        (TICKER, DAYS[PUB_IDX + 1]),
+    )
+    state = await _run_late(pg, "sizing-live-late-ran")
+    assert state["outcome"] == "NO_TRADE" and state["proposal"] is None
+    row = next(r for r in state["rules"]["trace"] if r["rule"] == "LATE.price_ran")
+    assert row["passed"] is False and row["detail_tr"].startswith("Fiyat çoktan kaçtı: +%4,5")
+    assert "LATE_PRICE_RAN" in state["rules"]["reason_codes"]

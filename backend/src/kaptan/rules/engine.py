@@ -14,6 +14,8 @@ from typing import Final, Literal
 
 from kaptan.rules.events import EVENT_RULES, Check, RuleInput
 from kaptan.rules.format import accusative, fmt_dec, fmt_pct, fmt_ratio_x, fmt_signed_pct
+from kaptan.rules.late import CODE as LATE_CODE
+from kaptan.rules.late import late_check
 from kaptan.rules.params import DEFAULT_PARAMS, RuleParams
 
 Outcome = Literal["PROPOSE", "NO_TRADE", "HOLD"]
@@ -30,6 +32,7 @@ REASON_ORDER: Final = (
     "INJECTION_REVIEW",
     "E_RULE_NOT_MET",
     "EDGE_BELOW_COST",
+    "LATE_PRICE_RAN",
     "EDGE_UNKNOWN",
     "LEAKAGE_HALF",
     "LEAKAGE_SKIP",
@@ -40,6 +43,10 @@ AGENT_TR: Final = {"classifier": "Sınıflandırıcı", "reader": "Okuyucu", "ma
 EDGE_UNKNOWN_TR: Final = {
     "no_evidence": ("NO_EVIDENCE", "Kazanç tahmini yapılamadı: fiyatı ölçülebilen benzer geçmiş olay yok."),
     "missed": ("EDGE_UNKNOWN", "Bu haber için alım zamanı geçti: plan kurulamadı."),
+    "late_no_ref": (
+        "EDGE_UNKNOWN",
+        "Geç yakalandı, ama bildirimden önceki kapanış fiyatı yok: fiyatın ne kadar kaçtığı ölçülemedi.",
+    ),
     "no_price": ("EDGE_UNKNOWN", "Kazanç tahmini yapılamadı: güncel fiyat yok."),
     "no_atr": ("EDGE_UNKNOWN", "Kazanç tahmini yapılamadı: yeterli günlük fiyat geçmişi yok."),
     "no_volatility": ("EDGE_UNKNOWN", "Kazanç tahmini yapılamadı: yeterli günlük fiyat geçmişi yok."),
@@ -191,6 +198,11 @@ def _edge_and_evidence(
     )
     if not edge_ok:
         return checks, [*codes, "EDGE_BELOW_COST"], m_leak
+    if x.late_move is not None:  # late mode only (kaptan.rules.late): the on-time path never has a move
+        late = late_check(x.late_move, edge)
+        checks.append(late)
+        if not late.passed:
+            return checks, [*codes, LATE_CODE], m_leak
     n = x.evidence_n or 0
     n_ok = n >= p.min_evidence_n and x.evidence_card_id is not None
     n_detail = "Yeterli sayıda benzer olay var." if n_ok else "Benzer olay sayısı yetersiz."
@@ -237,7 +249,9 @@ def decide(x: RuleInput, params: RuleParams = DEFAULT_PARAMS) -> RuleResult:
 
     if x.any_injection_flag:
         codes.append("INJECTION_REVIEW")
-    blocking = {"SKEPTIC_VETO", "AVOID_LIST", "NO_EVIDENCE", "LEAKAGE_SKIP", "EDGE_BELOW_COST", "EDGE_UNKNOWN"}
+    blocking = {
+        "SKEPTIC_VETO", "AVOID_LIST", "NO_EVIDENCE", "LEAKAGE_SKIP", "EDGE_BELOW_COST", "EDGE_UNKNOWN", LATE_CODE,
+    }  # fmt: skip
     proposes = met and not blocking.intersection(codes)
     if proposes:
         codes.append(f"{x.event_type}_RULE_MET")

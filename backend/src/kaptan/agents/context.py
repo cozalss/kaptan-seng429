@@ -10,6 +10,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from kaptan.agents.late_window import LateCatch
 from kaptan.agents.reader_facts import AttachmentFacts
 from kaptan.agents.tools import Toolbox
 from kaptan.llm.provider import LLMProvider, fingerprint
@@ -99,6 +100,9 @@ class RunContext:
     regulation: tuple[dict[str, Any], ...] = ()
     #: When a feed run really started: a run deferred by the cap decides then, not at `available_at`.
     decided_after: datetime | None = None
+    #: "Geç yakalama" (kaptan.agents.late_catch): set when the run catches up a notice whose §5 window passed
+    #: while KAPtan was off or behind; the sizer then takes the next executable entry and LATE.price_ran applies.
+    late: LateCatch | None = None
 
     def similar_context(self) -> list[dict[str, Any]]:
         """The TASK_CONTEXT rows of `similar` (ids, dates, codes; never the untrusted snippet text)."""
