@@ -79,3 +79,11 @@ describe("Öneriye düşenler", () => {
     );
   });
 });
+
+describe("Geç yakalanan öneri", () => {
+  it("carries the card's late line, and null on an on-time card", () => {
+    const late = { ...card("l", "2027-01-06T09:00:00Z", "pending"), late_tr: "Geç yakalandı (bildirim 08:57, KAPtan 12:51'de gördü)" };
+    const rows = suggestedRows([late, card("o", "2027-01-05T09:00:00Z", "pending")], []);
+    expect(rows.map((r) => r.late)).toEqual(["Geç yakalandı (bildirim 08:57, KAPtan 12:51'de gördü)", null]);
+  });
+});

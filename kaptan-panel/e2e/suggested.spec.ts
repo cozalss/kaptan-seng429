@@ -29,4 +29,18 @@ test.describe("Öneriye düşenler", () => {
     await expect(page).toHaveURL(/\/oneri\/[^/]+$/);
     expect(errors).toEqual([]);
   });
+
+  test("a late-caught suggestion says so on /oneriler and on its page, with both times", async ({ page }) => {
+    const errors = trackErrors(page);
+    await seedMock(page, {});
+    await loginApi(page);
+    await page.goto("/oneriler");
+    const row = page.getByRole("list", { name: "Öneriler: Hepsi" }).getByRole("link").filter({ hasText: "KRGMD" });
+    await expect(row).toContainText("Geç yakalandı (bildirim 08:17, KAPtan 10:05'de gördü)");
+    await page.goto("/oneri/prop-day-e2-krgmd");
+    const note = page.getByRole("complementary", { name: "Geç yakalanan öneri" });
+    await expect(note).toContainText("Geç yakalandı (bildirim 08:17, KAPtan 10:05'de gördü)");
+    await expect(note).toContainText("o anki fiyatla");
+    expect(errors).toEqual([]);
+  });
 });

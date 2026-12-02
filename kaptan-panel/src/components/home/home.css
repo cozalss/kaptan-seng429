@@ -986,6 +986,15 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* "Geç yakalandı (…)": a suggestion KAPtan checked after it was off; ochre rule, readable without colour. */
+.hm-sg-late {
+  justify-self: start;
+  padding-left: var(--space-2);
+  border-left: 3px solid var(--ochre);
+  font-size: var(--text-dense);
+  font-weight: 650;
+  color: var(--ink);
+}
 .hm-sg-said {
   font-size: var(--text-dense);
   color: var(--ink-soft);

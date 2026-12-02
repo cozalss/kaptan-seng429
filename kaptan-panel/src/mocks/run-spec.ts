@@ -102,6 +102,8 @@ export interface RunSpec {
   tokens: [number, number];
   /** Verbatim phrases the Classifier quotes (default: the body's first sentence). */
   classifierQuotes?: ReadonlyArray<{ field: string; quote: string }>;
+  /** Geç yakalama: KAPtan was off and first saw the notice at this time (ISO); the card says so. */
+  lateSeenAtIso?: string;
   /** Verbatim phrases to mark as source spans in the TR text (field → phrase). */
   sourceSpans?: ReadonlyArray<{ field: string; quote: string }>;
 }

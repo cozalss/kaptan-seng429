@@ -19,7 +19,7 @@ import type {
   TradeProposal,
 } from "@/lib/domain";
 import { strengthForN, RISK_GATE_ORDER, RISK_RULES } from "@/lib/domain";
-import { fmtPct } from "@/lib/format";
+import { fmtPct, fmtTime } from "@/lib/format";
 import { approvalExpiry } from "@/lib/time";
 import { sha256Hex } from "@/lib/hash";
 import { issuer } from "./issuers";
@@ -375,7 +375,7 @@ function proposalOf(spec: RunSpec, card: EvidenceCard | null): TradeProposal | n
 
 function approvalOf(spec: RunSpec, proposal: TradeProposal, card: EvidenceCard | null): ApprovalCard {
   const d = spec.decision;
-  const created = plusMs(spec.publishedAtIso, 48_000);
+  const created = plusMs(spec.lateSeenAtIso ?? spec.publishedAtIso, 48_000); // a late card is made when KAPtan saw it
   const finalNotional = round(proposal.limit_price * proposal.requested_qty, 0);
   return {
     kind: "trade_approval",
@@ -409,6 +409,9 @@ function approvalOf(spec: RunSpec, proposal: TradeProposal, card: EvidenceCard |
     skeptic_note_tr: spec.skeptic?.counter_tr ?? "Şüpheci ek bir risk bulmadı.",
     size_multiplier: spec.skeptic?.multiplier ?? 1,
     outside_list_note_tr: null,
+    ...(spec.lateSeenAtIso
+      ? { late_tr: `Geç yakalandı (bildirim ${fmtTime(spec.publishedAtIso)}, KAPtan ${fmtTime(spec.lateSeenAtIso)}'de gördü)` }
+      : {}),
     compliance_summary_tr: spec.compliance === "escalate" ? "Tedbir yok; bir kontrol insan incelemesi istiyor." : "Tedbir yok, injection yok.",
     rule_trace_summary: spec.ruleTrace,
     degraded: false,

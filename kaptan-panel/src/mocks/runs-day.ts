@@ -212,6 +212,7 @@ export const DAY_SPECS: readonly RunSpec[] = [
     ruleTrace: [trace("E2.open_market", true, "borsada", "piyasadan", "Borsada alım."), ...commonTrace("+%6,1", true, "2,0×", true, 9)],
     reasonCodes: ["E2_RULE_MET"], compliance: "pass", guardScore: 0.02,
     proposal: { refPrice: 57.75, qty: 380, stopPct: 0.1, holding: [20, 60], edgeBps: 66, costBps: 33, requestedNotional: 44_000, entry: "intraday_limit" },
+    lateSeenAtIso: at("10:05"),
     decision: { status: "rejected", by: "sen", atIso: at("10:20"), comment: "Hacim anormal; manipülasyon şüphesi taşıyan bir harekete girmek istemiyorum." },
     llmCalls: 5, tokens: [13_200, 1_900],
   }),

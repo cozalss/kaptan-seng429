@@ -48,6 +48,7 @@ function SuggestedItem({ row: r, scale }: { row: SuggestedRow; scale: number }) 
           <strong>{r.ticker}</strong> {titleTr(shortName(r.company))}
         </span>
         <span className="hm-sg-line">{r.line}</span>
+        {r.late ? <span className="hm-sg-late">{r.late}</span> : null}
         <span className="hm-sg-said">
           <span className="hm-sg-verb" data-action={r.verb}>
             {r.verb === "al" ? "AL" : "SAT"}

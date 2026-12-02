@@ -62,6 +62,8 @@ export interface SuggestedRow {
   ifFollowed: boolean;
   /** Why there is no result yet, when there is none. */
   pending: string | null;
+  /** Caught up after KAPtan was off: "Geç yakalandı (…)"; null when on time. */
+  late: string | null;
 }
 
 /** Why KAPtan suggested it, from the past cases on the card; the kind of news when there are none. */
@@ -101,6 +103,7 @@ export function suggestedRows(cards: readonly ApprovalCard[], track: readonly Tr
         ratio: t?.return_ratio ?? null,
         ifFollowed: t ? isIfFollowed(t.decision) : state !== "onayladin",
         pending: pendingWord(state, t),
+        late: c.late_tr ?? null,
       };
     });
 }

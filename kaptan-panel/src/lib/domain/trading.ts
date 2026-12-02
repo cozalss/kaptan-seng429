@@ -89,6 +89,11 @@ export const ApprovalCard = z.object({
   size_multiplier: z.number(),
   /** Set when the stock is outside KAPtan's list and was analysed only because you watch it (thin trading). */
   outside_list_note_tr: z.string().nullable(),
+  /**
+   * "Geç yakalandı (bildirim 08:57, KAPtan 12:51'de gördü)": the notice's buy window passed while KAPtan was off,
+   * so it was checked later at the next price. Absent or null on an on-time suggestion.
+   */
+  late_tr: z.string().nullish(),
   compliance_summary_tr: z.string(),
   rule_trace_summary: z.array(RuleTraceEntry),
   degraded: z.boolean(),
