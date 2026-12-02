@@ -1,7 +1,8 @@
 """One HTTP POST with timeouts, bounded retries and error classification for every live provider.
 
-- 429 / 5xx / timeouts / connection errors are retried with exponential backoff + jitter
-  (`Retry-After` honoured up to `MAX_WAIT_S`); a daily-quota 429 is not retried (it will not heal today).
+- 429 / 5xx / timeouts / connection errors are retried with exponential backoff + jitter; the wait a
+  rate-limited reply names (`Retry-After`, or Gemini's `google.rpc.RetryInfo.retryDelay` in the body) is
+  honoured up to `MAX_WAIT_S`; a daily-quota 429 is not retried (it will not heal today).
 - Any other 4xx is final for that provider (the chain moves on).
 - Errors never carry request headers or bodies: keys travel only in headers and are never logged.
 """
@@ -22,7 +23,8 @@ from kaptan.llm.provider import ProviderError
 log = logging.getLogger("kaptan.llm")
 
 BASE_BACKOFF_S: Final = 0.5
-MAX_WAIT_S: Final = 10.0
+#: Per-minute limits of the free tiers name 15–30 s waits; a decision is not second-sensitive, a HOLD is costly.
+MAX_WAIT_S: Final = 30.0
 RETRYABLE_STATUS: Final = frozenset({408, 409, 429, 500, 502, 503, 504})
 _DAILY_MARKERS: Final = ("perday", "per_day", "per day", "requests per day", "tokens per day", "daily")
 
@@ -49,14 +51,32 @@ def _is_daily_quota(resp: httpx.Response) -> bool:
     return any(m.replace(" ", "") in text for m in _DAILY_MARKERS)
 
 
+def _seconds(value: Any) -> float | None:
+    try:
+        return max(0.0, float(str(value).strip().removesuffix("s")))
+    except ValueError:
+        return None
+
+
+def _retry_info(resp: httpx.Response) -> float | None:
+    """Gemini: `{"error": {"details": [{"@type": "…google.rpc.RetryInfo", "retryDelay": "23s"}]}}`."""
+    try:
+        data = resp.json()
+    except ValueError:
+        return None
+    err = data.get("error") if isinstance(data, dict) else None
+    details = err.get("details") if isinstance(err, dict) else None
+    for d in details if isinstance(details, list) else []:
+        if isinstance(d, dict) and str(d.get("@type", "")).endswith("RetryInfo") and "retryDelay" in d:
+            return _seconds(d["retryDelay"])
+    return None
+
+
 def _retry_after(resp: httpx.Response) -> float | None:
     value = resp.headers.get("retry-after")
     if value is None:
-        return None
-    try:
-        return max(0.0, float(value))
-    except ValueError:
-        return None
+        return _retry_info(resp) if resp.status_code == 429 else None
+    return _seconds(value)
 
 
 def _backoff(attempt: int) -> float:

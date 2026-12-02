@@ -96,6 +96,15 @@ async def test_chain_falls_back_then_gives_up() -> None:
         ProviderChain([])
 
 
+async def test_chain_logs_every_link_that_failed(caplog: pytest.LogCaptureFixture) -> None:
+    # Only the last error propagates; the earlier links' reasons (an empty DeepSeek answer, a budget cap)
+    # were invisible in the worker log on 2026-12-01.
+    with caplog.at_level("WARNING", logger="kaptan.llm"), pytest.raises(ProviderError):
+        await ProviderChain([_Down(True), _Down(True)]).complete(_request("skeptic"))
+    lines = [r.getMessage() for r in caplog.records if r.name == "kaptan.llm"]
+    assert lines == ["llm chain skeptic: down failed: unavailable"] * 2
+
+
 def test_get_provider() -> None:
     from kaptan.llm.live import LiveProvider
 

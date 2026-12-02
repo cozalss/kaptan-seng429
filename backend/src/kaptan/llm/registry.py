@@ -47,6 +47,9 @@ class ProviderSpec(_Strict):
     thinking_level: Literal["minimal", "low", "medium", "high"] | None = None
     response_format: Literal["json_object", "json_schema"] = "json_object"
     reasoning_effort: Literal["low", "medium", "high"] | None = None
+    #: DeepSeek's `thinking` switch: "disabled" for a model that reasons by default (its reasoning tokens
+    #: count against max_tokens and left the JSON answer empty).
+    thinking: Literal["enabled", "disabled"] | None = None
     #: gpt-oss spends completion tokens on reasoning: added on top of the agent's output budget.
     reasoning_buffer_tokens: int = Field(default=768, ge=0)
     price_usd_per_mtok: Pricing | None = None

@@ -147,6 +147,8 @@ class OpenAICompatClient:
         if spec.reasoning_effort is not None:
             payload["reasoning_effort"] = spec.reasoning_effort
             payload["include_reasoning"] = False
+        if spec.thinking is not None:
+            payload["thinking"] = {"type": spec.thinking}
         return payload
 
     async def generate(

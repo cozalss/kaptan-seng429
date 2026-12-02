@@ -19,6 +19,9 @@ providers:
     timeout_s: 60
     max_retries: 2
     response_format: json_object
+    # deepseek-flash reasons by default; its reasoning counts against max_tokens and left the answer empty
+    # ("empty content" → agent failed → HOLD, 2026-12-01). Extraction needs no long thinking.
+    thinking: disabled
     # Paid (the owner's balance). USD per 1M tokens for the daily cost cap (LLM_CAP_DEEPSEEK_USD). These are the
     # PEAK prices (01-04 and 06-10 UTC, Mon-Fri; off-peak is half), so the cap holds at any hour, including BIST's
     # morning. Read 2026-11-03 on https://api-docs.deepseek.com/quick_start/pricing.

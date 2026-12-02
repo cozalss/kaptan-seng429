@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, Protocol, runtime_checkable
@@ -22,6 +23,7 @@ from typing import Any, Final, Protocol, runtime_checkable
 from pydantic import BaseModel, ValidationError
 
 PROMPT_VERSION: Final = "1.1.0"
+log = logging.getLogger("kaptan.llm")
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +128,7 @@ class ProviderChain:
                 return await provider.complete(request)
             except ProviderError as exc:
                 last = exc
+                log.warning("llm chain %s: %s failed: %s", request.agent, provider.name, exc)
                 if not exc.retryable:
                     raise
         assert last is not None

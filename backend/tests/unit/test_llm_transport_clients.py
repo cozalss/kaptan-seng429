@@ -74,6 +74,32 @@ async def test_daily_quota_and_long_rate_limits_are_not_retried() -> None:
 
 
 @respx.mock
+async def test_rate_limits_wait_the_delay_the_provider_names() -> None:
+    # Gemini's per-minute 429 names its wait in the body (google.rpc.RetryInfo), Groq in Retry-After: both are
+    # waited (up to MAX_WAIT_S) instead of burning the retries in a second and failing the agent (2026-12-01).
+    waits: list[float] = []
+
+    async def sleep(s: float) -> None:
+        waits.append(s)
+
+    retry_info = {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "23s"}
+    gemini_429 = {"error": {"code": 429, "message": "You exceeded your current quota", "details": [retry_info]}}
+    route = respx.post(URL).mock(
+        side_effect=[
+            httpx.Response(429, json=gemini_429),
+            httpx.Response(429, headers={"retry-after": "21"}, json={"error": {"message": "slow down"}}),
+            httpx.Response(200, json={"ok": True}),
+        ]
+    )
+    async with httpx.AsyncClient() as http:
+        reply = await post_json(
+            http, URL, provider="t", headers={}, payload={"a": 1}, timeout_s=5, max_retries=2, sleep=sleep
+        )
+    assert reply.body == {"ok": True} and route.call_count == 3
+    assert waits == [23.0, 21.0]
+
+
+@respx.mock
 async def test_client_errors_are_final_and_groq_schema_failures_are_invalid_output() -> None:
     route = respx.post(URL).mock(return_value=httpx.Response(401, text="nope"))
     async with httpx.AsyncClient() as http:
@@ -155,6 +181,8 @@ async def test_deepseek_json_object_mode_carries_the_schema_in_the_system_prompt
     assert "JSON ŞEMASI" in body["messages"][0]["content"]
     assert body["max_tokens"] == 150 and body["temperature"] == 0
     assert "reasoning_effort" not in body
+    # deepseek-flash thinks by default and its reasoning ate the whole max_tokens → empty content (2026-12-01)
+    assert body["thinking"] == {"type": "disabled"}
     assert (raw.tokens_in, raw.tokens_out, raw.cache_hit_in) == (90, 40, 40)
 
 
@@ -169,6 +197,7 @@ async def test_groq_json_schema_mode_with_reasoning_budget() -> None:
     assert body["response_format"]["json_schema"]["schema"] == SCHEMA
     assert body["max_tokens"] == 200 + spec.reasoning_buffer_tokens
     assert body["reasoning_effort"] == "low" and body["include_reasoning"] is False
+    assert "thinking" not in body
     assert body["messages"][0]["content"] == "SYS"
 
 
