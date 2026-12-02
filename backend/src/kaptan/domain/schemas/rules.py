@@ -74,7 +74,7 @@ class MergedFeatures(KModel):
 
 
 class RuleTraceEntry(KModel):
-    rule: str = Field(pattern=r"^(E[1-4]|LEAK|EDGE|EVIDENCE|AVOID|HOLD)\.[a-z0-9_]+$")
+    rule: str = Field(pattern=r"^(E[1-4]|LEAK|EDGE|EVIDENCE|AVOID|HOLD|LATE)\.[a-z0-9_]+$")
     passed: bool
     observed: str | None
     threshold: str | None

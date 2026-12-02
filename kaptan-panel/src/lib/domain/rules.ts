@@ -67,7 +67,7 @@ export type MergedFeatures = z.infer<typeof MergedFeatures>;
 
 /* ── Rule engine (06, 05 RuleDecision; trace format 04 §6.1) ──────────── */
 export const RuleTraceEntry = z.object({
-  rule: z.string().regex(/^(E[1-4]|LEAK|EDGE|EVIDENCE|AVOID|HOLD)\.[a-z0-9_]+$/),
+  rule: z.string().regex(/^(E[1-4]|LEAK|EDGE|EVIDENCE|AVOID|HOLD|LATE)\.[a-z0-9_]+$/),
   passed: z.boolean(),
   observed: z.string().nullable(),
   threshold: z.string().nullable(),

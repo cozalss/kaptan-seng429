@@ -234,7 +234,7 @@
     "properties": {
      "rule": {
       "type": "string",
-      "pattern": "^(E[1-4]|LEAK|EDGE|EVIDENCE|AVOID|HOLD)\\.[a-z0-9_]+$"
+      "pattern": "^(E[1-4]|LEAK|EDGE|EVIDENCE|AVOID|HOLD|LATE)\\.[a-z0-9_]+$"
      },
      "passed": {
       "type": "boolean"

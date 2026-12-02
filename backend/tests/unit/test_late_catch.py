@@ -193,3 +193,11 @@ def test_card_sends_late_tr_only_when_late() -> None:
     label = "Geç yakalandı (bildirim 08:57, KAPtan 12:51'de gördü)"
     late = ApprovalCard.model_validate({**raw, "late_tr": label}).model_dump(mode="json")
     assert late["late_tr"] == label
+
+
+def test_the_late_trace_row_is_a_valid_rule_trace_entry() -> None:
+    from kaptan.domain.schemas.rules import RuleTraceEntry
+    from kaptan.rules.engine import trace_row
+
+    row = trace_row(late_check(0.05, 170))
+    assert RuleTraceEntry.model_validate(row).rule == "LATE.price_ran"

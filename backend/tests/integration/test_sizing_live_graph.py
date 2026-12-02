@@ -189,3 +189,6 @@ async def test_late_graph_skips_when_the_price_already_ran(pg: DictConn) -> None
     row = next(r for r in state["rules"]["trace"] if r["rule"] == "LATE.price_ran")
     assert row["passed"] is False and row["detail_tr"].startswith("Fiyat çoktan kaçtı: +%4,5")
     assert "LATE_PRICE_RAN" in state["rules"]["reason_codes"]
+    from kaptan.domain.schemas.rules import RuleDecision
+
+    RuleDecision.model_validate({k: v for k, v in state["rules"].items() if k != "leakage_multiplier"})
