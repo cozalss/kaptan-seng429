@@ -129,6 +129,54 @@ async def test_an_over_cap_row_runs_later_inside_its_window(
     assert (await later.sweep()).redriven == ()
 
 
+MON_CLOSE_BARS = """
+INSERT INTO core.prices_daily (ticker, d, close, price_basis, source) VALUES
+  (%(t)s, %(d)s, 10, 'raw', 'isyatirim'), ('XU100', %(d)s, 10000, 'adjusted', 'yfinance')
+"""
+
+
+async def test_an_evening_e1_waits_for_its_close_of_the_day_then_runs(
+    feed_db: Pool,  # noqa: F811
+    redis: aioredis.Redis,  # noqa: F811
+) -> None:
+    runner = FakeRunner()
+    pub = MON_11.replace(hour=18, minute=32)
+    e1 = await add_disclosure(feed_db, route="E1", subject="Pay Geri Alımına İlişkin Bildirim", pub=pub)
+    e3 = await add_disclosure(feed_db, route="E3", pub=pub)
+    evening = feed_at(feed_db, redis, pub + timedelta(minutes=3), runner)
+
+    waiting = await evening.handle(e1)
+    assert (waiting.status, waiting.reason) == ("deferred", "awaiting_prices")
+    assert (await evening.handle(e3)).status == "done"  # only E1/E2 wait (out-of-universe stocks come last)
+    assert runner.calls == [e3]
+    counters = await day_counters_of(feed_db, pub)
+    assert counters["deferred_reason_tr"] and "kapanış" in counters["deferred_reason_tr"]
+
+    async with feed_db.connection() as conn:
+        await conn.execute(MON_CLOSE_BARS, {"t": E3_TICKER, "d": MON_11.date()})
+        await conn.commit()
+    try:
+        await evening.ensure_group()
+        assert e1 in (await evening.sweep()).redriven  # the minute sweep puts it back
+        assert [h.status for h in await evening.read_new()] == ["done"]
+        assert runner.calls == [e3, e1]
+    finally:
+        async with feed_db.connection() as conn:
+            await conn.execute("DELETE FROM core.prices_daily WHERE d = %s", (MON_11.date(),))
+            await conn.commit()
+
+
+async def test_the_close_wait_is_bounded(
+    feed_db: Pool,  # noqa: F811
+    redis: aioredis.Redis,  # noqa: F811
+) -> None:
+    runner = FakeRunner()
+    pub = MON_11.replace(hour=18, minute=50)
+    e2 = await add_disclosure(feed_db, route="E2", subject="Pay Alım Satım Bildirimi", pub=pub)
+    late = feed_at(feed_db, redis, MON_11.replace(hour=19, minute=16), runner)
+    assert (await late.handle(e2)).status == "done" and runner.calls == [e2]  # no bar, but the wait is over
+
+
 async def test_a_flood_of_llm_route_rows_cannot_starve_an_e1(
     feed_db: Pool,  # noqa: F811
     redis: aioredis.Redis,  # noqa: F811

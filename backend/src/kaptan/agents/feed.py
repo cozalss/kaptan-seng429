@@ -16,6 +16,8 @@ visible row, stage `text` after the detail fetcher stored its text). For each en
 4. **Spend limit:** at most `AGENT_MAX_RUNS_PER_HOUR` runs that reached an LLM (or are still running) per
    rolling hour, at most `AGENT_MAX_RUNS_PER_DAY` per Istanbul day (0 = no daily cap), and no run when
    every live provider is over its daily cap (kaptan.llm.budget). Such a row is `deferred`, with the reason.
+   An E1/E2 seen while the evening jobs store the day's closes waits the same way for its share's bar
+   (`awaiting_prices`, bounded, kaptan.agents.price_wait).
    Before the person has entered their starting money no run is made at all: every in-scope row is `deferred`
    (`waiting_for_money`), is still listed, and is re-driven by the first sweep after the money exists.
    Tatil modu (`ops.preferences.pause_until` in the future) is the same hold with the reason `paused`.
@@ -49,6 +51,7 @@ from kaptan.agents.context import Restriction
 from kaptan.agents.feed_queue import Waiting, cap_reason, entry_window_open, pick_redrive, split_waiting, unrun_reason
 from kaptan.agents.feed_run import LiveResult
 from kaptan.agents.nodes.screen import _veto_reasons
+from kaptan.agents.price_wait import AWAITING_PRICES, waits_for_close
 from kaptan.ingest.publish import AGENT_STREAM, AGENT_STREAM_MAXLEN
 from kaptan.ingest.subject_routes import DETAIL_ROUTES
 from kaptan.llm.budget import DayUsage
@@ -320,10 +323,13 @@ class AgentFeed:
                 await conn.commit()
                 log.info("disclosure %s deferred: %s", index, PAUSED)
                 return await self._mark(conn, index, "deferred", PAUSED, stream_id)
-            if not resuming and not await _pre_gate_vetoes(
-                conn, str(disc["primary_ticker"]), disc.get("subject_route")
-            ):
-                capped = await self._over_cap(conn, index, str(disc["subject_route"]))
+            ticker, route = str(disc["primary_ticker"]), disc.get("subject_route")
+            if not resuming and not await _pre_gate_vetoes(conn, ticker, route):
+                if await waits_for_close(conn, ticker, route, self.now()):  # the evening prices are being stored
+                    await conn.commit()
+                    log.info("disclosure %s deferred: %s", index, AWAITING_PRICES)
+                    return await self._mark(conn, index, "deferred", AWAITING_PRICES, stream_id)
+                capped = await self._over_cap(conn, index, str(route))
                 await conn.commit()
                 if capped is not None:
                     log.info("disclosure %s deferred: %s", index, capped)
