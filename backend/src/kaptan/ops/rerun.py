@@ -16,6 +16,9 @@ this again chooses nothing (no second card, no second message). Exit codes: 0 do
 an agent got no valid model answer (`HOLD.agent_failed`), a missing input (`LEAK.ret5d` unknown: no XU100 / share
 close yet), or an R05 reject (fewer than 5 cited past events). A model's abstention or a measured "no" (edge,
 size, insider role…) is not chosen. Such a run that fails the same way again can be chosen again.
+
+A chosen run whose entry window has already closed (kaptan.agents.feed_queue) is not put back: the worker could only
+end it `expired_unrun`, which hides the run it had. It is listed as "window closed" instead.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from typing import Any, Final
 
 import redis.asyncio as aioredis
 
+from kaptan.agents.feed_queue import entry_window_open
 from kaptan.api.loop import run
 from kaptan.db import connect
 from kaptan.ingest.publish import AGENT_STREAM, AGENT_STREAM_MAXLEN
@@ -112,6 +116,12 @@ async def vetoed(
     ]
 
 
+def window_open(chosen: Sequence[Vetoed], now: datetime) -> tuple[list[Vetoed], list[Vetoed]]:
+    """(still inside their entry window, window already closed)."""
+    open_rows = [v for v in chosen if entry_window_open(v.published_at, now)]
+    return open_rows, [v for v in chosen if v not in open_rows]
+
+
 async def requeue(conn: Any, redis: Any, chosen: Sequence[Vetoed], *, dry_run: bool = False) -> list[Vetoed]:
     """Reset each chosen row and put it back on the agent stream; returns the ones put back."""
     if dry_run:
@@ -138,11 +148,13 @@ async def main_async(settings: Settings, args: argparse.Namespace) -> int:
     redis = aioredis.from_url(settings.redis_url.get_secret_value(), decode_responses=True)
     conn = await connect(settings.database_url.get_secret_value())
     try:
-        chosen = await vetoed(conn, args.day, args.index, failed=args.failed)
+        chosen, closed = window_open(await vetoed(conn, args.day, args.index, failed=args.failed), datetime.now(UTC))
         done = await requeue(conn, redis, chosen, dry_run=args.dry_run)
     finally:
         await conn.close()
         await redis.aclose()
+    for v in closed:
+        print(f"{v.index}  {v.ticker:6s} {v.route}  window closed, left as it is")
     for v in done:
         print(f"{v.index}  {v.ticker:6s} {v.route}  published {v.published_at.astimezone(IST):%Y-%m-%d %H:%M}")
     verb = "would re-run" if args.dry_run else "re-run queued"

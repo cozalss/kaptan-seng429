@@ -21,6 +21,7 @@ from kaptan.clock import istanbul_date
 from kaptan.db import DictConn, connect
 from kaptan.ingest.publish import AGENT_STREAM
 from kaptan.ops import rerun
+from kaptan.prices.calendar import IST
 from kaptan.settings import Settings
 from tests.integration.test_feed import NOW, FakeRunner, add_disclosure, feed_db, feed_row
 from tests.integration.test_feed import redis as feed_redis
@@ -174,3 +175,12 @@ def test_the_cli_needs_a_day_or_indices() -> None:
     assert rerun.parse_args(["--day", "2026-12-01", "--failed"]).failed
     with pytest.raises(SystemExit):
         rerun.parse_args([])
+
+
+def test_a_run_whose_entry_window_has_closed_is_not_put_back() -> None:
+    # 2026-12-02 13:16: 19 of 12-01's runs were re-queued after their window (12-02's auction) had closed and only
+    # turned from done into expired_unrun. They are now left as they are and named.
+    evening = datetime(2027, 2, 1, 18, 40, tzinfo=IST)  # Monday: window until Tuesday's auction
+    row = rerun.Vetoed(1, "run-live-1", "E1", "ABC", evening)
+    assert rerun.window_open([row], evening + timedelta(hours=2)) == ([row], [])
+    assert rerun.window_open([row], evening + timedelta(days=1)) == ([], [row])
