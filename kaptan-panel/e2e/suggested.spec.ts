@@ -31,6 +31,7 @@ test.describe("Öneriye düşenler", () => {
   });
 
   test("a late-caught suggestion says so on /oneriler and on its page, with both times", async ({ page }) => {
+    test.skip(process.env.E2E_API === "1", "the late-caught KRGMD proposal exists only in the test double");
     const errors = trackErrors(page);
     await seedMock(page, {});
     await loginApi(page);
