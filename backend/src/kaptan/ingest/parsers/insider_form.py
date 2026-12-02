@@ -111,10 +111,22 @@ def _build_row(day: date, values: list[Decimal | None]) -> dict[str, Any] | None
     }
 
 
+def _mixed_values(cells: list[str]) -> list[Decimal | None] | None:
+    """Turkish nominals with point-decimal stakes ("140.462.821 … 37.963"): some filers type the % cells that way.
+    A stake is never over 100, and the nominal sums still decide, so "37.963" can only be 37,963 %."""
+    nominals = _parse_cells(cells[:-4], _TR_NUMBER, ".", ",")
+    pcts = _parse_cells(cells[-4:], _EN_NUMBER, ",", ".")
+    return None if nominals is None or pcts is None else [*nominals, *pcts]
+
+
 def _read_row(day: date, cells: list[str]) -> dict[str, Any] | None:
-    """Turkish numbers first; the English reading only when the Turkish one cannot explain the row."""
-    for pattern, thousands, point in ((_TR_NUMBER, ".", ","), (_EN_NUMBER, ",", ".")):
-        values = _parse_cells(cells, pattern, thousands, point)
+    """Turkish numbers first; the English and the mixed readings only when the Turkish one cannot explain the row."""
+    readings = (
+        _parse_cells(cells, _TR_NUMBER, ".", ","),
+        _parse_cells(cells, _EN_NUMBER, ",", "."),
+        _mixed_values(cells),
+    )
+    for values in readings:
         row = None if values is None else _build_row(day, values)
         if row is not None:
             return row

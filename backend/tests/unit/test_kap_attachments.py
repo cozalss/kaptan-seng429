@@ -201,6 +201,20 @@ def test_an_english_copy_with_english_numbers_gives_the_same_row() -> None:
     assert form.rows[0]["net_nominal_try"] == Decimal("-1160980") and form.rows[0]["end_vote_pct"] == Decimal("2.95")
 
 
+def test_turkish_nominals_with_point_decimal_percentages_are_read() -> None:
+    # TKFEN 1703511 (27.11.2026): MKK's form with Turkish nominals but "37.963" for 37,963 % in the stake columns.
+    form = parse_form("27/11/2026 200.000 0 200.000 140.462.821 140.662.821 37.963 37.963 38.017 38.017")
+    assert form.rejected == 0 and len(form.rows) == 1
+    row = form.rows[0]
+    assert row["buy_nominal_try"] == Decimal("200000") and row["end_nominal_try"] == Decimal("140662821")
+    assert row["start_capital_pct"] == Decimal("37.963") and row["end_vote_pct"] == Decimal("38.017")
+
+
+def test_point_decimal_percentages_still_need_the_nominal_sums_to_hold() -> None:
+    form = parse_form("27/11/2026 200.000 0 200.000 140.462.821 999.662.821 37.963 37.963 38.017 38.017")
+    assert form.rows == () and form.rejected == 1
+
+
 def test_a_row_whose_sums_do_not_hold_is_rejected_not_guessed() -> None:
     form = parse_form("30/10/2026 1.000.000 0 1.000.000 70.424.459 99.999.999 17,61 17,61 17,86 17,86")
     assert form.rows == () and form.rejected == 1
