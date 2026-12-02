@@ -25,6 +25,11 @@ Yöntem:
 
 Kurallar:
 - Yalnızca candidates içinde geçen ref_id'leri kullan (hepsi "evt:" ile başlar). Asla id uydurma.
+  similar_disclosures ("doc:" kimlikli) yalnızca bağlamdır; oradan seçim yapılmaz, aynı olay candidates'ta
+  yoksa bu bir eksiklik değildir.
+- Emsalin aynı şirketten olması GEREKMEZ: başka şirketlerin aynı mekanizmalı olayları (ör. E1'de başka
+  şirketlerin gerçekleşmiş geri alım işlemleri) geçerli emsaldir. Şirket, sektör ya da büyüklük farkı tek
+  başına dışlama nedeni değildir; kod getirileri şirketler arası havuzda hesaplar.
 - Hiç aday yoksa ya da 5'ten azsa status="ok", selected yalnızca gerçek eşleşmeler, proposed_strength=
   "insufficient" döndür (bu geçerli bir sonuçtur, çekimserlik değildir).
 [/ROL]
