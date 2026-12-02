@@ -273,6 +273,17 @@ Karar anı `t_dec = publishDate + ajan işleme süresi`; tüm kurallar `t_pub = 
 - **Emir tipi:** Her zaman **limit**. `limit = min(ref_price × 1,02, üst_marj_fiyatı − 1 tick)`. `ref_price` = fiş anındaki son fiyat (açılış öncesi için önceki kapanış). Emir **o seans sonunda (GÜN) geçersiz**; fiş TTL = 30 dk (tek kullanıcı).
 - Açılış seansında dolmayan emir **tekrarlanmaz** (fiyat kovalamak yok). Olay "missed" olarak kaydedilir; backtest'te de aynı kural (Open > limit → dolum yok).
 
+### 5.1 Geç yakalama (2026-12-02 — kullanıcı kararı, test edilmedi)
+
+KAPtan kullanıcının bilgisayarında çalışır; bilgisayar gece/sabah kapalıysa yukarıdaki tablo bir E1/E2'nin penceresini KAPtan açılmadan kapatır (2026-12-02: 08:57–09:25 arası 14 E1/E2, sistem 12:51'de açıldı, hepsi `window_closed / arrived_after_window`). Kullanıcı kararı: Docker her ayağa kalktığında KAPtan kaçırdıklarına yine bakar ve uygunsa önerir. Bu yol **geriye dönük test edilmedi**; ön kayıtlı birincil sonuç (§12.6) yalnız zamanında girişi kapsar.
+
+- **Hangi bildirimler:** canlı KAP, E1/E2 (her hisse; R03 muafiyeti zaten var), akış satırı `window_closed` (pencereden sonra geldi) ya da `expired_unrun` (beklerken penceresi kapandı: sınır, kota, kapanış bekleme, yarıda kalan çalışma). Tatil modu (`paused`) kişinin kendi seçimidir, yakalanmaz. Geriye bakış: **bir önceki işlem gününün 00:00'ından** bu yana yayımlananlar, daha eskisi değil. Önerisi (kartı ya da PROPOSE çalışması) olan bildirim tekrar önerilmez.
+- **Ne zaman:** worker açılışında ve her dakikalık süpürmede (`kaptan.agents.late_catch`). Satır bir kez işaretlenir (`ops.agent_feed.late_at`); ikinci açılış hiçbir şey eklemez, kart ve Telegram mesajı bir kez çıkar.
+- **Giriş (bir sonraki uygulanabilir fiyat, `kaptan.sizing.late_entry`):** işlem günü 09:55'ten önce → o günün açılış seansı; 09:55–10:00 → o günün sürekli işlemi 10:00'dan; 10:00–18:00 → hemen, sürekli işlemde limit emir (ref = 15 dk gecikmeli son gün içi fiyat, yoksa son bilinen fiyat; R09 yaşını yargılar); diğer her an → sonraki seansın açılışı. Maliyet modeli aynı.
+- **Tüm kurallar aynen geçerli:** R04, R05, R06 (avantaj ≥ 2 × maliyet), E1.capital_10d, E2.open_market / insider_role / min_value, LEAK.ret5d, hacim tavanları, risk kapısı.
+- **Tek ek koruma — `LATE.price_ran`:** `hareket = geç giriş fiyatı / bildirimden önceki son kapanış − 1`. **`hareket ≥ 0,5 × beklenen avantaj` → NO_TRADE "Fiyat çoktan kaçtı: +X %"** (`LATE_MAX_EDGE_SHARE = 0,5`, `kaptan.rules.late`). Gerekçe: beklenen avantaj zamanında girişten ölçülen medyan anormal getiridir; geç alıcıya kabaca `avantaj − hareket` kalır. Eşik yarıda olunca kalan en az avantajın yarısıdır ve R06 zaten `avantaj ≥ 2 × maliyet` istediği için bu yarı gidiş-dönüş maliyetini hâlâ karşılar. Düşüş (negatif hareket) engellemez. Bildirimden önceki kapanış bilinmiyorsa HOLD ("ne kadar kaçtığı ölçülemedi").
+- **Görünüm:** kart ve Telegram mesajı "Geç yakalandı (bildirim HH:MM, KAPtan HH:MM'de gördü)" der; Telegram'da tutar yoktur.
+
 ---
 
 ## 6. Çıkış kuralları (X1..X6)
