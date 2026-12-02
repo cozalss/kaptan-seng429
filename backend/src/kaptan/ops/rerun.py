@@ -11,6 +11,11 @@ otherwise be read back unchanged) and the index goes back on the agent stream (s
 treats it like a new entry: scope, entry window, caps and every rule are checked again, so a run may still end
 in HOLD / NO_TRADE; nothing is written as a result here. Once re-run, a row is no longer an R03 veto, so running
 this again chooses nothing (no second card, no second message). Exit codes: 0 done, 1 nothing matched, 2 config.
+
+`--failed` chooses instead the E1/E2 live runs (no approval card) that a fixable failure stopped: a HOLD because
+an agent got no valid model answer (`HOLD.agent_failed`), a missing input (`LEAK.ret5d` unknown: no XU100 / share
+close yet), or an R05 reject (fewer than 5 cited past events). A model's abstention or a measured "no" (edge,
+size, insider role…) is not chosen. Such a run that fails the same way again can be chosen again.
 """
 
 from __future__ import annotations
@@ -51,6 +56,19 @@ RESET_SQL: Final = """
 UPDATE ops.agent_feed SET status = 'awaiting_text', attempts = 0, reason = 'rerun', updated_at = %s
  WHERE disclosure_index = %s AND status = 'done'
 """
+#: The R03 clause of CHOOSE_SQL swapped for the fixable failures `--failed` re-runs.
+R03_CLAUSE: Final = """a.outcome = 'PREGATE_VETO' AND a.run_set = 'live'
+   AND d.subject_route = ANY(%(routes)s)
+   AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(coalesce(a.explain->'pre_gate'->'reasons', '[]'::jsonb)) r
+                WHERE r LIKE 'R03%%')"""
+FAILED_CLAUSE: Final = """a.outcome IN ('HOLD', 'NO_TRADE') AND a.run_set = 'live'
+   AND d.subject_route = ANY(%(routes)s)
+   AND (EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(a.explain->'rule_decision'->'trace', '[]'::jsonb)) t
+                 WHERE t->>'rule' = 'HOLD.agent_failed'
+                    OR (t->>'rule' = 'LEAK.ret5d' AND t->>'observed' = 'bilinmiyor'))
+        OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(a.explain->'risk_checks', '[]'::jsonb)) c
+                    WHERE c->>'rule_code' = 'R05' AND c->>'outcome' = 'reject'))"""
+CHOOSE_FAILED_SQL: Final = CHOOSE_SQL.replace(R03_CLAUSE, FAILED_CLAUSE)
 CKPT_EXISTS_SQL: Final = "SELECT to_regclass('agent_ckpt.checkpoints') IS NOT NULL AS ok"
 
 
@@ -69,8 +87,10 @@ async def _rows(conn: Any, sql: str, params: Any) -> list[dict[str, Any]]:
         return [dict(r) for r in await cur.fetchall()]
 
 
-async def vetoed(conn: Any, day: date | None, indices: Sequence[int] | None = None) -> list[Vetoed]:
-    """The R03-vetoed E1/E2 live runs of `day` (Istanbul) and/or of `indices`, oldest first."""
+async def vetoed(
+    conn: Any, day: date | None, indices: Sequence[int] | None = None, *, failed: bool = False
+) -> list[Vetoed]:
+    """The R03-vetoed (`failed`: fixably failed) E1/E2 live runs of `day` (Istanbul) and/or `indices`, oldest first."""
     start = None if day is None else datetime.combine(day, time(0), IST)
     params = {
         "routes": sorted(UNIVERSE_EXEMPT_EVENTS),
@@ -78,7 +98,7 @@ async def vetoed(conn: Any, day: date | None, indices: Sequence[int] | None = No
         "end": None if start is None else start + timedelta(days=1),
         "indices": None if indices is None else list(indices),
     }
-    rows = await _rows(conn, CHOOSE_SQL, params)
+    rows = await _rows(conn, CHOOSE_FAILED_SQL if failed else CHOOSE_SQL, params)
     await conn.commit()
     return [
         Vetoed(
@@ -118,7 +138,7 @@ async def main_async(settings: Settings, args: argparse.Namespace) -> int:
     redis = aioredis.from_url(settings.redis_url.get_secret_value(), decode_responses=True)
     conn = await connect(settings.database_url.get_secret_value())
     try:
-        chosen = await vetoed(conn, args.day, args.index)
+        chosen = await vetoed(conn, args.day, args.index, failed=args.failed)
         done = await requeue(conn, redis, chosen, dry_run=args.dry_run)
     finally:
         await conn.close()
@@ -135,6 +155,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--day", type=date.fromisoformat, default=None, help="Istanbul publication day, YYYY-MM-DD")
     p.add_argument("--index", type=int, action="append", help="a disclosure index (repeatable)")
     p.add_argument("--dry-run", action="store_true", help="list, change nothing")
+    p.add_argument("--failed", action="store_true", help="re-run fixable failures (agent failed, unknown input, R05)")
     args = p.parse_args(argv)
     if args.day is None and not args.index:
         p.error("give --day or at least one --index")

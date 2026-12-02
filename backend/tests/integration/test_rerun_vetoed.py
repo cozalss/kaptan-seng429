@@ -127,8 +127,50 @@ async def test_only_today_s_r03_vetoed_e1_e2_runs_are_chosen_and_put_back(
         await conn.close()
 
 
+FAILED_RUN_SQL = """
+INSERT INTO trading.agent_runs (run_id, disclosure_index, ticker, company_name, event_type, kind, status, outcome,
+  mode, run_set, strategy_version, started_at, finished_at, explain)
+VALUES (%s, %s, 'ZZRUN', 'Test A.Ş.', %s, %s, 'completed', %s, 'paper', 'live', 'v1', %s, %s, %s)
+"""
+
+
+def _trace(*rows: tuple[str, str]) -> dict[str, Any]:
+    return {"rule_decision": {"trace": [{"rule": r, "passed": False, "observed": o} for r, o in rows]}}
+
+
+async def _ended(pool: AsyncConnectionPool[DictConn], route: str, outcome: str, explain: dict[str, Any]) -> int:
+    idx = await add_disclosure(pool, route=route, subject="Payların Geri Alınmasına İlişkin Bildirim", ticker="ZZRUN")
+    rid = run_id_for(idx)
+    async with pool.connection() as conn:
+        await conn.execute(FAILED_RUN_SQL, (rid, idx, route, outcome.lower(), outcome, NOW, NOW, Jsonb(explain)))
+        await conn.execute(FEED_SQL, (idx, rid, NOW, NOW, NOW, NOW))
+        await conn.commit()
+    return idx
+
+
+async def test_failed_chooses_runs_a_failed_agent_or_a_missing_input_stopped(
+    feed_db: AsyncConnectionPool[DictConn], migrated: Settings
+) -> None:
+    agent = await _ended(feed_db, "E1", "HOLD", _trace(("HOLD.agent_failed", "evidence")))
+    leak = await _ended(feed_db, "E1", "NO_TRADE", _trace(("LEAK.ret5d", "bilinmiyor"), ("EDGE.edge_cost", "1,3×")))
+    r05 = {"risk_checks": [{"rule_code": "R05", "outcome": "reject"}], **_trace(("LEAK.ret5d", "+%1,0"))}
+    gate = await _ended(feed_db, "E2", "NO_TRADE", r05)
+    edge = await _ended(feed_db, "E1", "NO_TRADE", _trace(("EDGE.edge_cost", "0,4×")))  # a real "no"
+    abstain = await _ended(feed_db, "E2", "HOLD", _trace(("HOLD.agent_abstain", "reader")))  # the model said so
+    e3 = await _ended(feed_db, "E3", "HOLD", _trace(("HOLD.agent_failed", "reader")))
+    day = istanbul_date(NOW)
+    conn = await connect(migrated.database_url.get_secret_value())
+    try:
+        picked = {c.index for c in await rerun.vetoed(conn, day, failed=True)}
+        assert {agent, leak, gate} <= picked and not {edge, abstain, e3} & picked
+        assert not {agent, leak, gate} & {c.index for c in await rerun.vetoed(conn, day)}  # R03 mode unchanged
+    finally:
+        await conn.close()
+
+
 def test_the_cli_needs_a_day_or_indices() -> None:
     args = rerun.parse_args(["--day", "2026-12-01", "--dry-run"])
-    assert str(args.day) == "2026-12-01" and args.dry_run
+    assert str(args.day) == "2026-12-01" and args.dry_run and not args.failed
+    assert rerun.parse_args(["--day", "2026-12-01", "--failed"]).failed
     with pytest.raises(SystemExit):
         rerun.parse_args([])
