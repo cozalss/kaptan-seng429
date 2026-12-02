@@ -127,5 +127,19 @@ def test_yahoo_drops_zero_volume_and_null_rows() -> None:
         yahoo.parse_chart("THYAO", {"nope": 1})
 
 
+def test_index_keeps_its_last_session_while_yahoo_still_shows_zero_volume() -> None:
+    # Yahoo shows an index's newest daily bar with volume 0 until the next morning; that is a real session
+    # (2026-06-02, a Tuesday), not a fake holiday: dropping it left XU100 without the last close all evening.
+    chart = _chart([100, 0, 0], [10.0, 10.5, 11.0])
+    index = yahoo.parse_chart("XU100", chart)
+    assert [b.d for b in index.bars] == [date(2026, 6, 1), date(2026, 6, 3)]  # the middle zero row still drops
+    assert index.bars[-1].close == Decimal("11.0") and index.bars[-1].volume is None
+    assert [b.volume for b in yahoo.to_adjusted_bars(index)] == [Decimal(100), None]
+    assert [b.d for b in yahoo.parse_chart("THYAO", chart).bars] == [date(2026, 6, 1)]  # a share keeps the old rule
+    holiday = _chart([100, 0], [10.0, 10.5])  # the zero row moved to Saturday 2026-06-06: no session
+    holiday["chart"]["result"][0]["timestamp"] = [1780295400, 1780295400 + 5 * 86400]
+    assert [b.d for b in yahoo.parse_chart("XU100", holiday).bars] == [date(2026, 6, 1)]
+
+
 def test_merge_without_yahoo_is_identity() -> None:
     assert with_raw_open([], None) == []

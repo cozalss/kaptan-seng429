@@ -58,7 +58,7 @@ class YahooBar:
     low: Decimal
     close: Decimal
     adj_close: Decimal
-    volume: Decimal
+    volume: Decimal | None  # None only for an index's newest, not yet final row (yahoo.parse_chart)
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,7 +4,10 @@ Quote `open/high/low/close` are split-adjusted; `adjclose` is split + dividend a
 İş Yatırım `HGDG_KAPANIS` (07 §6 [V]). Stored rows follow yfinance `auto_adjust=True`: close =
 adjclose, O/H/L scaled by adjclose/close, `price_basis='adjusted'` (cross-check and fallback for
 returns only, never a fill level). `Volume == 0` rows are fake holidays (Kurban Bayramı, Christmas)
-and are dropped, as are nulls. Delisted codes answer 404 → empty.
+and are dropped, as are nulls. One exception: an index's (XU…) newest row keeps volume 0 until the next
+morning, so when that row is a BIST session it is the session's close and is kept (volume NULL); without
+it XU100 lacked the last close every evening and the market-adjusted run-ups were unknown.
+Delisted codes answer 404 → empty.
 """
 
 from __future__ import annotations
@@ -15,13 +18,15 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
-from kaptan.prices.calendar import IST
+from kaptan.prices.calendar import IST, CalendarRangeError, is_trading_day
 from kaptan.prices.http import PoliteClient, SourceError
 from kaptan.prices.models import DailyBar, YahooBar
 
 log = logging.getLogger(__name__)
 
 URL: Final = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+#: BIST index codes (no İş Yatırım row; Yahoo is their only daily source).
+INDEX_PREFIX: Final = "XU"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +68,17 @@ def _ist_date(ts: Any) -> date:
     return datetime.fromtimestamp(int(ts), IST).date()
 
 
+def is_index(ticker: str) -> bool:
+    return ticker.startswith(INDEX_PREFIX)
+
+
+def _is_session(d: date) -> bool:
+    try:
+        return is_trading_day(d)
+    except CalendarRangeError:
+        return False
+
+
 def _dec(value: Any) -> Decimal | None:
     if value is None or isinstance(value, bool):
         return None
@@ -101,16 +117,19 @@ def parse_chart(ticker: str, payload: Any) -> YahooSeries:
     adj = (result.get("indicators", {}).get("adjclose") or [{}])[0].get("adjclose") or [None] * len(stamps)
     bars: dict[date, YahooBar] = {}
     dropped = 0
+    last = len(stamps) - 1
     for i, ts in enumerate(stamps):
         values = [_dec(quote.get(k, [None] * len(stamps))[i]) for k in ("open", "high", "low", "close", "volume")]
         o, h, lo, c, v = values
         a = _dec(adj[i]) if i < len(adj) else None
         if o is None or h is None or lo is None or c is None or c <= 0:
             continue
-        if not v:  # None or 0: Yahoo's fake holiday rows (07 §6)
+        d = _ist_date(ts)
+        unfinished = i == last and is_index(ticker) and _is_session(d)  # the index's newest session
+        if not v and not unfinished:  # None or 0: Yahoo's fake holiday rows (07 §6)
             dropped += 1
             continue
-        bars[_ist_date(ts)] = YahooBar(_ist_date(ts), o, h, lo, c, a if a else c, v)
+        bars[d] = YahooBar(d, o, h, lo, c, a if a else c, v or None)
     splits, dividends = _events(result)
     return YahooSeries(ticker, tuple(bars[d] for d in sorted(bars)), splits, dividends, dropped)
 

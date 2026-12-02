@@ -74,6 +74,6 @@ def with_raw_open(bars: Sequence[DailyBar], series: YahooSeries | None) -> list[
             )
             out.append(bar)
             continue
-        volume = (y.volume / k).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+        volume = None if y.volume is None else (y.volume / k).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         out.append(replace(bar, open=raw_open, volume=volume, open_source="yfinance_scaled"))
     return out
