@@ -85,8 +85,14 @@ async def _count_ckpt(pool: AsyncConnectionPool[DictConn], rid: str) -> int:
 
 
 async def test_only_today_s_r03_vetoed_e1_e2_runs_are_chosen_and_put_back(
-    feed_db: AsyncConnectionPool[DictConn], redis: aioredis.Redis, migrated: Settings
+    feed_db: AsyncConnectionPool[DictConn], redis: aioredis.Redis, migrated: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # NOW is the wall clock: between 18:30 and 19:15 Istanbul the evening price wait (kaptan.agents.price_wait,
+    # tested on its own) would defer these rows. This test is about the re-run, so that wait is switched off.
+    async def no_wait(*_args: Any) -> bool:
+        return False
+
+    monkeypatch.setattr("kaptan.agents.feed.waits_for_close", no_wait)
     e2 = await _vetoed(feed_db, "E2", [R03, "LLM çağrısı yapılmadı"], ckpt=True)
     e1 = await _vetoed(feed_db, "E1", [R03])
     e3 = await _vetoed(feed_db, "E3", [R03])  # E3 outside the universe stays vetoed
