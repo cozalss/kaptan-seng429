@@ -36,7 +36,7 @@ function drawLeak(parent, { set, redraw }) {
   s('text', { x: X0 - 8, y: H - 5, class: 'inst__axis is-end', text: pick('Gün', 'Day') }, svg);
   s('path', { d: inkPath([[X0, y(0)], [x(5), y(0)]], 4), class: 'inst__ink' }, svg);
   s('text', { x: X0 - 8, y: y(0) + 4, class: 'inst__axis is-end', text: '0' }, svg);
-  s('text', { x: x(5), y: 12, class: 'inst__axis is-end is-muted', text: pick('çizgiyi sürükleyip çiz', 'drag to draw the line') }, svg);
+  s('text', { x: x(5), y: 12, class: 'inst__axis is-end is-muted inst__hint', text: pick('çizgiyi sürükleyip çiz', 'drag to draw the line') }, svg);
 
   const area = s('path', { class: 'inst__wash' }, svg);
   const over = s('path', { class: 'inst__over', ...hatched }, svg);

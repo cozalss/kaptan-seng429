@@ -68,6 +68,32 @@ export function tagBox(hook, tag, safe) {
   };
 }
 
+/** Free paper between the slip and the tag moved beside it (CSS px). */
+export const TAG_PLATE_GAP = 18;
+
+/**
+ * A tag hung low can be pushed up by the stage's foot until it covers the approval slip (the slip's
+ * stamp and footer). When its box meets the slip, set it beside the slip instead: to the right if
+ * the safe area has room, else to the left, always inside the safe area.
+ * @param {Point} at   top-left of the tag box
+ * @param {{ width: number, height: number }} tag
+ * @param {{ x: number, y: number, w: number, h: number }} plate  slip centre and size
+ * @param {Safe} safe
+ * @returns {Point}
+ */
+export function tagClearOfPlate(at, tag, plate, safe) {
+  const left = plate.x - plate.w / 2;
+  const right = plate.x + plate.w / 2;
+  const top = plate.y - plate.h / 2;
+  const bottom = plate.y + plate.h / 2;
+  const meets = at.x < right && at.x + tag.width > left && at.y < bottom && at.y + tag.height > top;
+  if (!meets) return at;
+  const beside = right + TAG_PLATE_GAP;
+  if (beside + tag.width <= safe.right) return { x: beside, y: at.y };
+  const before = left - TAG_PLATE_GAP - tag.width;
+  return { x: clamp(before, safe.left, safe.right - tag.width), y: at.y };
+}
+
 /**
  * Top-left corner of the docked act caption.
  * @param {Anchors} anchors

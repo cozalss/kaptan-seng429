@@ -59,7 +59,9 @@
 }
 
 .menu-drawer__entry-title {
-  flex: none;
+  /* may wrap and shrink: a long title must never push the label past the page margin */
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 75%;
   font-family: var(--font-sans);
   -webkit-text-stroke: 0;
@@ -71,7 +73,7 @@
 
 .menu-drawer__leader {
   flex: 1;
-  min-width: 24px;
+  min-width: 12px;
   height: 1px;
   /* dots, as the leaders of a printed contents page */
   background-image: radial-gradient(circle, var(--color-sumi) 0.9px, transparent 1.2px);

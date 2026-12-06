@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { svgDoc, rng } from './kit.mjs';
+import { IMAGE_TEXT, localizeBody, titleFor } from './texts.mjs';
 
 const KB = 1024;
 const MIN_AVIF_QUALITY = 30;
@@ -74,34 +75,44 @@ function detailView({ x, y, zoom }) {
   return [clamp(x * bw - w / 2, 0, bw - w), clamp(y * bh - h / 2, 0, bh - h), w, h];
 }
 
+/** Output name of a set in a language: "ajan-4" → "ajan-4-en" (Turkish keeps the plain name). */
+const named = (name, lang) => (lang === 'en' ? `${name}-en` : name);
+
 async function buildAgents(ctx) {
   if (!Array.from({ length: 8 }, (_, i) => `ajan-${i + 1}`).some((n) => ctx.wants(n))) return;
   const { AGENT_PLATES } = await import('./agents.mjs');
-  for (const [index, plate] of AGENT_PLATES.entries()) {
-    const n = index + 1;
-    const name = `ajan-${n}`;
-    if (!ctx.wants(name)) continue;
-    const body = plate.draw(rng(1000 + n));
-    const caption = { left: `No. ${String(n).padStart(2, '0')}  ·  ${plate.title}` };
-    const svg = svgDoc({ box: CARD_BOX, px: [1200, 1600], body, caption });
-    ctx.keep(name, svg);
-    await encodeAll(ctx.outDir, name, await rasterise(svg, 1200, CARD_WIDTHS, 17 * n), null, ctx.log);
-    const view = detailView(plate.focus);
-    const detailSvg = svgDoc({ box: CARD_BOX, view, px: [900, 1200], body }); // no caption: a crop would cut it
-    await encodeAll(ctx.outDir, `${name}-detail`, await rasterise(detailSvg, 900, DETAIL_WIDTHS, 31 * n), null, ctx.log);
+  for (const lang of ctx.langs) {
+    for (const [index, plate] of AGENT_PLATES.entries()) {
+      const n = index + 1;
+      const base = `ajan-${n}`;
+      if (!ctx.wants(base)) continue;
+      const name = named(base, lang);
+      const body = localizeBody(plate.draw(rng(1000 + n)), base, lang);
+      const caption = { left: `No. ${String(n).padStart(2, '0')}  ·  ${titleFor(base, lang, plate.title)}` };
+      const svg = svgDoc({ box: CARD_BOX, px: [1200, 1600], body, caption });
+      ctx.keep(name, svg);
+      await encodeAll(ctx.outDir, name, await rasterise(svg, 1200, CARD_WIDTHS, 17 * n), null, ctx.log);
+      if (lang === 'en' && !IMAGE_TEXT[base].detail) continue; // the crop shows no changed words
+      const view = detailView(plate.focus);
+      const detailSvg = svgDoc({ box: CARD_BOX, view, px: [900, 1200], body }); // no caption: a crop would cut it
+      await encodeAll(ctx.outDir, `${name.slice(0, base.length)}-detail${name.slice(base.length)}`, await rasterise(detailSvg, 900, DETAIL_WIDTHS, 31 * n), null, ctx.log);
+    }
   }
 }
 
 async function buildJourney(ctx) {
   if (![1, 2, 3, 4].some((n) => ctx.wants(`yolculuk-${n}`))) return;
   const { JOURNEY_PLATES } = await import('./journey.mjs');
-  for (const [index, plate] of JOURNEY_PLATES.entries()) {
-    const n = index + 1;
-    const name = `yolculuk-${n}`;
-    if (!ctx.wants(name)) continue;
-    const svg = svgDoc({ box: CARD_BOX, px: [2000, 2667], body: plate.draw(rng(2000 + n)) });
-    ctx.keep(name, svg);
-    await encodeAll(ctx.outDir, name, await rasterise(svg, 2000, JOURNEY_WIDTHS, 53 * n), AVIF_BUDGET.yolculuk, ctx.log);
+  for (const lang of ctx.langs) {
+    for (const [index, plate] of JOURNEY_PLATES.entries()) {
+      const n = index + 1;
+      const base = `yolculuk-${n}`;
+      if (!ctx.wants(base)) continue;
+      const name = named(base, lang);
+      const svg = svgDoc({ box: CARD_BOX, px: [2000, 2667], body: localizeBody(plate.draw(rng(2000 + n)), base, lang) });
+      ctx.keep(name, svg);
+      await encodeAll(ctx.outDir, name, await rasterise(svg, 2000, JOURNEY_WIDTHS, 53 * n), AVIF_BUDGET.yolculuk, ctx.log);
+    }
   }
 }
 
@@ -116,12 +127,15 @@ async function buildChart(ctx) {
 async function buildOg(ctx) {
   if (!ctx.wants('og')) return;
   const { ogSvg } = await import('./og.mjs');
-  const svg = ogSvg({ px: [1280, 853] });
-  ctx.keep('og', svg);
-  const frames = await rasterise(svg, 1280, [1280], 89);
-  const buffer = await ENCODERS.jpg(frames.get(1280)(), 84).toBuffer();
-  await writeFile(path.join(ctx.outDir, 'og-1280.jpg'), buffer);
-  ctx.log(`  + og-1280.jpg  ${(buffer.length / KB).toFixed(1)} KB`);
+  for (const lang of ctx.langs) {
+    const name = named('og', lang);
+    const svg = ogSvg({ px: [1280, 853], lang });
+    ctx.keep(name, svg);
+    const frames = await rasterise(svg, 1280, [1280], 89);
+    const buffer = await ENCODERS.jpg(frames.get(1280)(), 84).toBuffer();
+    await writeFile(path.join(ctx.outDir, `${name}-1280.jpg`), buffer);
+    ctx.log(`  + ${name}-1280.jpg  ${(buffer.length / KB).toFixed(1)} KB`);
+  }
 }
 
 /** Contact sheet of every card and journey plate (QA only, not shipped). */
@@ -159,11 +173,14 @@ async function contactSheet(root, outDir, log) {
 
 export async function buildAll({ root, argv }) {
   const only = argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '';
-  const outDir = path.join(root, 'public', 'images', 'generated');
+  const onlyLang = argv.find((a) => a.startsWith('--lang='))?.slice(7);
+  const langs = onlyLang ? [onlyLang] : ['tr', 'en']; // `--lang=en` writes only the English twins
+  const outDir = argv.find((a) => a.startsWith('--out='))?.slice(6) ?? path.join(root, 'public', 'images', 'generated');
   await mkdir(outDir, { recursive: true });
   const svgs = new Map();
   const ctx = {
     outDir,
+    langs,
     wants: (name) => !only || name.startsWith(only) || only.startsWith(name),
     keep: (name, svg) => svgs.set(name, svg),
     log: (line) => process.stdout.write(`${line}\n`),

@@ -70,3 +70,17 @@ describe('IMAGE_SETS', () => {
     expect(IMAGE_SETS['yolculuk-4']).toEqual([600, 900, 1200, 1600, 2000]);
   });
 });
+
+describe('pictureSet in English', () => {
+  it('serves the -en files with the same widths and formats', () => {
+    const tr = pictureSet('ajan-4', 'tr');
+    const en = pictureSet('ajan-4', 'en');
+    expect(en.sources[0].srcset).toBe(tr.sources[0].srcset.replaceAll('ajan-4-', 'ajan-4-en-'));
+    expect(en.img.src).toBe('/images/generated/ajan-4-en-600.jpg');
+    expect(en.img.srcset).toContain('ajan-4-en-800.jpg 800w');
+  });
+
+  it('leaves sets without drawn words alone', () => {
+    expect(pictureSet('harita', 'en')).toEqual(pictureSet('harita', 'tr'));
+  });
+});

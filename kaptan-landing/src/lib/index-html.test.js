@@ -112,10 +112,12 @@ describe('the page speaks to one person', () => {
     expect(html).not.toContain('colophon__cta');
   });
 
-  it('closes on the colophon title without a call to action button', () => {
+  it('closes on the colophon title with one product button and no sign-in or sales button', () => {
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)[0];
     expect(footer).toContain('Bildirimleri KAPtan okusun, kararı sen ver.');
-    expect(footer).not.toContain('class="pill');
+    expect(footer.match(/class="pill /g)).toHaveLength(1);
+    expect(footer).toContain('data-action="open-product"');
+    expect(footer).not.toMatch(/login|giriş/i);
   });
 });
 

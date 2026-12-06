@@ -186,6 +186,39 @@
   color: var(--color-sumi);
 }
 
+/* In / Out as two ruled cells, as on the card (the dot between them is only for the plain text). */
+.service-modal__meta:has(.service-modal__io) {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  padding: 0;
+}
+
+.service-modal__io {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+}
+
+.service-modal__io + .service-modal__io-sep + .service-modal__io {
+  padding-left: var(--space-sm);
+  border-left: 1.5px solid var(--color-hairline);
+}
+
+.service-modal__io-sep {
+  display: none;
+}
+
+.service-modal__io-key {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.service-modal__io-value {
+  overflow-wrap: anywhere;
+}
+
 .service-modal__description {
   font-size: var(--text-body-md);
   line-height: 1.55;
@@ -196,7 +229,7 @@
 .service-modal__not {
   --tilt: -1deg;
   align-self: flex-start;
-  max-width: 30ch;
+  max-width: min(100%, 30ch);
   margin: var(--space-xs) 0 var(--space-sm) 4px;
 }
 
@@ -392,9 +425,9 @@
     max-width: 40ch;
   }
 
-  /* The caption panel overlaps the plate's edge, as captions cross panel borders in the comic. */
+  /* the sticker stays in the text column: set in flow, clear of the copy and never cut */
   .service-modal__not {
-    margin-left: calc(-1 * clamp(64px, 7vw, 132px));
+    margin: var(--space-sm) 0 var(--space-sm) 4px;
   }
 
   /* With a live plate the page is a spread of two co-equal figures: the portrait on the left,
@@ -419,14 +452,26 @@
     grid-row: 2;
     align-self: start;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
     gap: 10px var(--space-lg);
     padding-bottom: 0;
   }
 
-  .service-modal__content--scene .service-modal__body > :not(.service-modal__not, .service-modal__cta) {
-    grid-column: 1 / -1;
+  .service-modal__content--scene .service-modal__body > :is(.service-modal__name, .service-modal__meta, .service-modal__description) {
+    justify-self: stretch;
+  }
+
+  /* wide enough for it: the sticker and the button share a row, otherwise they stack */
+  @media (min-width: 1200px) {
+    .service-modal__content--scene .service-modal__body {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+    }
+
+    .service-modal__content--scene .service-modal__body > :is(.service-modal__name, .service-modal__meta, .service-modal__description) {
+      grid-column: 1 / -1;
+    }
   }
 
   .service-modal__content--scene .service-modal__name {
@@ -443,7 +488,7 @@
   }
 
   .service-modal__content--scene .service-modal__not {
-    margin: 0 0 0 calc(-1 * clamp(56px, 5vw, 110px));
+    margin: 8px 0 4px 4px;
   }
 
   .service-modal__content--scene .service-modal__cta {

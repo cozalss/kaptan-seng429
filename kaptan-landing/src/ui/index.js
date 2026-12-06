@@ -17,11 +17,11 @@ import { createServiceModal } from './service-modal.js';
 // drawer so an older trigger (e.g. the hero while it is being rebuilt) never dead-ends.
 const STEPS_ACTIONS = new Set(['open-steps', 'open-booking', 'book-now']);
 
-function createOverlays({ mount, agents, site, lockScroll, unlockScroll, scrollTo }) {
+function createOverlays({ mount, agents, site, lockScroll, unlockScroll, scrollTo, openProduct }) {
   const aboutModal = createAboutModal({ mount, site, lockScroll, unlockScroll, scrollTo });
   const legalModal = createLegalModal({ mount, lockScroll, unlockScroll });
   const stepsDrawer = createStepsDrawer({ mount, lockScroll, unlockScroll });
-  const menuDrawer = createMenuDrawer({ mount, site, lockScroll, unlockScroll, scrollTo, openSteps: () => stepsDrawer.open() });
+  const menuDrawer = createMenuDrawer({ mount, site, lockScroll, unlockScroll, scrollTo, openSteps: () => stepsDrawer.open(), openProduct });
   const agentModal = createServiceModal({ mount, agents, lockScroll, unlockScroll, scrollTo });
   return { aboutModal, legalModal, stepsDrawer, menuDrawer, agentModal };
 }
@@ -49,11 +49,27 @@ export function overlayForAction(action, { menuDrawer, stepsDrawer, aboutModal, 
  */
 export function initKaptanUI({ agents = AGENTS, site, lockScroll = () => {}, unlockScroll = () => {}, scrollTo = () => {} }) {
   const mount = document.getElementById('overlays');
-  const overlays = createOverlays({ mount, agents, site, lockScroll, unlockScroll, scrollTo });
+  const overlays = createOverlays({ mount, agents, site, lockScroll, unlockScroll, scrollTo, openProduct: (trigger) => openProduct(trigger) });
+
+  // The product view loads on the first click (its screenshots and code stay off the first paint).
+  let productModal = null;
+  function loadProductModal() {
+    productModal ??= import('./product-modal.js').then(async ({ createProductModal, loadCaptures }) =>
+      createProductModal({ mount, captures: await loadCaptures(), lockScroll, unlockScroll }),
+    );
+    return productModal;
+  }
+  async function openProduct(trigger) {
+    (await loadProductModal()).open(trigger, trigger && stackOptionsFor(trigger));
+  }
 
   function handleClick(event) {
     const actionEl = event.target.closest('[data-action]');
     if (actionEl) {
+      if (actionEl.dataset.action === 'open-product') {
+        openProduct(actionEl);
+        return;
+      }
       overlayForAction(actionEl.dataset.action, overlays)?.open(actionEl, stackOptionsFor(actionEl));
       return;
     }

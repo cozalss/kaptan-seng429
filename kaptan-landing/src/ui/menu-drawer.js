@@ -44,7 +44,7 @@ function createEntry(entry, onActivate) {
 /**
  * @param {{mount: Element, site: object, lockScroll?: Function, unlockScroll?: Function, scrollTo: Function, openSteps: Function}} options
  */
-export function createMenuDrawer({ mount, site, lockScroll, unlockScroll, scrollTo, openSteps }) {
+export function createMenuDrawer({ mount, site, lockScroll, unlockScroll, scrollTo, openSteps, openProduct }) {
   const overlay = createOverlay({ mount, id: 'menu-drawer', label: CONTENTS, labelledBy: TITLE_ID, variant: 'drawer', lockScroll, unlockScroll });
 
   const closeButton = h(
@@ -62,6 +62,14 @@ export function createMenuDrawer({ mount, site, lockScroll, unlockScroll, scroll
       scrollTo(entry.target);
     })
   );
+  // The product view is not a chapter: the last line of the contents, opened from the drawer.
+  if (openProduct) {
+    const productEntry = { label: pick('Ürün', 'Product'), title: pick('Ürünü içeriden gör', 'See the product from inside') };
+    entries.push(createEntry(productEntry, () => {
+      overlay.close();
+      openProduct();
+    }));
+  }
   const nav = h('ol', { class: 'menu-drawer__links', role: 'list' }, ...entries);
 
   const ctaButton = h(

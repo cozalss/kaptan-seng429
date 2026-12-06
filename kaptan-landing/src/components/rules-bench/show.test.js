@@ -65,7 +65,7 @@ describe('createShow', () => {
     createShow({ section, bench: fakeBench() });
     const caption = section.querySelector('.rules__caption');
     expect(caption.getAttribute('aria-hidden')).toBe('true');
-    expect([...caption.children].map((cap) => cap.dataset.rule)).toEqual(['E1', 'E2', 'E3', 'E4']);
+    expect([...caption.children].map((cap) => cap.dataset.rule)).toEqual(['E1', 'E2', 'E3', 'E4', 'leak']);
     expect(section.querySelectorAll('.articles .rules__underline')).toHaveLength(4);
   });
 
@@ -90,6 +90,9 @@ describe('createShow', () => {
     expect(bench.mastStub.setPose).toHaveBeenCalledWith('E1', 0, 1);
     expect(bench.mastStub.setPose).toHaveBeenCalledWith('E3', 1, 1);
     expect(bench.instruments.leak.progress).toHaveBeenLastCalledWith(1);
+    // the paragraph under the list never blanks: the filters' beat has a line of its own
+    expect(section.querySelector('.rules__cap[data-rule="leak"]').classList.contains('is-active')).toBe(true);
+    expect(section.querySelector('.rules__cap[data-rule="leak"]').textContent.length).toBeGreaterThan(20);
   });
 
   it('poses the bench again on a refresh (regression: a resize past the pin left the opening pose)', () => {

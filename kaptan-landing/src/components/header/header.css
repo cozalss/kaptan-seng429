@@ -189,7 +189,8 @@
   }
 
   /* Phones: logo, İçindekiler and the language switch; Altı adımda stays in the sticky tab. */
-  .site-header__nav .nav-link--steps {
+  .site-header__nav .nav-link--steps,
+  .site-header__nav .nav-link--product {
     display: none;
   }
 }

@@ -9,6 +9,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+import { pick } from '../../lib/locale.js';
 import { BEAT_LABELS, RULE_IDS, beatProgress, labelFor, poseAt, smooth } from './beats.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin);
@@ -20,6 +21,11 @@ const GUST_SPEED = 2400; // px/s of scroll that blows a full gust
 const GUST_EVERY_MS = 260;
 const FILTER_REST = 0.6; // the filter line's opacity before its beat (projector rule: still readable)
 const LEAK_DIP = [8, 9.5]; // leak rise (%) over which the pennants dip to half-mast
+
+export const LEAK_CAPTION = pick(
+  'Sızıntı filtresi: son 5 borsa gününde fiyat %8’den fazla yükseldiyse öneri atlanır ya da yarıya indirilir.',
+  'Leak filter: if the price rose more than 8% in the last 5 trading days, the proposal is skipped or halved.',
+);
 
 const $$ = (root, selector) => [...root.querySelectorAll(selector)];
 
@@ -35,6 +41,12 @@ function buildCaptions(section) {
     cap.innerHTML = row.querySelector('.article__line')?.innerHTML ?? '';
     caption.append(cap);
   });
+  // the filters' beat has no rule of its own: its line is the leak filter's, so the text is never blank
+  const leak = document.createElement('p');
+  leak.className = 'rules__cap';
+  leak.dataset.rule = 'leak';
+  leak.textContent = LEAK_CAPTION;
+  caption.append(leak);
   section.querySelector('.articles')?.after(caption);
   return caption;
 }

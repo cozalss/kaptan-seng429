@@ -9,6 +9,7 @@
 
 import { RULES, leakFilter, pennantState } from './rules-check.js';
 import { createSwitch } from './switch.js';
+import { armNudge } from './nudge.js';
 
 export const ARTICLE_IDS = Object.freeze(Object.keys(RULES));
 const AUTOPLAY_THRESHOLD = 0.45;
@@ -49,6 +50,13 @@ function onceSeen(IO, target, threshold, onSeen) {
   }, { threshold });
   observer.observe(target);
   return () => observer.disconnect();
+}
+
+/** The list; on phones it has no box of its own (display: contents), so the instrument slot stands in. */
+function seenTarget(section) {
+  const list = section.querySelector('.articles');
+  const boxless = list && globalThis.getComputedStyle?.(list).display === 'contents';
+  return boxless ? section.querySelector('.rules__slot') ?? list : list;
 }
 
 /**
@@ -159,9 +167,11 @@ export function mountBench({
   // The list, not the bench wrapper: on wide screens the wrapper is display: contents (no box).
   const stopSeen = posed
     ? () => {}
-    : onceSeen(IntersectionObserverImpl, section.querySelector('.articles'), AUTOPLAY_THRESHOLD, () => {
+    : onceSeen(IntersectionObserverImpl, seenTarget(section), AUTOPLAY_THRESHOLD, () => {
         runTour().catch(warn);
       });
+
+  const stopNudge = armNudge({ slot: section.querySelector('.rules__slot'), reduced, IntersectionObserverImpl });
 
   return {
     states: () => ({ ...shown }),
@@ -173,6 +183,7 @@ export function mountBench({
     destroy() {
       tour.stopped = true;
       stopSeen();
+      stopNudge();
       bench?.removeEventListener('pointerdown', stopTour, true);
       bench?.removeEventListener('keydown', stopTour, true);
       safely(() => picker?.destroy());

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGE, DOCK_GAP, LABEL_FIT, TAG_STRING, bridgePath, bridgeTip, dockBox, labelPull, ringPoint, tagBox, tagHook } from './layout.js';
+import { BRIDGE, DOCK_GAP, LABEL_FIT, TAG_STRING, bridgePath, bridgeTip, dockBox, labelPull, ringPoint, tagBox, tagClearOfPlate, tagHook } from './layout.js';
 
 const anchors = {
   foot: { x: 700, y: 640 },
@@ -49,6 +49,41 @@ describe('tagBox', () => {
     const low = tagBox({ x: 1400, y: 800 }, { width: 200, height: 100 }, safe);
     expect(low).toEqual({ x: safe.right - 200, y: safe.bottom - 100 });
     expect(tagBox({ x: 0, y: 0 }, { width: 200, height: 100 }, safe)).toEqual({ x: safe.left, y: safe.top });
+  });
+});
+
+describe('tagClearOfPlate', () => {
+  const plate = { x: 800, y: 420, w: 360, h: 500 }; // centre x, y; 620…980 × 170…670
+  const tag = { width: 200, height: 100 };
+  const safe = { left: 20, top: 20, right: 1400, bottom: 800 };
+  const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const plateBox = { x: plate.x - plate.w / 2, y: plate.y - plate.h / 2, w: plate.w, h: plate.h };
+
+  it('leaves a tag that does not touch the slip where it hangs', () => {
+    const at = { x: 1100, y: 300 };
+    expect(tagClearOfPlate(at, tag, plate, safe)).toEqual(at);
+  });
+
+  it('moves a tag that covers the slip to its right, beside it', () => {
+    const at = { x: 900, y: 600 }; // lower right corner of the slip
+    const out = tagClearOfPlate(at, tag, plate, safe);
+    expect(overlaps({ ...out, w: tag.width, h: tag.height }, plateBox)).toBe(false);
+    expect(out.x).toBeGreaterThanOrEqual(plate.x + plate.w / 2);
+    expect(out.y).toBe(at.y);
+  });
+
+  it('falls back to the left when the right side has no room', () => {
+    const tight = { ...safe, right: 1060 };
+    const out = tagClearOfPlate({ x: 900, y: 600 }, tag, plate, tight);
+    expect(out.x + tag.width).toBeLessThanOrEqual(plate.x - plate.w / 2);
+    expect(out.x).toBeGreaterThanOrEqual(tight.left);
+  });
+
+  it('keeps the tag inside the safe area even when nothing fits', () => {
+    const narrow = { ...safe, left: 600, right: 1000 };
+    const out = tagClearOfPlate({ x: 700, y: 300 }, tag, plate, narrow);
+    expect(out.x).toBeGreaterThanOrEqual(narrow.left);
+    expect(out.x + tag.width).toBeLessThanOrEqual(narrow.right);
   });
 });
 

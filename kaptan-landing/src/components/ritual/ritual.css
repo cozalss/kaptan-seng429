@@ -304,13 +304,16 @@
 
 .rota-leg__body {
   min-width: 0;
+  container-type: inline-size; /* the step title sizes itself to the room beside the plate */
 }
 
 .rota-leg__name {
   margin: 2px 0 10px;
   font-family: var(--font-display);
   -webkit-text-stroke: var(--bodoni-stroke) currentColor;
-  font-size: clamp(32px, 2.9vw, 46px);
+  font-size: clamp(24px, 2.9vw, 46px); /* fallback for engines without container units */
+  font-size: clamp(24px, 14cqi, 46px); /* "UNDERSTAND" is ~6.7em wide: never wider than the column */
+  overflow-wrap: anywhere;
   font-weight: 400;
   line-height: 0.92;
   letter-spacing: -0.005em;
@@ -360,11 +363,11 @@
   transition: transform 0.7s var(--ease-out-expo);
 }
 
-.has-course .rota-leg.is-reached .rota-leg__plate {
+.has-course .rota-leg.is-set .rota-leg__plate {
   transform: scale(1);
 }
 
-.has-course .rota-leg.is-reached .rota-leg__panel {
+.has-course .rota-leg.is-set .rota-leg__panel {
   animation: rota-set-down 0.75s var(--ease-out-expo) both;
 }
 
@@ -391,7 +394,7 @@
   transition: stroke-dashoffset 1.4s cubic-bezier(0.55, 0.1, 0.3, 1) 0.3s;
 }
 
-.has-course .rota-leg.is-reached .rota-leg__signature path {
+.has-course .rota-leg.is-set .rota-leg__signature path {
   stroke-dashoffset: 0;
 }
 
@@ -577,7 +580,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rota__chart .rota__boat-hull,
-  .has-course .rota-leg.is-reached .rota-leg__panel {
+  .has-course .rota-leg.is-set .rota-leg__panel {
     animation: none;
   }
 

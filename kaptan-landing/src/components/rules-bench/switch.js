@@ -3,7 +3,11 @@
 // ↑/↓ (←/→), Home and End move between them. All instruments stay in the slot (stacked, only the
 // chosen one visible and not inert), so switching never moves the page.
 
+import { pick } from '../../lib/locale.js';
+
 const ACTIVE = 'is-active';
+// printed above the list (a CSS ::before reads it from --rules-prompt): the bench is hands-on
+const PROMPT = pick('Bir kural seç, tezgâhta dene', 'Pick a rule, try it on the bench');
 const STEP = Object.freeze({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 });
 
 /**
@@ -15,6 +19,8 @@ export function createSwitch({ section, onSelect = () => {} }) {
   const hosts = [...section.querySelectorAll('.rules__slot [data-instrument]')];
   const rows = [...section.querySelectorAll('.articles > [data-rule]')].map((row) => {
     const name = row.querySelector('.article__name');
+    // phones print the title above the active rule's line (menu.css), the chip keeping only the code
+    row.querySelector('.article__line')?.setAttribute('data-title', row.querySelector('.article__title')?.textContent ?? '');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'article__toggle';
@@ -27,7 +33,26 @@ export function createSwitch({ section, onSelect = () => {} }) {
   buttons.forEach((button) => {
     if (slot?.id) button.setAttribute('aria-controls', slot.id);
   });
-  if (tryLeak) tryLeak.hidden = false;
+  const articles = section.querySelector('.articles');
+  articles?.style.setProperty('--rules-prompt', JSON.stringify(PROMPT));
+  const tryHome = tryLeak ? { parent: tryLeak.parentNode, next: tryLeak.nextSibling } : null;
+  let tryRow = null;
+  let tryChip = null;
+  if (tryLeak) {
+    tryLeak.hidden = false;
+    // a real button under the list (not a grey link inside the footnote), in the ink-button style
+    tryLeak.classList.add('pill');
+    tryChip = document.createElement('span');
+    tryChip.className = 'pill__chip';
+    tryChip.setAttribute('aria-hidden', 'true');
+    tryLeak.append(tryChip);
+    if (articles) {
+      tryRow = document.createElement('div');
+      tryRow.className = 'rules__try-row';
+      tryRow.append(tryLeak);
+      articles.after(tryRow);
+    }
+  }
 
   let current = null;
   const apply = (id) => {
@@ -83,7 +108,14 @@ export function createSwitch({ section, onSelect = () => {} }) {
         host.classList.remove(ACTIVE);
         host.inert = false;
       });
+      articles?.style.removeProperty('--rules-prompt');
       if (tryLeak) {
+        tryLeak.classList.remove('pill');
+        tryChip?.remove();
+        if (tryRow && tryHome?.parent) {
+          tryHome.parent.insertBefore(tryLeak, tryHome.next && tryHome.next.parentNode === tryHome.parent ? tryHome.next : null);
+          tryRow.remove();
+        }
         tryLeak.hidden = true;
         tryLeak.removeAttribute('aria-pressed');
       }

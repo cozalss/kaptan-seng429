@@ -17,7 +17,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import { clamp, mapRange } from '../../lib/math.js';
-import { EYE, boatPose, boatScale, coursePath, depthLookup, panelHits, reachedIndex, swellRide, wakeLevel } from './rota-geometry.js';
+import { EYE, boatPose, boatScale, coursePath, depthLookup, panelHits, panelSettled, reachedIndex, swellRide, wakeLevel } from './rota-geometry.js';
 import { landmarkSlot } from './rota-landmarks.js';
 import { swellAt } from './rota-sea.js';
 import { renderSea } from './rota-sea-render.js';
@@ -30,6 +30,7 @@ const RESIZE_DEBOUNCE_MS = 160;
 const SAMPLES = 240;
 // EYE (rota-geometry.js): % of the viewport where the boat rides at the start / in port
 const REACHED = 'is-reached';
+const SET = 'is-set'; // the leg's card is reached and fully on screen: it is set down
 const READY = 'has-course';
 const MOORED = 'is-moored';
 const LIVE = 'is-live';
@@ -155,8 +156,11 @@ function setPaths(svg, layout, d) {
   }
 }
 
-function markReached(legs, reached) {
-  legs.forEach((leg, index) => leg.classList.toggle(REACHED, index <= reached));
+function markReached(legs, reached, settled = () => true) {
+  legs.forEach((leg, index) => {
+    leg.classList.toggle(REACHED, index <= reached);
+    leg.classList.toggle(SET, index <= reached && settled(index));
+  });
 }
 
 /** Idle life: the boat breathes only while the chart is on screen (CSS stops it otherwise). */
@@ -265,12 +269,13 @@ export function initRotaCourse({ section, animate = false }) {
     inking = gsap.fromTo(reveal, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', ease: 'none', duration: 1, paused: true });
     const state = { y: start.y, last: 0 };
     const render = () => {
+      const chartTop = chart.getBoundingClientRect().top;
       const at = shareAt(state.y);
       const speed = (at - state.last) * rawPath.totalLength;
       state.last = at;
       inking.progress(Math.round(at * 1e5) / 1e5);
       placeBoat(rawPath, at, depthOf(state.y), { speed });
-      markReached(legs, reachedIndex(at, shares));
+      markReached(legs, reachedIndex(at, shares), (index) => panelSettled(layout.panels[index], chartTop, window.innerHeight));
       setRing(1 - mapRange(at, ringFrom, 0.995));
       chart.classList.toggle(MOORED, at >= 0.995);
       chart.classList.toggle(LAUNCHED, at > 0.004);
@@ -319,6 +324,7 @@ export function initRotaCourse({ section, animate = false }) {
       gsap.set([boat, reveal, wake, ring].filter(Boolean), { clearProps: 'all' });
       sea?.replaceChildren();
       markReached(legs, -1);
+      legs.forEach((leg) => leg.classList.remove(SET));
       chart.classList.remove(READY, MOORED, LAUNCHED);
       section.style.removeProperty('--rota-start-x');
     },

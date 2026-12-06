@@ -18,6 +18,7 @@ import { createServiceHistory, whenPageInteractive } from './service-modal-histo
 import { createAgentPager, pagerStep } from './service-modal-pager.js';
 import { AGENTS } from '../data/agents.js';
 import { pick } from '../lib/locale.js';
+import { parseAgentMeta, withRuleCodes } from '../components/services/services-render.js';
 
 const TITLE_ID = 'service-modal-title';
 const JOURNEY_TARGET = '#yolculuk';
@@ -85,6 +86,25 @@ function buildContent(pager) {
     h('span', { class: 'pill__chip', 'aria-hidden': 'true' }),
   );
   return { closeButton, label, folio, headTitle, media, image, nameLine, name, meta, description, notDoes, notDoesText, ctaButton };
+}
+
+/**
+ * The input/output line as two ruled cells ("In" / "Out", as on the card). The text stays the one
+ * sentence the data holds ("In: event · Out: …"): the dot between them is only hidden by CSS.
+ */
+export function renderMeta(slot, metaText) {
+  const io = parseAgentMeta(metaText);
+  if (!io) {
+    slot.textContent = metaText;
+    return;
+  }
+  const cell = (label, value) => {
+    const valueEl = h('span', { class: 'service-modal__io-value' });
+    valueEl.append(...withRuleCodes(value));
+    return h('span', { class: 'service-modal__io' }, h('span', { class: 'service-modal__io-key' }, label), ' ', valueEl);
+  };
+  const [inLabel, outLabel] = metaText.startsWith('In:') ? ['In:', 'Out:'] : ['Girdi:', 'Çıktı:'];
+  slot.replaceChildren(cell(inLabel, io.input), h('span', { class: 'service-modal__io-sep' }, ' · '), cell(outLabel, io.output));
 }
 
 /** Letters in the longest word of a name ("Risk Kapısı" → 6). */
@@ -246,7 +266,7 @@ export function createServiceModal({ mount, agents, lockScroll, unlockScroll, sc
     nameLine.textContent = agent.name;
     // The caps are sized so the longest word always fits the text column (service-modal.css).
     name.style.setProperty('--name-chars', String(longestWord(agent.name)));
-    meta.textContent = agent.meta;
+    renderMeta(meta, agent.meta);
     description.textContent = agent.description;
     notDoesText.textContent = agent.notDoes;
     renderFolio(folio, crew, agent.id);

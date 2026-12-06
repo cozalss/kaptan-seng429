@@ -125,6 +125,8 @@ export function poseTarget(spot, hoist, dip = 0) {
 }
 const MAST = { pitch: 1.45, bundle: 0.52, halfDrop: 0.38, top: 18, bottom: 22 };
 const HERO = { ...MAST, pitch: 1.16, bundle: 0.4 };
+// Phones: a short sky, so the slots sit closer and the frame hugs the pennants (they grow to fill it).
+const COMPACT = { pitch: 1.08, bundle: 0.3, halfDrop: 0.34, top: 10, bottom: 12 };
 const spanOf = (m) => 4 * m.pitch + 4 * m.bundle + m.halfDrop; // in hoists
 
 /**
@@ -133,8 +135,8 @@ const spanOf = (m) => 4 * m.pitch + 4 * m.bundle + m.halfDrop; // in hoists
  * (the chapter's pinned showpiece), draws a heavier pole and keeps the flying pennants above the
  * bottom `clear` px (where the instrument plate overlaps the foot of the mast).
  */
-export function mastLayout(width, height, { hero = false, clear = 0 } = {}) {
-  const m = hero ? HERO : MAST;
+export function mastLayout(width, height, { hero = false, clear = 0, compact = false } = {}) {
+  const m = hero ? HERO : compact ? COMPACT : MAST;
   const pole = hero ? 12 : 9;
   const halyard = pole + 6;
   const { top, bottom } = m;

@@ -1,6 +1,9 @@
 // One source of truth for the generated image variants: the build scripts write exactly these
 // files and the page asks for exactly these files.
 
+import { LANG } from './locale.js';
+import { localizedImageFor } from './localized-image.js';
+
 export const GENERATED_DIR = '/images/generated';
 
 /** Output formats, best first. The last one is the universal <img> fallback. */
@@ -55,24 +58,26 @@ function widthsFor(name) {
   return widths;
 }
 
-/** "…-400.avif 400w, …-600.avif 600w, …" for one format. */
-export function buildSrcset(name, ext) {
+/** "…-400.avif 400w, …-600.avif 600w, …" for one format; `file` is the name on disk (default: `name`). */
+export function buildSrcset(name, ext, file = name) {
   return widthsFor(name)
-    .map((width) => `${variantPath(name, width, ext)} ${width}w`)
+    .map((width) => `${variantPath(file, width, ext)} ${width}w`)
     .join(', ');
 }
 
 /**
  * Everything a <picture> needs: modern <source>s plus the JPEG <img> fallback
- * (`src` is the middle width, a sane default for browsers without srcset).
+ * (`src` is the middle width, a sane default for browsers without srcset). Sets with words drawn
+ * into them are served in the page's language: "ajan-4" → ajan-4-en-*.* on the English page.
  * @returns {{sources: {type: string, srcset: string}[], img: {src: string, srcset: string}}}
  */
-export function pictureSet(name) {
+export function pictureSet(name, lang = LANG) {
   const widths = widthsFor(name);
+  const file = localizedImageFor(lang, name);
   const [fallback] = IMAGE_FORMATS.slice(-1);
   const middle = widths[Math.floor((widths.length - 1) / 2)];
   return {
-    sources: IMAGE_FORMATS.slice(0, -1).map(({ ext, type }) => ({ type, srcset: buildSrcset(name, ext) })),
-    img: { src: variantPath(name, middle, fallback.ext), srcset: buildSrcset(name, fallback.ext) },
+    sources: IMAGE_FORMATS.slice(0, -1).map(({ ext, type }) => ({ type, srcset: buildSrcset(name, ext, file) })),
+    img: { src: variantPath(file, middle, fallback.ext), srcset: buildSrcset(name, fallback.ext, file) },
   };
 }

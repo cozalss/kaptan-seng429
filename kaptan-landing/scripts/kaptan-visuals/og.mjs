@@ -6,6 +6,7 @@
 
 import { el, f, group, path, rect, rng, smooth, text } from './kit.mjs';
 import { wordmarkPath } from './og-wordmark.mjs';
+import { OG_COPY } from './texts.mjs';
 
 // The site palette (src/styles/tokens.css).
 const SUMI = '#121318';
@@ -133,37 +134,36 @@ function logo(x, y, scale) {
 }
 
 /** Running head, as in a printed book: the mark on the left, the chapter on the right, a rule. */
-function runningHead() {
+function runningHead(copy) {
   return group([
     logo(64, 120, 1.3),
-    text(1216, 176, 'Bölüm 1 · Fırtına', { family: SANS, size: 26, weight: 500, fill: SUMI, anchor: 'end' }),
+    text(1216, 176, copy.chapter, { family: SANS, size: 26, weight: 500, fill: SUMI, anchor: 'end' }),
     rect(64, 210, 1152, 2, { fill: SUMI }),
   ]);
 }
 
 /** "KANIT / ÖNCE." — Bodoni caps, the second line set in from the left (hero__line--indent). */
-function headline() {
-  const size = 180;
+function headline({ headline: lines, size }) {
   const attrs = { 'font-family': DISPLAY, 'font-size': size, 'font-weight': 400, fill: SUMI, 'letter-spacing': f(-0.012 * size) };
   return group([
-    el('text', { x: 56, y: 382, ...attrs }, 'KANIT'),
-    el('text', { x: 56 + size * 1.05, y: 382 + size * 0.98, ...attrs }, 'ÖNCE.'), // clears Ö's dots
+    el('text', { x: 56, y: 382, ...attrs }, lines[0]),
+    el('text', { x: 56 + size * 1.05, y: 382 + size * 0.98, ...attrs }, lines[1]), // clears Ö's dots
   ]);
 }
 
 /** Caption panel: panel sheet, ink border, hard offset shadow, Inter sentence case. */
-function captionPanel() {
+function captionPanel(copy) {
   const [x, y, w, h] = [64, 598, 560, 112];
   return group([
     rect(x + SHADOW, y + SHADOW, w, h, { fill: SUMI }),
     rect(x, y, w, h, { fill: PANEL, stroke: SUMI, 'stroke-width': 2.4 }),
-    text(x + 26, y + 50, 'Yapay zekâ okur, kurallar karar verir,', { family: SANS, size: 29, weight: 500, fill: SUMI }),
-    text(x + 26, y + 88, 'sen onaylarsın.', { family: SANS, size: 29, weight: 500, fill: SUMI }),
+    text(x + 26, y + 50, copy.caption[0], { family: SANS, size: 29, weight: 500, fill: SUMI }),
+    text(x + 26, y + 88, copy.caption[1], { family: SANS, size: 29, weight: 500, fill: SUMI }),
   ]);
 }
 
 /** The hero compass rose, needle on north; sumi only (the flag keeps the card's one red). */
-function compass() {
+function compass(copy) {
   const { x, y, scale } = ROSE;
   const points = [
     ['M131.1,68.9 L95.1,95.1 L100,100 Z', 'M131.1,68.9 L104.9,104.9 L100,100 Z'],
@@ -184,10 +184,10 @@ function compass() {
         path(dark, { fill: SUMI, stroke: 'none' }),
         path(light, { fill: PANEL, stroke: SUMI, 'stroke-width': 1 }),
       ]),
-      letter(100, -6, 'K'),
-      letter(208, 101, 'D'),
-      letter(100, 210, 'G'),
-      letter(-8, 101, 'B'),
+      letter(100, -6, copy.compass[0]),
+      letter(208, 101, copy.compass[1]),
+      letter(100, 210, copy.compass[2]),
+      letter(-8, 101, copy.compass[3]),
       el('circle', { cx: 100, cy: 100, r: 5, fill: SUMI }),
     ],
     { transform: `translate(${f(x - 100 * scale)} ${f(y - 100 * scale)}) scale(${scale})` },
@@ -195,7 +195,8 @@ function compass() {
 }
 
 /** OG card SVG at `px` (1280 × 853). */
-export function ogSvg({ px }) {
-  const body = [seaDefs(), rect(-10, -10, BOX[0] + 20, BOX[1] + 20, { fill: PAPER }), sea(), runningHead(), headline(), compass(), captionPanel()].join('');
+export function ogSvg({ px, lang = 'tr' }) {
+  const copy = OG_COPY[lang];
+  const body = [seaDefs(), rect(-10, -10, BOX[0] + 20, BOX[1] + 20, { fill: PAPER }), sea(), runningHead(copy), headline(copy), compass(copy), captionPanel(copy)].join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${px[0]}" height="${px[1]}" viewBox="0 0 ${BOX.join(' ')}">${body}</svg>`;
 }

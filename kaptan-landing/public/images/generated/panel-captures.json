@@ -1,0 +1,30 @@
+[
+  {
+    "name": "panel-oneri-1400",
+    "width": 1400,
+    "height": 875,
+    "alt_tr": "KAPtan paneli, koyu tema: \"Bugün 6 kararın var.\" başlığı, Koru Çelik hissesi için AL önerisi (48.459 ₺, Onayla ve Geç düğmeleri) ve sağda toplam paranı gösteren Paran kutusu. Test verisidir.",
+    "alt_en": "KAPtan panel in dark theme: the \"Bugün 6 kararın var.\" (You have 6 decisions today) headline, a BUY proposal card for Koru Çelik shares (48,459 TL, Approve and Skip buttons) and the Paran (Your money) box on the right. Test data."
+  },
+  {
+    "name": "panel-oneri-800",
+    "width": 800,
+    "height": 500,
+    "alt_tr": "KAPtan paneli, koyu tema: \"Bugün 6 kararın var.\" başlığı, Koru Çelik hissesi için AL önerisi (48.459 ₺, Onayla ve Geç düğmeleri) ve sağda toplam paranı gösteren Paran kutusu. Test verisidir.",
+    "alt_en": "KAPtan panel in dark theme: the \"Bugün 6 kararın var.\" (You have 6 decisions today) headline, a BUY proposal card for Koru Çelik shares (48,459 TL, Approve and Skip buttons) and the Paran (Your money) box on the right. Test data."
+  },
+  {
+    "name": "panel-neden-1400",
+    "width": 1400,
+    "height": 1439,
+    "alt_tr": "KAPtan paneli, \"Neden?\" sayfası: AL önerisinin tek cümlelik gerekçesi, şirketin KAP duyurusundan alıntı ve eşik, ve \"Benzer durumlarda ne oldu?\" grafiği (64 benzer olayın 37'si piyasadan iyi gitti). Test verisidir.",
+    "alt_en": "KAPtan panel \"Why?\" page: the one-sentence reason for the BUY proposal, a quote from the company's KAP disclosure with the threshold, and the \"What happened in similar cases?\" chart (37 of 64 similar events beat the market). Test data."
+  },
+  {
+    "name": "panel-neden-800",
+    "width": 800,
+    "height": 822,
+    "alt_tr": "KAPtan paneli, \"Neden?\" sayfası: AL önerisinin tek cümlelik gerekçesi, şirketin KAP duyurusundan alıntı ve eşik, ve \"Benzer durumlarda ne oldu?\" grafiği (64 benzer olayın 37'si piyasadan iyi gitti). Test verisidir.",
+    "alt_en": "KAPtan panel \"Why?\" page: the one-sentence reason for the BUY proposal, a quote from the company's KAP disclosure with the threshold, and the \"What happened in similar cases?\" chart (37 of 64 similar events beat the market). Test data."
+  }
+]

@@ -12,10 +12,10 @@ import { addInk } from './chart-spread.js';
 
 const TRAVEL = 1;
 // the last cards stay fully on screen and clickable before the leaf lifts
-const CARDS_HOLD = 0.08;
-const TURN = 0.26;
-const INK = 0.32;
-const HOLD = 0.1;
+const CARDS_HOLD = 0.03;
+const TURN = 0.2;
+const INK = 0.27;
+const HOLD = 0.04;
 const TURN_AT = TRAVEL + CARDS_HOLD;
 const INK_AT = TURN_AT + TURN;
 // the cards under the leaf dissolve while it stands (outside the spread they would stay in view)

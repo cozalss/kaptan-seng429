@@ -10,6 +10,7 @@ import {
   coursePath,
   depthLookup,
   overlaps,
+  panelSettled,
   panelHits,
   reachedIndex,
   swellRide,
@@ -194,5 +195,22 @@ describe('eye line shared with the Pusula bridge', () => {
     const { EYE } = await import('./rota-geometry.js');
     const { BRIDGE } = await import('../compass/layout.js');
     expect(BRIDGE.eye * 100).toBeCloseTo(EYE.start);
+  });
+});
+
+describe('panelSettled', () => {
+  const panel = { top: 100, bottom: 480 };
+
+  test('a card whose foot is below the viewport is not set down yet', () => {
+    expect(panelSettled(panel, 500, 900)).toBe(false);
+  });
+
+  test('a card entirely inside the viewport is set down', () => {
+    expect(panelSettled(panel, 300, 900)).toBe(true);
+  });
+
+  test('a card taller than the viewport is set down once its head is near the top', () => {
+    expect(panelSettled(panel, -90, 300)).toBe(true);
+    expect(panelSettled(panel, 100, 300)).toBe(false);
   });
 });

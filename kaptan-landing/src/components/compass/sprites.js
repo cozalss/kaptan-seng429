@@ -14,7 +14,7 @@ export const TONES = Object.freeze({ lit: 0, shade: 1, struck: 2 });
 
 /** The approved order slip (a draft: a person signs it off; no automatic order). */
 export const SLIP_ROWS = Object.freeze([
-  Object.freeze({ label: pick('Şirket', 'Company'), value: pick('ÖRNEK ENERJİ A.Ş. · ORNEK', 'SAMPLE ENERGY A.Ş. · ORNEK') }),
+  Object.freeze({ label: pick('Şirket', 'Company'), value: pick('ÖRNEK ENERJİ A.Ş. · ORNEK', 'SAMPLE ENERGY A.Ş. · SAMPLE') }),
   Object.freeze({ label: pick('Olay', 'Event'), value: pick('E1 · Pay geri alım işlemleri', 'E1 · Share buyback') }),
   Object.freeze({ label: pick('Kanıt', 'Evidence'), value: pick('Benzer geçmiş olaylar · getiriler gizli', 'Similar past events · returns hidden') }),
   Object.freeze({ label: pick('Kural', 'Rule'), value: pick('E1 kuralı · risk kapısı R01–R16', 'E1 rule · risk gate R01–R16') }),
@@ -127,7 +127,7 @@ export function drawApprovedSlip(doc, height) {
   const pad = 58 * u;
   ctx.fillStyle = INK.sumi;
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `${22 * u}px ${SANS}`;
+  ctx.font = `${27 * u}px ${SANS}`;
   ctx.fillStyle = INK.muted;
   ctx.fillText('KAPtan', pad, pad + 10 * u);
   ctx.textAlign = 'right';
@@ -141,15 +141,15 @@ export function drawApprovedSlip(doc, height) {
   const rowGap = 60 * u;
   SLIP_ROWS.forEach((row, i) => {
     const y = rowTop + i * rowGap;
-    ctx.font = `${22 * u}px ${SANS}`;
+    ctx.font = `${27 * u}px ${SANS}`;
     ctx.fillStyle = INK.muted;
     ctx.fillText(row.label, pad, y);
     ctx.font = `500 ${27 * u}px ${SANS}`;
     ctx.fillStyle = INK.sumi;
-    ctx.fillText(row.value, pad + 150 * u, y, w - pad * 2 - 150 * u);
+    ctx.fillText(row.value, pad + 190 * u, y, w - pad * 2 - 190 * u);
     inkLine(ctx, pad, y + 28 * u, w - pad, y + 28 * u, { width: 1.4 * u, wobble: 0.5 * u, random, color: 'rgba(18,19,24,0.35)' });
   });
-  ctx.font = `${22 * u}px ${SANS}`;
+  ctx.font = `${27 * u}px ${SANS}`;
   ctx.fillStyle = INK.muted;
   ctx.fillText(pick('Otomatik işlem yok', 'No automatic trading'), pad, h - pad);
   inkRect(ctx, inset, inset, w - inset * 2, h - inset * 2, { width: 5 * u, wobble: 1.2 * u, overshoot: 4 * u, seed: 5 });

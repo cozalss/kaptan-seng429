@@ -62,8 +62,8 @@ export const PLATES = Object.freeze({
   // fractions of the full-bleed stage (the canvas covers the whole sticky viewport)
   wide: Object.freeze({
     fit: 0.6, // plates scale with min(box height, box width × fit)
-    center: Object.freeze({ x: 0.6, y: 0.47, h: 0.6, angle: 0 }),
-    side: Object.freeze({ x: 0.515, y: 0.54, h: 0.54, angle: -0.045 }),
+    center: Object.freeze({ x: 0.6, y: 0.6, h: 0.5, angle: 0 }),
+    side: Object.freeze({ x: 0.515, y: 0.6, h: 0.5, angle: -0.045 }),
     compass: Object.freeze({ x: 0.76, y: 0.45, r: 0.25 }),
   }),
   compact: Object.freeze({

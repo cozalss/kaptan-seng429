@@ -5,7 +5,7 @@
 .hero {
   position: relative;
   /* 160vh of scroll: the storm passes, the camera moves in, the captions are told, then hand-off */
-  height: 260vh;
+  height: 240vh;
   background: var(--color-paper);
   color: var(--color-sumi);
 }
@@ -64,6 +64,7 @@
 .hero__masthead,
 .hero__content,
 .hero__captions,
+.hero__outro-note,
 .hero-compass,
 .hero__rail,
 .hero-boat {
@@ -255,6 +256,31 @@
   color: var(--color-brand); /* the clock is the caption's focal number */
 }
 
+/* ---------- Calm-sea beat ----------
+   The story's last held stretch is an empty calm sea; one plain sentence keeps it from being dead
+   scroll. It is told with the outro (--outro, sea-stage.js) and dries away with the exit (--hero-dry). */
+.hero__outro-note {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  width: min(24rem, 80vw);
+  margin: 0;
+  padding: 12px 16px 14px;
+  background: var(--color-paper-panel);
+  border: 1.5px solid var(--color-sumi);
+  box-shadow: 4px 4px 0 var(--color-sumi);
+  font-family: var(--font-sans);
+  -webkit-text-stroke: 0;
+  font-size: clamp(18px, 1.45vw, 22px);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  text-align: center;
+  color: var(--color-sumi);
+  opacity: calc(var(--outro, 0) * (1 - var(--hero-dry, 0)));
+  transform: translateX(-50%) rotate(-0.6deg);
+}
+
 /* ---------- Compass ---------- */
 .hero-compass {
   position: absolute;
@@ -398,8 +424,8 @@
 /* ---------- Phone ---------- */
 @media (max-width: 767px) {
   .hero {
-    height: 220vh;
-    height: 220svh;
+    height: 200vh;
+    height: 200svh;
   }
 
   .hero__stage {
@@ -492,6 +518,10 @@
 .reduced-motion .hero {
   height: 100vh;
   height: 100svh;
+}
+
+.reduced-motion .hero__outro-note {
+  display: none;
 }
 
 .reduced-motion .hero-caption {

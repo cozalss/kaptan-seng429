@@ -35,8 +35,10 @@
 /* ---------- Pinned strip (≥768px, full motion; services-motion.js sets .is-pinned) ---------- */
 .services__pin.is-pinned {
   /* Portrait height: as tall as the pin allows beside the panel's type (≤ 62vh, 3:4). */
-  --panel-chrome: 250px;
+  --panel-chrome: 276px;
   --art-h: min(68vh, calc(100vh - var(--header-height) - var(--panel-chrome)));
+  /* the portrait may give up a little of its height (never its width) when a footer wraps to a
+     third line, so the In/Out row always stays inside the card */
   /* re-derived here: custom properties resolve where they are declared, so the base width would
      keep the unpinned height and crop the 3:4 plate into a narrow strip */
   --art-w: calc(var(--art-h) * 0.75);
@@ -197,8 +199,8 @@
 .is-pinned .services__beat::after {
   content: '';
   position: absolute;
-  top: -18px;
-  bottom: -18px;
+  top: -8px;
+  bottom: -8px;
   left: 100%;
   width: calc(var(--panel-w) * 1.6 + 2 * var(--gutter-panel) + 14px);
   z-index: -1;
@@ -262,7 +264,8 @@
 .service-card__frame {
   position: relative;
   display: block;
-  flex: none;
+  flex: 0 1 var(--art-h);
+  min-height: 0;
   height: var(--art-h);
 }
 
@@ -553,7 +556,7 @@
 /* Girdi / Çıktı: a small ruled row. */
 .service-card__meta {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   border-top: 2px solid var(--color-sumi);
   font-family: var(--font-sans);
   -webkit-text-stroke: 0;

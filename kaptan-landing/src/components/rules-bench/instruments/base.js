@@ -17,7 +17,7 @@ const ANNOUNCE_DELAY = 450;
 export function plate(host, { rule, title, short, hint }) {
   host.replaceChildren();
   const fig = h('figure', { class: `inst inst--${rule.toLowerCase()}`, 'data-fired': 'false' }, host);
-  h('figcaption', { class: 'visually-hidden', text: `${title}. ${ISSUER}.` }, fig);
+  h('figcaption', { class: 'visually-hidden', text: `${title}. ${ISSUER.replace(/\.$/, '')}.` }, fig);
   const art = h('div', { class: 'inst__art' }, fig);
   const tag = h('p', { class: 'inst__tag', 'aria-hidden': 'true' }, art);
   if (/^E\d$/.test(rule)) h('span', { class: 'rule-code', text: rule }, tag);
@@ -121,18 +121,25 @@ export function dragOn(svg, onPoint, onStart) {
   const down = (event) => {
     if (event.button > 0) return;
     active = true;
+    // a drag draws the line; it must never start a text selection that smears over the column
+    if (event.cancelable) event.preventDefault();
+    svg.classList.add('is-dragging');
     if (onStart) onStart();
     svg.setPointerCapture?.(event.pointerId);
     move(event);
   };
   const up = () => {
     active = false;
+    svg.classList.remove('is-dragging');
   };
+  const noSelect = (event) => event.preventDefault();
+  svg.addEventListener('selectstart', noSelect);
   svg.addEventListener('pointerdown', down);
   svg.addEventListener('pointermove', move);
   svg.addEventListener('pointerup', up);
   svg.addEventListener('pointercancel', up);
   return () => {
+    svg.removeEventListener('selectstart', noSelect);
     svg.removeEventListener('pointerdown', down);
     svg.removeEventListener('pointermove', move);
     svg.removeEventListener('pointerup', up);

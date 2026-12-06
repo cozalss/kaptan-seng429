@@ -172,6 +172,8 @@
   justify-items: center;
   gap: 6px;
   min-width: 9.5em;
+  max-width: calc(100vw - 56px); /* a long English caption wraps instead of running off a phone */
+  overflow-wrap: anywhere;
   padding: 16px 18px 12px;
   background: var(--color-paper-panel);
   border: var(--ink-border);
@@ -378,6 +380,13 @@
     0 0 3px var(--color-canvas),
     0 0 10px var(--color-canvas),
     0 0 22px var(--color-canvas);
+}
+
+/* The headline is knocked out of the paper storm: a feathered patch of page behind it (the slips
+   still fly there, dimmed to a hint, never printed through the letters). */
+.pusula:not([data-pusula='static']) .pusula__title {
+  background: color-mix(in srgb, var(--color-canvas) 90%, transparent);
+  box-shadow: 0 0 14px 12px color-mix(in srgb, var(--color-canvas) 90%, transparent);
 }
 
 .pusula__canvas,

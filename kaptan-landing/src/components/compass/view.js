@@ -5,7 +5,7 @@
 // per resize, and every write is skipped when nothing changed, so a frame touches the DOM only
 // where it must.
 
-import { BRIDGE, bridgePath, bridgeTip, dockBox, labelPull, tagBox, tagHook } from './layout.js';
+import { BRIDGE, bridgePath, bridgeTip, dockBox, labelPull, tagBox, tagClearOfPlate, tagHook } from './layout.js';
 import { PHASES, phaseAt } from './timeline.js';
 import { LOCALE_TAG, pick } from '../../lib/locale.js';
 
@@ -215,7 +215,9 @@ export function createCompassView(section) {
       if (!visual) return;
       if (!boxes) boxes = measure();
       const hook = tagHook(anchors, pose.dock);
-      const at = tagBox(hook, boxes.tag, boxes.safeTag);
+      const hung = tagBox(hook, boxes.tag, boxes.safeTag);
+      // while the slip is the subject, never let the tag cover its stamp and footer
+      const at = pose.dock.plate > 0.5 ? tagClearOfPlate(hung, boxes.tag, anchors.plate, boxes.safeTag) : hung;
       if (Number.isFinite(bridgeX)) {
         const { width, height } = boxes.box;
         const rim = { x: anchors.compass.x, y: anchors.compass.y + anchors.compass.r + BRIDGE.gap };

@@ -165,18 +165,38 @@
   height: 100%;
 }
 
-/* "Kâğıda dokun." under the end mark, gone after the first drop. */
+/* Dragging on the ink page is a brush stroke, never a text selection (links and buttons keep their
+   clicks). The type sits on a soft rice-paper knock-out while the ink is live, so a fresh drop never
+   takes the body copy below 4.5:1; on the bare paper around it the ink stays at full strength. */
+.colophon {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.colophon__ink[data-ink='live'] ~ .colophon__page :is(.colophon__title, .colophon__lead, .colophon__type, .colophon__legal) {
+  --knock: color-mix(in srgb, var(--color-paper) 90%, transparent);
+  background: var(--knock);
+  box-shadow: 0 0 14px 12px var(--knock);
+}
+
+.colophon__product {
+  margin-top: 72px;
+}
+
+/* "Kâğıda dokun." under the lead, where the eye lands after the headline; gone after the first drop. */
 .colophon__ink-hint {
   position: absolute;
-  bottom: 28px;
+  top: var(--hint-top, 62%);
   left: 50%;
   font-family: var(--font-sans);
   -webkit-text-stroke: 0;
-  font-size: var(--text-caption);
+  font-size: clamp(15px, 1.1vw, 16px);
+  font-weight: 500;
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  color: var(--color-muted);
+  color: var(--color-ink);
   transform: translateX(-50%);
   animation: colophon-hint-in 900ms var(--ease-out-expo) 400ms both;
   transition: opacity 500ms ease, transform 500ms ease;
@@ -186,12 +206,11 @@
 .colophon__ink-hint::before {
   content: '';
   display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 8px;
-  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
   background: var(--color-sumi);
-  vertical-align: 0.08em;
+  vertical-align: 0.04em;
 }
 
 .colophon__ink-hint[data-gone] {

@@ -103,11 +103,47 @@
   font: inherit;
   letter-spacing: inherit;
   text-align: left;
-  color: var(--color-muted);
+  color: color-mix(in srgb, var(--color-sumi) 78%, var(--color-paper)); /* near-ink: reads as a control, not a caption */
   background: none;
   border: 0;
   cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  text-decoration-color: color-mix(in srgb, var(--color-sumi) 45%, transparent);
   transition: color var(--duration-normal) var(--ease-out-expo);
+}
+
+/* a small leading marker: an inked wedge that points at the row and steps forward on hover */
+.rules[data-bench='on'] .article::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: calc(0.5 * 1.2em + 6px);
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent var(--color-sumi);
+  opacity: 0.45;
+  transition: transform var(--duration-fast) var(--ease-out-expo), opacity var(--duration-fast) ease;
+  pointer-events: none;
+}
+
+.rules[data-bench='on'] .article.is-active::before {
+  border-left-color: var(--color-brand);
+  opacity: 1;
+}
+
+/* "Pick a rule": the list says it is hands-on (the text comes from switch.js as --rules-prompt) */
+.rules[data-bench='on'] .articles::before {
+  content: var(--rules-prompt, none);
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--color-brand);
 }
 
 /* The whole row is the target (≥ 44px), the title is the label. */
@@ -129,6 +165,7 @@
 .article__toggle[aria-pressed='true'] {
   color: var(--color-brand); /* the chosen rule reads in navy: the active choice, visible even washed out */
   cursor: default;
+  text-decoration: none;
 }
 
 .article.is-active .article__line {
@@ -136,8 +173,16 @@
 }
 
 @media (hover: hover) {
-  .article__toggle:hover {
-    color: var(--color-sumi);
+  .article__toggle:not([aria-pressed='true']):hover {
+    color: var(--color-brand);
+    text-decoration-style: solid;
+    text-decoration-color: var(--color-brand);
+  }
+
+  .rules[data-bench='on'] .article:not(.is-active):hover::before {
+    border-left-color: var(--color-brand);
+    opacity: 1;
+    transform: translateX(3px);
   }
 }
 
@@ -253,8 +298,9 @@
   color: var(--color-muted);
 }
 
-/* A text button: underlined Inter, a 44px target without looking like a control panel. */
-.rules__try {
+/* "Try the leak": a real ink button (the shared .pill, added by the rule switch) under the list. Until
+   the bench takes it over (no JavaScript) it stays the quiet underlined link inside the footnote. */
+.rules__try:not(.pill) {
   display: inline-block;
   margin: -12px 0;
   padding: 12px 0;
@@ -269,8 +315,18 @@
   cursor: pointer;
 }
 
-.rules__try[aria-pressed='true'] {
-  text-decoration-thickness: 2px;
+.rules__try-row {
+  margin-top: 16px;
+}
+
+.rules__try.pill {
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.rules__try.pill[aria-pressed='true'] {
+  background: var(--color-brand);
+  color: var(--color-paper-panel);
 }
 
 .rules__try:focus-visible {
@@ -344,6 +400,13 @@ html:not(.js-boot) .rules__slot,
     align-self: end;
   }
 
+  html.js-boot .rules:not([data-bench='off']) .rules__try-row {
+    grid-area: 5 / 1;
+    align-self: start;
+    justify-self: start;
+    margin-top: 18px;
+  }
+
   html.js-boot .rules:not([data-bench='off']) .rules__sky {
     grid-column: 2;
     grid-row: 2 / 7;
@@ -393,7 +456,7 @@ html:not(.js-boot) .rules__slot,
 .rules[data-show='pin'] .article {
   width: fit-content;
   padding: 7px 0 9px;
-  opacity: 0.85;
+  opacity: 1;
   transition: opacity var(--duration-slow) var(--ease-out-expo);
 }
 
@@ -405,7 +468,11 @@ html:not(.js-boot) .rules__slot,
 /* Projector rule: the rule in focus is told apart by colour, not by fading the others out —
    the others stay in near-ink grey, the chosen one is navy with a navy underline. */
 .rules[data-show='pin'] .article__toggle {
-  color: var(--color-muted);
+  color: color-mix(in srgb, var(--color-sumi) 78%, var(--color-paper));
+}
+
+.rules[data-show='pin'] .article__toggle[aria-pressed='false']:hover {
+  color: var(--color-brand);
 }
 
 .rules[data-show='pin'] .article.is-active .article__toggle {
@@ -440,13 +507,19 @@ html:not(.js-boot) .rules__slot,
 }
 
 .rules__cap {
-  grid-area: 1 / 1;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--duration-slow) var(--ease-out-expo);
+  grid-area: 1 / 1; /* all lines share one cell: the paragraph keeps the tallest one's height */
+  opacity: 0;
+  transition: opacity 120ms linear; /* the outgoing line is gone before the next one starts … */
 }
 
 .rules__cap.is-active {
-  clip-path: inset(-4px -4px -4px 0);
+  opacity: 1;
+  transition: opacity 200ms linear 140ms; /* … so the two are never printed over each other */
+}
+
+.reduced-motion .rules__cap,
+.reduced-motion .rules__cap.is-active {
+  transition: none;
 }
 
 .rules__cap .article__days {
@@ -490,7 +563,9 @@ html:not(.js-boot) .rules__slot,
   }
 }
 
-/* Phones: one column; the mast becomes a short strip above the list, the slot sits under it. */
+/* Phones: the bench is the first thing after the title. One grid: the title, the four rule chips
+   (the switch, compact), the mast at ~60% width with its flags, the active instrument right under
+   it, then the active rule's text, the lead and the filters. */
 @media (max-width: 767px) {
   .rules {
     --slot-h: auto;
@@ -505,21 +580,32 @@ html:not(.js-boot) .rules__slot,
     font-size: 16px;
   }
 
+  /* a short sky: the pennants (compact slot spacing, see halyard.js) fill it, and the instrument
+     starts within the first screen after the title */
   .rules__sky {
-    height: 180px;
-    margin-top: 16px;
+    height: clamp(132px, 19svh, 156px);
+    margin-top: 8px;
   }
 
   .rules__sea {
-    display: none;
+    bottom: 14px;
+    height: 70px;
   }
 
   .rules__sky .rules__mast {
+    --mast-clear: 0px;
+    --mast-compact: 1;
     display: block;
+    width: 62%;
+  }
+
+  .rules[data-bench='on'] .article::before,
+  .rules[data-bench='on'] .articles::before {
+    display: none; /* the chips are boxed buttons already */
   }
 
   .rules__slot {
-    margin-top: 18px;
+    margin-top: 10px;
   }
 
   .article {
@@ -533,4 +619,114 @@ html:not(.js-boot) .rules__slot,
   .rules__filters {
     margin-top: 22px;
   }
+
+  html.js-boot .rules:not([data-bench='off']) .rules__stage {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 8px;
+    align-items: start;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) :is(.rules__head, .rules__bench, .articles, .article) {
+    display: contents;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) :is(.running-head, .rules__title, .rules__sky, .rules__slot, .rules__lead, .rules__filters) {
+    grid-column: 1 / -1;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .rules__title {
+    grid-row: 2;
+    margin-bottom: 12px;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article__name {
+    grid-row: 3;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article:nth-child(1) .article__name { grid-column: 1; }
+  html.js-boot .rules:not([data-bench='off']) .article:nth-child(2) .article__name { grid-column: 2; }
+  html.js-boot .rules:not([data-bench='off']) .article:nth-child(3) .article__name { grid-column: 3; }
+  html.js-boot .rules:not([data-bench='off']) .article:nth-child(4) .article__name { grid-column: 4; }
+
+  html.js-boot .rules:not([data-bench='off']) .rules__sky { grid-row: 4; }
+  html.js-boot .rules:not([data-bench='off']) .rules__slot { grid-row: 5; }
+
+  /* the rule chips: the code only (the title stays in the accessible name and above the line) */
+  html.js-boot .rules:not([data-bench='off']) .article__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    color: var(--color-sumi);
+    border: 1.5px solid var(--color-sumi);
+    text-align: center;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article__toggle::after {
+    content: none;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article__toggle[aria-pressed='true'] {
+    color: var(--color-paper);
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article__toggle:focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article__toggle .rule-code {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: inherit;
+    vertical-align: baseline;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* every rule's text shares one cell (its height is the tallest one's), only the active one shows */
+  html.js-boot .rules:not([data-bench='off']) .article__line {
+    grid-area: 6 / 1 / 7 / -1;
+    max-width: none;
+    margin-top: 14px;
+    font-size: 15px;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 120ms linear,
+      visibility 0s linear 120ms;
+  }
+
+  /* the outgoing text is gone (120ms) before the incoming one fades in (from 140ms) */
+  html.js-boot .rules:not([data-bench='off']) .article.is-active .article__line {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 200ms linear 140ms, visibility 0s linear 140ms;
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .article__line::before {
+    content: attr(data-title);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--color-brand);
+  }
+
+  html.js-boot .rules:not([data-bench='off']) .rules__try-row { grid-column: 1 / -1; grid-row: 7; margin-top: 14px; }
+  html.js-boot .rules:not([data-bench='off']) .rules__lead { grid-row: 8; margin-top: 18px; }
+  html.js-boot .rules:not([data-bench='off']) .rules__filters { grid-row: 9; }
 }

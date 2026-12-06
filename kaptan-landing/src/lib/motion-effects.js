@@ -92,7 +92,7 @@ const whenNearOrIdle = (target, margin) => Promise.race([whenNear(target, margin
  */
 function addRulesBench(mm, afterIntro, scroller) {
   mm.add(
-    { pin: `${MQ.MOTION} and ${MQ.WIDE} and (min-height: 600px)`, hero: '(min-width: 768px)', reduced: MQ.REDUCE, always: 'all' },
+    { pin: `${MQ.MOTION} and ${MQ.WIDE} and (min-height: 600px)`, hero: 'all', reduced: MQ.REDUCE, always: 'all' },
     guarded('rules bench', ({ conditions }) => {
       const section = $('#olaylar');
       return later(

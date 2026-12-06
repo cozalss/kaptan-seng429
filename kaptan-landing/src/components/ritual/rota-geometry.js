@@ -166,3 +166,17 @@ export function panelHits(points, panels, sizeAt) {
  * moored harbour is a frame of its own before the colophon comes up (W5).
  */
 export const EYE = Object.freeze({ start: 72, end: 86 });
+
+/**
+ * Whether a step card has been scrolled fully into view: its foot clears the viewport's foot, or,
+ * for a card taller than the viewport, its head has come up near the top. The card is set down only
+ * once it is, so the active step is never half off-screen when it appears.
+ * @param {{ top: number, bottom: number }} panel  the card's box in chart space
+ * @param {number} chartTop       the chart's top edge in viewport px
+ * @param {number} viewportHeight
+ */
+export function panelSettled(panel, chartTop, viewportHeight, margin = 20) {
+  const top = chartTop + panel.top;
+  const bottom = chartTop + panel.bottom;
+  return bottom <= viewportHeight - margin || top <= margin;
+}

@@ -64,6 +64,11 @@ const heroLayout = (host) => (width, height) => {
   const clear = parseFloat(host.ownerDocument.defaultView.getComputedStyle(host).getPropertyValue('--mast-clear'));
   return mastLayout(width, height, { hero: true, clear: Number.isFinite(clear) ? clear : 0 });
 };
+/** The plain mast takes the compact (phone) slot spacing when the host's `--mast-compact` is 1. */
+const plainLayout = (host) => (width, height) => {
+  const compact = host.ownerDocument.defaultView.getComputedStyle(host).getPropertyValue('--mast-compact').trim() === '1';
+  return mastLayout(width, height, { compact });
+};
 const loadStill = () => import('./still.js');
 const loadLive = () => import('./live.js');
 
@@ -88,12 +93,12 @@ export function createMast({ host, reduced = false, hero = false }) {
   host.classList.add('flag-host', 'flag-host--mast');
   const ids = [...PENNANT_IDS];
   const stage = {
-    host, ids, layout: hero ? heroLayout(host) : mastLayout, grid: [16, 9], weight: hero ? 1.35 : 1, spacing: hero ? 5.6 : 4.6,
+    host, ids, layout: hero ? heroLayout(host) : plainLayout(host), grid: [16, 9], weight: hero ? 1.35 : 1, spacing: hero ? 5.6 : 4.6,
     pointer: finePointer(host.ownerDocument.defaultView), className: 'flag-canvas',
   };
   const view = canAnimate(host, reduced)
     ? lazyView(loadLive, ({ createStage }) => createStage(stage), stage, 'live')
-    : lazyStill({ host, ids, layout: hero ? heroLayout(host) : mastLayout, className: 'flag-still--mast' });
+    : lazyStill({ host, ids, layout: hero ? heroLayout(host) : plainLayout(host), className: 'flag-still--mast' });
   return {
     setState: (id, state) => view.setState(id, state),
     setPose: (id, hoist, dip) => view.setPose(id, hoist, dip),

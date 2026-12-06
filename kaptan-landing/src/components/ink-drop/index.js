@@ -37,7 +37,16 @@ function createHint(layer) {
   hint.className = 'colophon__ink-hint';
   hint.textContent = pick('Kâğıda dokun.', 'Touch the paper.');
   layer.append(hint);
+  placeHint(layer, hint);
   return hint;
+}
+
+/** Sets the hint just under the lead (the layer is the section's size, so the offset is measured). */
+function placeHint(layer, hint) {
+  const lead = layer.parentElement?.querySelector('.colophon__lead');
+  if (!lead) return;
+  const top = lead.getBoundingClientRect().bottom - layer.getBoundingClientRect().top + 22;
+  hint.style.setProperty('--hint-top', `${Math.round(top)}px`);
 }
 
 /**
@@ -232,6 +241,7 @@ export function initInkDrop(section) {
         lastWidth = layer.clientWidth;
         sim.resize();
         sim.render();
+        if (hint) placeHint(layer, hint);
       })
     : null;
 

@@ -19,7 +19,7 @@ const INK_HIDDEN = 'inset(0% 100% 0% 0%)';
 const INK_SHOWN = 'inset(-12px -12px -12px -12px)';
 const OUT_S = 0.18;
 // The live plate inks in once the description's lines have risen.
-const SCENE_AFTER_S = 0.62;
+const SCENE_AFTER_S = 0.4;
 
 function splitLines(el) {
   try {

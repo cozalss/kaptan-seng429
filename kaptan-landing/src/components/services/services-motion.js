@@ -11,7 +11,7 @@ import { createSettleFlag } from './settle-flag.js';
 // Page scroll per px of strip travel, for the whole timeline (shared out over its phases in
 // proportion, strip-timeline.js). Below 1 the strip runs a little ahead of the wheel: the chapter
 // stays ≤ 6.5 viewports at 1440 × 900 while the turn and the inking keep their share.
-const SCROLL_PER_TRAVEL_PX = 1.08;
+const SCROLL_PER_TRAVEL_PX = 0.8;
 const DRAG_THRESHOLD_PX = 6;
 // Scrub lag (s): short, so the strip follows the wheel closely and settles fast.
 const SCRUB = 0.4;
