@@ -5,7 +5,7 @@
 // Skip with SKIP_LANDING=1 (e.g. panel-only unit work).
 
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,7 +29,15 @@ const run = (cmd) => execSync(cmd, { cwd: LANDING, stdio: 'inherit' });
 
 // Vercel builds with NODE_ENV=production, which makes npm skip devDependencies (Vite included),
 // and a restored build cache can hold a partial node_modules: install unless Vite is really there.
-if (!existsSync(join(LANDING, 'node_modules', 'vite', 'package.json'))) run('npm ci --include=dev --no-audit --no-fund');
+// A restored cache may predate a newly added dependency (vite present, grabfold missing): check every
+// declared package, not just vite, and reinstall when any is absent.
+const manifest = JSON.parse(readFileSync(join(LANDING, 'package.json'), 'utf8'));
+const declared = [...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.devDependencies ?? {})];
+const missing = declared.filter((name) => !existsSync(join(LANDING, 'node_modules', name, 'package.json')));
+if (missing.length > 0) {
+  console.log(`[landing] installing: ${missing.join(', ')} missing from node_modules`);
+  run('npm ci --include=dev --no-audit --no-fund');
+}
 run('npm run build');
 
 const dist = join(LANDING, 'dist');
