@@ -18,6 +18,8 @@ import { createCounter } from './counter.js';
 import { PICKS, ROUNDS, STAGES } from './model.js';
 import { CARD_CELL, MASK_CELL, cardCell, drawCardSheet, drawMask } from './sprites.js';
 import { CAMERA, CARD, FOLD_Y, LEDGE_Y, QUERY_AT, QUERY_CARD, SLOTS, cardPlacement, queryPlacement } from './world.js';
+import { pick as pickText } from '../../../lib/locale.js';
+import { WASH } from '../washes.js';
 
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 const smoothstep = (t) => t * t * (3 - 2 * t);
@@ -270,14 +272,14 @@ export function createEvidenceRenderer({ canvas, keys: plateKeys = null }) {
   function shadow(x, y, z, r, a) {
     project(frame, x, 0, z, tmp);
     const rr = r * tmp[3];
-    ctx.globalAlpha = 0.06 * a * clamp01(1 - y / 5);
+    ctx.globalAlpha = a * clamp01(1 - y / 5);
     ctx.beginPath();
     ctx.ellipse(tmp[0], tmp[1], rr, rr * 0.26, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
   function drawShadows(state, alpha) {
-    ctx.fillStyle = INK.indigo;
+    ctx.fillStyle = WASH.pool;
     shadow(QUERY_AT[0], 0.5, QUERY_AT[2] - 0.2, 0.5, alpha);
     shadow((SLOTS[0][0] + SLOTS[2][0]) / 2, 0.5, SLOTS[0][2] - 0.15, 1.5, alpha);
     for (let i = 0; i < PICKS; i += 1) {
@@ -385,7 +387,7 @@ export function createEvidenceRenderer({ canvas, keys: plateKeys = null }) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     ctx.globalAlpha = a * clamp01((state.close - 0.5) * 2);
-    ctx.fillText('seçim kapandı', (ax + tmp[0]) / 2, (ay + tmp[1]) / 2 - 3);
+    ctx.fillText(pickText('seçim kapandı', 'choice closed'), (ax + tmp[0]) / 2, (ay + tmp[1]) / 2 - 3);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.globalAlpha = 1;

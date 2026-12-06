@@ -11,6 +11,8 @@
 }
 
 .colophon__page {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   max-width: 620px;
@@ -46,13 +48,8 @@
   color: var(--color-ink);
 }
 
-/* The closing call: the shared .pill (base.css), placed. */
-.colophon__cta {
-  margin-top: 28px;
-}
-
 .colophon__type {
-  margin-top: 28px;
+  margin-top: 40px;
   font-size: var(--text-body-sm);
   color: var(--color-muted);
 }
@@ -135,7 +132,87 @@
   height: var(--mark-h);
 }
 
+/* ---------- The paper takes ink (src/components/ink-drop) ----------
+   A layer under the type: printed, a still sumi bloom (reduced motion, no WebGL, save-data, low
+   power, no script); live, the WebGL ink a reader drops on the page. It never takes a click: the
+   section listens, and the links and buttons above keep theirs. */
+.colophon > .running-head {
+  position: relative;
+  z-index: 1;
+}
+
+.colophon__ink {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* the printed bloom in the wide page's right margin, running off the edge of the sheet */
+  background: url('../ink-drop/ink-bloom.svg') no-repeat;
+  background-position: right -120px top 36%;
+  background-size: min(460px, 34vw) auto;
+}
+
+.colophon__ink[data-ink='live'] {
+  background: none;
+}
+
+.colophon__ink-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* "Kâğıda dokun." under the end mark, gone after the first drop. */
+.colophon__ink-hint {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  font-family: var(--font-sans);
+  -webkit-text-stroke: 0;
+  font-size: var(--text-caption);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--color-muted);
+  transform: translateX(-50%);
+  animation: colophon-hint-in 900ms var(--ease-out-expo) 400ms both;
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+
+/* the hint's ink dot: a drop about to fall */
+.colophon__ink-hint::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--color-sumi);
+  vertical-align: 0.08em;
+}
+
+.colophon__ink-hint[data-gone] {
+  opacity: 0;
+  transform: translate(-50%, 6px);
+}
+
+@keyframes colophon-hint-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
 @media (max-width: 767px) {
+  .colophon__ink {
+    /* phones: the drop sits at the page's foot, half off the right edge */
+    background-position: right -130px bottom 40px;
+    background-size: 320px auto;
+  }
+
   .colophon__page {
     margin-top: 56px;
   }

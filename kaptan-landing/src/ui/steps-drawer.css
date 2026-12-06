@@ -144,6 +144,181 @@
   color: var(--color-muted);
 }
 
+/* ---------- The book (page-turn/steps-book-ui.js): one step per page, turned by hand ----------
+   Built on the drawer's first open where motion is welcome; the list above is its reduced-motion
+   and no-JS composition. grabfold lays the pages out and draws the fold and its shading; the page
+   is a brighter sheet with the comic's ink frame and hard shadow. */
+
+.steps-book {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-lg);
+}
+
+.steps-book__stage {
+  /* room for the frame's hard shadow: grabfold clips sideways at its own box */
+  padding: 2px 8px 8px 2px;
+  height: clamp(380px, calc(100dvh - 330px), 580px);
+  --grabfold-paper: var(--color-paper-panel);
+  --grabfold-lift: #ffffff;
+  --grabfold-edge: var(--color-paper);
+}
+
+.steps-book__stage .grabfold {
+  box-shadow: 6px 6px 0 var(--color-sumi);
+  cursor: grab;
+}
+
+/* A single page already cuts the leaf off at its own edge, so the frame need not clip sideways:
+   the book's hard shadow shows in the stage's padding. */
+.steps-book__stage .grabfold-frame {
+  overflow: visible !important;
+}
+
+/* the comic panel's ink frame, over the turning leaf too */
+.steps-book__stage .grabfold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border: var(--ink-border);
+  pointer-events: none;
+}
+
+.steps-book__page,
+.steps-book__verso {
+  height: 100%;
+  background: var(--color-paper-panel);
+  color: var(--color-sumi);
+}
+
+.steps-book__page {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 12px;
+}
+
+.steps-book__plate {
+  flex: none;
+  box-shadow: none;
+}
+
+.steps-book__title {
+  margin-top: 16px;
+  font-family: var(--font-sans);
+  -webkit-text-stroke: 0;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.steps-book__text {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+/* the page's own number, at the foot as in a printed book */
+.steps-book__folio {
+  margin-top: auto;
+  padding-top: 8px;
+  font-family: var(--font-sans);
+  -webkit-text-stroke: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-muted);
+}
+
+/* The leaf's back: its plate's ink bleeding through the rice paper, mirrored and faint. */
+.steps-book__verso {
+  padding: 18px;
+}
+
+.steps-book__bleed {
+  aspect-ratio: 16 / 10;
+  color: var(--color-sumi);
+  opacity: 0.1;
+  transform: scaleX(-1);
+}
+
+.steps-book__bleed .storyboard__paper {
+  fill: none;
+}
+
+.steps-book__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.steps-book__where {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.steps-book__ticks {
+  --folio-progress: 1;
+}
+
+.steps-book__count {
+  font-family: var(--font-sans);
+  -webkit-text-stroke: 0;
+  font-size: var(--text-running-head);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-sumi);
+}
+
+/* Square ink buttons with an inked arrow, set down (shadow gone) when pressed. */
+.steps-book__turn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--color-paper-panel);
+  color: var(--color-sumi);
+  border: var(--ink-border);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--color-sumi);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1;
+  transition:
+    background-color var(--duration-normal) var(--ease-out-expo),
+    color var(--duration-normal) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-fast) var(--ease-out-expo);
+}
+
+.steps-book__turn:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 3px;
+}
+
+.steps-book__turn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--color-sumi);
+}
+
+.steps-book__turn:disabled {
+  border-color: var(--color-hairline);
+  box-shadow: none;
+  color: var(--color-muted);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .steps-book__turn:hover:not(:disabled) {
+    background: var(--color-wash);
+    color: var(--color-paper-panel);
+  }
+}
+
 @media (max-width: 480px) {
   .steps-drawer__content {
     padding: var(--space-md) var(--space-md) var(--space-xl);
@@ -161,5 +336,29 @@
   .steps-drawer__step-text {
     font-size: 13px;
     line-height: 1.4;
+  }
+
+  /* as tall as a page the drawer's width makes (ratio 0.74, steps-book.js), so the book sits
+     right under the lead instead of floating in a taller box */
+  .steps-book__stage {
+    height: clamp(360px, min(calc(100dvh - 250px), calc((100vw - 42px) / 0.74 + 10px)), 560px);
+  }
+
+  .steps-book__page {
+    padding: 14px 14px 10px;
+  }
+
+  .steps-book__verso {
+    padding: 14px;
+  }
+
+  .steps-book__title {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+
+  .steps-book__text {
+    font-size: 13px;
+    line-height: 1.45;
   }
 }

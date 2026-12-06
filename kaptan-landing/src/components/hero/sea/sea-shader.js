@@ -3,14 +3,12 @@
 // paper left bare as foam, ink spray torn off the crests, a stormy sky wash and slanted rain. All of
 // it is weighted by uStorm (1 = black storm, 0 = pale calm). On the exit the ink dries back into the
 // paper from the bottom up (uDry). The swell is generated from SEA (sea-swell.js), so the DOM boat
-// rides exactly this water. GLSL 1.00 (WebGL 1 and 2).
+// rides exactly this water. The print craft (etched hatching, paper fibres the ink soaks into,
+// drifting blooms, fibre bleed, the indigo → navy gradient map) comes from sea-craft.js.
+// GLSL 1.00 (WebGL 1 and 2).
 
 import { EXIT, SEA, layerPhase } from './sea-swell.js';
-
-const f = (value) => {
-  const text = String(Number(value.toFixed(5)));
-  return text.includes('.') || text.includes('e') ? text : `${text}.0`;
-};
+import { CRAFT, craftFunctions, glslFloat as f } from './sea-craft.js';
 
 /**
  * GLSL for `vec4 layerAt(int i)` (horizon, amp, depth, tone of layer i) and
@@ -74,7 +72,6 @@ export function layerLoop() {
       float stroke = noise(vec2(sx * 1.1 - fi * 1.3, uv.y * (22.0 + depth * 14.0)));
       float bare = smoothstep(0.55, 0.75, hair) * smoothstep(0.35, 0.7, stroke) * smoothstep(0.02, 0.1, d);
       wash *= 1.0 - mix(0.85, 0.55, uStorm) * bare;
-      wash *= 0.88 + 0.24 * noise(css * 0.35 + fi * 13.0);
       // Foam: paper splashes just under the crest while the storm lasts.
       float splash = smoothstep(0.8, 0.88, noise(vec2(sx * (22.0 + depth * 14.0) - uTime * 0.5, dist * 240.0)));
       splash *= (1.0 - smoothstep(0.004, 0.012 + depth * 0.012, dist)) * uStorm * step(0.004, dist);
@@ -84,6 +81,9 @@ export function layerLoop() {
       float core = 1.0 - smoothstep(halfW - pixel, halfW + pixel, abs(dist - halfW * 0.6));
       float hairs = noise(vec2(sx * 16.0 + fi * 7.0, dist / halfW * 2.2));
       core *= 1.0 - 0.7 * smoothstep(0.62, 0.86, hairs) * smoothstep(0.3, 0.75, noise(vec2(sx * 1.7 + fi * 4.1, 3.0)));
+      // Bleed: where a paper fibre crosses the stroke, ink wicks out of its edge along the fibre.
+      float halo = 1.0 - smoothstep(halfW, halfW + ${f(CRAFT.bleed.crest)}, abs(dist - halfW * 0.6));
+      core = max(core, halo * fibre * 0.6);
       // Spray: ink flecks torn off the crests by the wind, only in the storm.
       float above = -dist;
       float fleck = noise(vec2(sx * 110.0 - uTime * 2.4, uv.y * 190.0 + uTime * 3.2));
@@ -111,8 +111,8 @@ void main() {
 }
 `;
 
-/** @param {{ octaves?: number }} [options] fewer octaves on phones */
-export function fragment({ octaves = 4 } = {}) {
+/** @param {{ octaves?: number, compact?: boolean }} [options] fewer octaves, cells and fibres on phones */
+export function fragment({ octaves = 4, compact = false } = {}) {
   return /* glsl */ `
 precision highp float;
 uniform vec2 uRes;
@@ -158,6 +158,8 @@ float fbm3(vec2 p) {
   return v / 0.875;
 }
 
+${craftFunctions({ compact })}
+
 ${swellFunction()}
 
 ${frontFunction()}
@@ -168,6 +170,10 @@ void main() {
   vec2 uv = frag / uRes;
   float x = uv.x * (uRes.x / uRes.y);
   float pixel = 1.0 / uRes.y;
+  // The paper the ink soaks into: tooth and long crossing fibres (sea-craft.js).
+  vec2 paperTex = paperField(css);
+  float tooth = paperTex.x;
+  float fibre = paperTex.y;
 
   // Sky: a grey wash that gathers into heavy cloud with the storm, darker toward the top.
   float cloud = fbm(vec2(x * 1.3 + uTime * 0.018, uv.y * 2.4 - uTime * 0.008));
@@ -189,6 +195,20 @@ void main() {
   float drop = step(mix(0.9, 0.8, uStorm), noise(vec2(column * 1.7, fall)));
   ink = max(ink, smoothstep(0.88, 1.0, lane) * drop * uStorm * 0.72 * weather);
 
+  // Blooms: the washes bleed wet-in-wet into slow drifting cells, paler at their hearts with a
+  // darker tide line where two meet (Voronoi f2 - f1), the rims frayed by the fibres.
+  vec2 bp = vec2(x / ${f(CRAFT.bloom.stretch)}, uv.y) * ${f(CRAFT.bloom.cells)};
+  bp += (vec2(noise(bp * 0.9 + uTime * 0.015), noise(bp * 0.9 + vec2(7.1, 3.4) - uTime * 0.015)) - 0.5) * ${f(CRAFT.bloom.warp * 2)};
+  vec2 cells = bloomCells(bp);
+  float rim = 1.0 - smoothstep(0.0, ${f(CRAFT.bloom.rim)}, cells.y + (fibre - 0.2) * 0.06);
+  float heart = 1.0 - smoothstep(0.05, 0.5, cells.x);
+  float washy = smoothstep(0.04, 0.2, ink) * (1.0 - smoothstep(0.7, 0.97, ink));
+  // (strongest in the calm's pale washes; in the storm the bands keep their weight)
+  ink = clamp(ink * (1.0 + ${f(CRAFT.bloom.strength)} * (1.0 - 0.5 * uStorm) * (rim - 0.55 * heart) * washy), 0.0, 1.0);
+  // Soak: half-wet ink pools in the paper's tooth and runs along its fibres.
+  float wetInk = 4.0 * ink * (1.0 - ink);
+  ink = clamp(ink + wetInk * ((tooth - 0.5) * ${f(CRAFT.paper.tooth)} + fibre * ${f(CRAFT.paper.fibre)}), 0.0, 1.0);
+
   // Intro: the ink bleeds into the paper, bottom first, along a ragged front.
   float field = fbm3(uv * 3.2) * 0.55 + (1.0 - uv.y) * 0.45;
   float front = uReveal * 1.25;
@@ -205,21 +225,28 @@ void main() {
   if (uDry > 0.0) {
     float wobble = (fbm3(css * vec2(0.012, 0.03) + 5.0) - 0.5) * ${f(EXIT.wobble * 2)};
     float edge = uv.y + frontOffset(x, uDry) + wobble;
-    float fibres = noise(css * vec2(0.05, 0.85)) * 0.6 + noise(css * 0.55) * 0.4;
-    float k = (uDry - edge) / ${f(EXIT.feather)} + (fibres - 0.5) * 1.6;
+    // how readily the paper holds ink here: dry-brush hairs, tooth and fibres (ink wicks out along them)
+    float absorb = noise(css * vec2(0.05, 0.85)) * 0.5 + tooth * 0.25 + fibre * 0.5;
+    float k = (uDry - edge) / ${f(EXIT.feather)} + clamp((0.5 - absorb) * ${f(CRAFT.bleed.frontGain)}, ${f(-CRAFT.bleed.frontReach)}, ${f(CRAFT.bleed.frontReach)});
     dried = smoothstep(0.0, 1.0, k);
     float tide = smoothstep(-0.7, 0.0, k) * (1.0 - smoothstep(0.0, 0.4, k));
     ink = min(1.0, ink * (1.0 + 0.45 * tide));
   }
 
-  // Paper: tooth and fibres, printed ink multiplied in. On the exit the texture and the vignette
-  // flatten out first, so the paper left behind is exactly the page.
+  // Etching: a diagonal line screen in the dark bands, drawn with a hand that drifts a little.
+  float hatchQ = dot(css, vec2(-0.6, 0.8)) / ${f(CRAFT.hatch.pitch)} + (noise(css * 0.01) - 0.5) * ${f(CRAFT.hatch.wobble * 2)};
+  // each line cut a little finer or bolder than the last
+  float cut = 0.75 + 0.5 * hash(vec2(floor(hatchQ), 3.1));
+  ink = hatchInk(ink, abs(fract(hatchQ) - 0.5) * 2.0 / cut, 1.0 / (${f(CRAFT.hatch.pitch)} * uDpr * cut));
+
+  // Paper: tooth and laid lines; the ink is read through a gradient map (paper → indigo → navy-black)
+  // and the paper's tooth still shows through it. On the exit the texture and the vignette flatten
+  // out first, so the paper left behind is exactly the page.
   float plain = smoothstep(0.0, 0.2, uDry);
-  float grain = noise(css * 0.9) * 0.5 + noise(css * 0.21) * 0.5;
-  float fibre = noise(vec2(css.x * 0.015, css.y * 0.7));
-  vec3 paper = mix(uPaper * (0.975 + grain * 0.04) - fibre * 0.012, uPaper, plain);
-  vec3 inkColor = mix(uIndigo, uInk, clamp(tint, 0.0, 1.0));
-  vec3 color = mix(paper, inkColor, clamp(ink, 0.0, 1.0));
+  float laid = noise(vec2(css.x * 0.015, css.y * 0.7));
+  vec3 paper = mix(uPaper * (0.975 + tooth * 0.04) - laid * 0.012, uPaper, plain);
+  vec3 color = inkRamp(ink, tint, paper);
+  color *= 1.0 + (tooth - 0.5) * 0.08 * clamp(ink, 0.0, 1.0) * (1.0 - plain);
   vec2 c = uv - 0.5;
   color *= 1.0 - 0.07 * dot(c, c) * (1.0 - plain);
   gl_FragColor = vec4(mix(color, uPaper, dried), 1.0);

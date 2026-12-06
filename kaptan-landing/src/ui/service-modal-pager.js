@@ -4,6 +4,7 @@
 // (service-modal-motion.js `swap`).
 
 import { h } from './dom.js';
+import { pick } from '../lib/locale.js';
 
 /** The agents either side of `id` in crew order (null past either end or for an unknown id). */
 export function agentNeighbours(agents, id) {
@@ -40,21 +41,21 @@ function stepButton(direction, onStep) {
 export function createAgentPager({ onStep }) {
   const prev = stepButton(-1, onStep);
   const next = stepButton(1, onStep);
-  const el = h('nav', { class: 'service-modal__pager', 'aria-label': 'Tayfa: önceki ve sonraki' }, prev.button, next.button);
+  const el = h('nav', { class: 'service-modal__pager', 'aria-label': pick('Tayfa: önceki ve sonraki', 'Crew: previous and next') }, prev.button, next.button);
 
   function fill(step, agent, word) {
     step.button.disabled = !agent;
     step.number.textContent = agent ? agent.number : '';
     step.name.textContent = agent ? agent.name : '';
-    step.button.setAttribute('aria-label', agent ? `${word}: ${agent.number} ${agent.name}` : `${word} yok`);
+    step.button.setAttribute('aria-label', agent ? `${word}: ${agent.number} ${agent.name}` : pick(`${word} yok`, `No ${word.toLowerCase()}`));
   }
 
   return {
     el,
     render(agents, id) {
       const around = agentNeighbours(agents, id);
-      fill(prev, around.prev, 'Önceki');
-      fill(next, around.next, 'Sonraki');
+      fill(prev, around.prev, pick('Önceki', 'Previous'));
+      fill(next, around.next, pick('Sonraki', 'Next'));
     },
   };
 }

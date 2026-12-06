@@ -5,6 +5,7 @@
 // position always draws the same frame, forwards or backwards.
 
 import { seededRandom } from '../../lib/ink3d/random.js';
+import { pick } from '../../lib/locale.js';
 
 export const TAU = Math.PI * 2;
 
@@ -13,9 +14,9 @@ export const FUNNEL = Object.freeze({
   columnBottom: 3.3,
   columnTop: 7.4,
   rings: Object.freeze([
-    Object.freeze({ y: 2.3, radius: 2.85, label: 'Sınıflandır' }),
-    Object.freeze({ y: 0, radius: 2.3, label: 'Kanıtla' }),
-    Object.freeze({ y: -2.3, radius: 1.75, label: 'Kural' }),
+    Object.freeze({ y: 2.3, radius: 2.85, label: pick('Sınıflandır', 'Classify') }),
+    Object.freeze({ y: 0, radius: 2.3, label: pick('Kanıtla', 'Prove') }),
+    Object.freeze({ y: -2.3, radius: 1.75, label: pick('Kural', 'Rule') }),
   ]),
   wall: 0.78, // slips keep inside this fraction of the ring radius at their height
   maxRadius: 2.6, // the column's widest wall, above the first ring

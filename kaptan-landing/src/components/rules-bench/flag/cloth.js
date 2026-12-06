@@ -13,7 +13,14 @@ export const GRAVITY = 600; // CSS px / s²
 const WIND = 2.8 * GRAVITY; // steady breeze: holds the pennant out, drooping ~12°
 const FLUTTER = 5200;
 const FURL_WIDTH = 0.22; // a furled pennant keeps this share of its length
-const SHEAR = 0.04; // weak shear stiffness: cloth holds its weave but can hang and sag
+const SHEAR = 0.04; // light shear stiffness: cloth holds its weave but can hang and sag
+const BEND = 0.03; // links two nodes apart, push-only and soft: they round off a sharp crease without stiffening the drape
+const MAX_DEPTH = 0.35; // how far (share of the length) the cloth may billow toward or away from the reader
+// The hand: a passing pointer hands part of its velocity to the cloth under it, fading smoothly to
+// nothing at the edge of its reach, so the cloth bends along the path the hand draws.
+const HAND = 0.55; // share of the pointer's velocity the cloth takes right under the hand
+const MAX_PUSH = 5; // px per step: a flung mouse lifts the cloth, it never tears it into a knot
+const BILLOW = 0.6; // depth given per px of push (the cloth swells toward the reader as the hand passes)
 const OBLIQUE = 0.14; // how much depth shows as a vertical shift (a hint of a three-quarter view)
 
 /**
@@ -38,6 +45,9 @@ export function createCloth({ cols, rows, length, hoist, seed = 0 }) {
         link(i, i + w + 1, SHEAR);
         link(i + 1, i + w, SHEAR);
       }
+      // a negative stiffness marks a push-only link (see relax)
+      if (c < cols - 1) link(i, i + 2, -BEND);
+      if (r < rows - 1) link(i, i + 2 * w, -BEND);
     }
   }
   const count = pairs.length / 2;
@@ -121,6 +131,21 @@ function integrate(cloth, dt, env) {
     y[i] += vy + (GRAVITY - gust * 0.25 * GRAVITY * (noise1(t * 2.3 + u * 3) - 0.5)) * dt2;
     z[i] += vz + az * dt2;
   }
+  clampDepth(cloth);
+}
+
+function clampDepth(cloth) {
+  const limit = cloth.length * MAX_DEPTH;
+  const { z, pz } = cloth;
+  for (let i = 0; i < cloth.n; i += 1) {
+    if (z[i] > limit) {
+      pz[i] += limit - z[i];
+      z[i] = limit;
+    } else if (z[i] < -limit) {
+      pz[i] += -limit - z[i];
+      z[i] = -limit;
+    }
+  }
 }
 
 function relax(cloth) {
@@ -137,7 +162,12 @@ function relax(cloth) {
     const pinA = a % w === 0;
     const pinB = b % w === 0;
     if (pinA && pinB) continue;
-    const f = ((d - cl[k]) / d) * (pinA || pinB ? 1 : 0.5) * (ck[k] + (1 - ck[k]) * furl);
+    let stiffness = ck[k];
+    if (stiffness < 0) {
+      if (d >= cl[k]) continue; // a bend link only resists being squeezed (a fold), never a sway
+      stiffness = -stiffness;
+    }
+    const f = ((d - cl[k]) / d) * (pinA || pinB ? 1 : 0.5) * (stiffness + (1 - stiffness) * furl);
     if (!pinA) {
       x[a] += dx * f;
       y[a] += dy * f;
@@ -160,18 +190,34 @@ function pin(cloth, ox, oy, hoistScale) {
   }
 }
 
+// The hand hands on velocity (Verlet: moving the previous position), never teleports nodes.
 function poke(cloth, p) {
   const r2 = p.r * p.r;
-  const speed = Math.min(900, Math.hypot(p.vx, p.vy));
+  const dt = 1 / 60;
+  let ux = p.vx * dt * HAND;
+  let uy = p.vy * dt * HAND;
+  const len = Math.hypot(ux, uy);
+  if (len > MAX_PUSH) {
+    ux *= MAX_PUSH / len;
+    uy *= MAX_PUSH / len;
+  }
+  const push = Math.min(len, MAX_PUSH);
   for (let i = 0; i < cloth.n; i += 1) {
     if (i % cloth.w === 0) continue;
     const dx = cloth.x[i] - p.x;
     const dy = cloth.y[i] - p.y;
     const d2 = dx * dx + dy * dy;
-    if (d2 > r2) continue;
-    const k = (1 - Math.sqrt(d2) / p.r) * speed * 0.0045;
-    cloth.z[i] += k * 2;
-    cloth.x[i] += Math.sign(p.vx) * k * 0.5;
+    if (d2 >= r2) continue;
+    const s = 1 - d2 / r2;
+    const f = s * s; // smooth to zero at the edge of the reach
+    const dz = push * BILLOW * f;
+    // half the push shows at once (the hand is felt this frame), the rest arrives as velocity
+    cloth.x[i] += ux * f * 0.5;
+    cloth.y[i] += uy * f * 0.5;
+    cloth.z[i] += dz * 0.5;
+    cloth.px[i] -= ux * f * 0.5;
+    cloth.py[i] -= uy * f * 0.5;
+    cloth.pz[i] -= dz * 0.5;
   }
 }
 

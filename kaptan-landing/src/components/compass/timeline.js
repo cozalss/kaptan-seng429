@@ -7,6 +7,7 @@
 // with the page). Pure and deterministic: the renderer only draws what this returns.
 
 import { FULL_DESCENT, FUNNEL, counterAt, crossingWindow } from './funnel.js';
+import { pick } from '../../lib/locale.js';
 
 export const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -20,10 +21,10 @@ export const span = (p, from, to) => clamp01((p - from) / (to - from));
 
 /** The four acts (the act strip, the captions and the counter's unit follow these). */
 export const PHASES = Object.freeze([
-  Object.freeze({ id: 'gurultu', from: 0, label: 'Gürültü' }),
-  Object.freeze({ id: 'kanit', from: 0.18, label: 'Kanıt' }),
-  Object.freeze({ id: 'onay', from: 0.52, label: 'Onay' }),
-  Object.freeze({ id: 'yon', from: 0.78, label: 'Yön' }),
+  Object.freeze({ id: 'gurultu', from: 0, label: pick('Gürültü', 'Noise') }),
+  Object.freeze({ id: 'kanit', from: 0.18, label: pick('Kanıt', 'Evidence') }),
+  Object.freeze({ id: 'onay', from: 0.52, label: pick('Onay', 'Approval') }),
+  Object.freeze({ id: 'yon', from: 0.78, label: pick('Yön', 'Heading') }),
 ]);
 
 /**

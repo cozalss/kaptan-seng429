@@ -1,8 +1,10 @@
 // Fills the footer's project links from SITE so site facts live in one place (src/config/site.js).
 // The markup carries a static fallback; this only refines it into real links.
 
-const PENDING_SUFFIX = ' · yakında';
-const NEW_TAB_NOTE = ' (yeni sekmede açılır)';
+import { pick } from '../../lib/locale.js';
+
+const PENDING_SUFFIX = pick(' · yakında', ' · coming soon');
+const NEW_TAB_NOTE = pick(' (yeni sekmede açılır)', ' (opens in a new tab)');
 
 /**
  * One project link: a real, new-tab link when SITE has its URL, otherwise a muted non-link

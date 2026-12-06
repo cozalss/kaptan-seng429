@@ -9,6 +9,8 @@
 // lever is set back and the queue refills — the loop has no seam. Nothing here touches the DOM:
 // `frameAt(t, state)` rewrites a preallocated state object that the renderer draws.
 
+import { pick } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 /** The sixteen rules along the back quay, R01–R16 (codes only: what each checks is not drawn). */
@@ -34,7 +36,7 @@ export const ruleX = (i) => CANAL.ruleFrom + i * CANAL.ruleStep;
 
 export const FATES = Object.freeze({ aynen: 0, kucult: 1, reddet: 2, iptal: 3 });
 /** Verdict stamps, in FATES order. */
-export const VERDICTS = Object.freeze(['Aynen', 'Küçült', 'Reddet', 'İptal']);
+export const VERDICTS = Object.freeze([pick('Aynen', 'As is'), pick('Küçült', 'Shrink'), pick('Reddet', 'Reject'), pick('İptal', 'Cancelled')]);
 
 /**
  * One loop's barges (fictional). `size` is the stack's height as a share of the largest

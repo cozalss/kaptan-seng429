@@ -9,6 +9,8 @@ import { INK } from '../../../lib/ink3d/ink.js';
 import { facesEye, polyPath, stillLine, stillOutline } from '../../../lib/ink3d/paths.js';
 import { DISPLAY, SANS } from '../fonts.js';
 import { BOTTLE, BOX, BOX_AXES, DESK, LANTERN, RAIL, boxPoint } from './world.js';
+import { pick } from '../../../lib/locale.js';
+import { WASH } from '../washes.js';
 
 export const SHADE = Object.freeze({
   front: '#dde2e8',
@@ -16,7 +18,7 @@ export const SHADE = Object.freeze({
   cap: '#f0efea',
   slot: '#101216',
   board: '#e3e5e6',
-  shadow: 'rgba(43, 66, 97, 0.22)',
+  shadow: WASH.shadow, // the slate shadow film, mixed as pigment (../washes.js)
 });
 const LIGHT = Object.freeze([0.62, -1, -0.42]); // sun from the upper left, behind the viewer
 const GRILLE_BARS = 5;
@@ -295,7 +297,7 @@ export function createScenery(ctx) {
     ctx.fillStyle = INK.sumi;
     ctx.textBaseline = 'middle';
     ctx.font = `500 ${small}px ${SANS}`;
-    const word = 'Emir:';
+    const word = pick('Emir:', 'Orders:');
     const ww = Math.min(ctx.measureText(word).width, width * 0.56);
     ctx.font = `400 ${big}px ${DISPLAY}`;
     const digit = String(orders);
@@ -370,8 +372,8 @@ export function createScenery(ctx) {
 
   /** Ground shadows of the desk and bottle (soft indigo ellipses). */
   function drawDeskShadow(frame, alpha) {
-    ctx.fillStyle = INK.indigo;
-    ctx.globalAlpha = 0.07 * alpha;
+    ctx.fillStyle = WASH.poolDeep;
+    ctx.globalAlpha = alpha;
     project(frame, DESK.centre[0] + 0.25, 0, DESK.centre[2] - 0.15, tmp);
     ctx.beginPath();
     ctx.ellipse(tmp[0], tmp[1], tmp[3] * 0.7, tmp[3] * 0.13, 0, 0, Math.PI * 2);

@@ -26,6 +26,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="/images/generated/og-1280.jpg" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" hreflang="tr" href="https://kaptan-seng429.vercel.app/" />
+    <link rel="alternate" hreflang="en" href="https://kaptan-seng429.vercel.app/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://kaptan-seng429.vercel.app/" />
 
     <!-- Self-hosted fonts (src/styles/fonts.css). Preload only the hero headline's face (Bodoni display roman). -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/bodoni-moda-display-latin-tr.woff2" crossorigin />
@@ -119,7 +122,7 @@
         <button type="button" class="nav-link nav-link--about" data-action="open-about" aria-haspopup="dialog">KAPtan nedir?</button>
         <button type="button" class="nav-link nav-link--toc" data-action="open-menu" aria-haspopup="dialog">İçindekiler</button>
         <button type="button" class="nav-link nav-link--steps" data-action="open-steps" aria-haspopup="dialog">Altı adımda</button>
-        <a class="nav-link nav-link--panel" href="/login">Giriş yap</a>
+        <a class="nav-link nav-link--lang" href="/en/" hreflang="en" lang="en" aria-label="English version">EN</a>
       </nav>
     </header>
 
@@ -589,6 +592,8 @@
     </main>
 
     <footer class="site-footer colophon" id="kolofon" aria-labelledby="colophon-title">
+      <!-- The paper takes ink (src/components/ink-drop): a printed bloom until the live layer starts. -->
+      <div class="colophon__ink" data-ink-drop aria-hidden="true"></div>
       <div class="running-head"><span class="running-head__folio" data-folio></span><span>Künye</span></div>
       <div class="colophon__page">
         <h2 class="colophon__title" id="colophon-title">Bildirimleri KAPtan okusun, kararı sen ver.</h2>
@@ -596,10 +601,6 @@
           Yapay zekâ okur, kurallar karar verir, sen onaylarsın. Otomatik işlem yok: onayladığın öneriyi
           kendi bankandan ya da aracı kurumundan girersin.
         </p>
-        <a class="pill colophon__cta" href="/login">
-          <span class="pill__label">Giriş yap</span>
-          <span class="pill__chip" aria-hidden="true"></span>
-        </a>
         <p class="colophon__type">Dizgi: Bodoni Moda, Inter.</p>
 
         <!-- The repo link comes from SITE.links (src/config/site.js); a missing URL stays a muted "· yakında" line, never a dead "#". -->

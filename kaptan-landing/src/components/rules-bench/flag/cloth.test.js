@@ -12,7 +12,8 @@ describe('cloth', () => {
   it('allocates its grid and constraints once', () => {
     const cloth = createCloth({ cols: 16, rows: 9, length: 120, hoist: 66 });
     expect(cloth.n).toBe(17 * 10);
-    expect(cloth.count).toBe(16 * 10 + 17 * 9 + 2 * 16 * 9);
+    // structural + shear + bend (every second node along rows and columns)
+    expect(cloth.count).toBe(16 * 10 + 17 * 9 + 2 * 16 * 9 + 15 * 10 + 17 * 8);
     const { x, sx } = cloth;
     run(cloth, 10, env());
     expect(cloth.x).toBe(x);
@@ -66,5 +67,55 @@ describe('cloth', () => {
     placeCloth(cloth, 0, 0);
     stepCloth(cloth, 1 / 60, env({ ox: 0, oy: 0, wind: 0, poke: { x: 45, y: 25, vx: 600, vy: 0, r: 40 } }));
     expect(cloth.z.some((z) => z > 0.5)).toBe(true);
+  });
+
+  it('follows the pointer: a hand sweeping down and left carries the cloth down and left', () => {
+    const still = createCloth({ cols: 12, rows: 7, length: 100, hoist: 55 });
+    const swept = createCloth({ cols: 12, rows: 7, length: 100, hoist: 55 });
+    placeCloth(still, 0, 0);
+    placeCloth(swept, 0, 0);
+    const e = env({ ox: 0, oy: 0, wind: 0 });
+    for (let k = 0; k < 6; k += 1) {
+      stepCloth(still, 1 / 60, e);
+      stepCloth(swept, 1 / 60, { ...e, poke: { x: 70, y: 28, vx: -500, vy: 700, r: 45 } });
+    }
+    const i = 3 * 13 + 9; // a node near the hand
+    expect(swept.y[i]).toBeGreaterThan(still.y[i] + 1);
+    expect(swept.x[i]).toBeLessThan(still.x[i] - 0.5);
+  });
+
+  it('leaves cloth beyond the reach of the hand alone', () => {
+    const a = createCloth({ cols: 12, rows: 7, length: 100, hoist: 55 });
+    const b = createCloth({ cols: 12, rows: 7, length: 100, hoist: 55 });
+    placeCloth(a, 0, 0);
+    placeCloth(b, 0, 0);
+    const e = env({ ox: 0, oy: 0, wind: 0 });
+    stepCloth(a, 1 / 60, e);
+    stepCloth(b, 1 / 60, { ...e, poke: { x: 300, y: 300, vx: 900, vy: 900, r: 45 } });
+    expect(Array.from(b.x)).toEqual(Array.from(a.x));
+    expect(Array.from(b.z)).toEqual(Array.from(a.z));
+  });
+
+  it('bends in a smooth curve under a hard, repeated sweep: no fold, no knot', () => {
+    const cloth = createCloth({ cols: 16, rows: 9, length: 120, hoist: 66, seed: 2 });
+    placeCloth(cloth, 0, 0);
+    for (let k = 0; k < 90; k += 1) {
+      const vy = k % 20 < 10 ? 900 : -900;
+      stepCloth(cloth, 1 / 60, env({ ox: 0, oy: 0, gust: 1, poke: { x: 60 + (k % 30) * 2, y: 33, vx: -900, vy, r: 50 } }));
+    }
+    for (let k = 0; k < 30; k += 1) stepCloth(cloth, 1 / 60, env({ ox: 0, oy: 0, gust: 1 }));
+    const { cols, rows, w, x, y, z } = cloth;
+    let worst = 1;
+    for (let r = 0; r <= rows; r += 1) {
+      for (let c = 1; c < cols; c += 1) {
+        const i = r * w + c;
+        const ax = x[i] - x[i - 1], ay = y[i] - y[i - 1], az = z[i] - z[i - 1];
+        const bx = x[i + 1] - x[i], by = y[i + 1] - y[i], bz = z[i + 1] - z[i];
+        const cos = (ax * bx + ay * by + az * bz) / (Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz) || 1);
+        worst = Math.min(worst, cos);
+      }
+    }
+    expect(worst).toBeGreaterThan(0); // no segment turns back by more than 90°
+    expect(cloth.z.every((d) => Math.abs(d) <= 120 * 0.35 + 1e-3)).toBe(true);
   });
 });

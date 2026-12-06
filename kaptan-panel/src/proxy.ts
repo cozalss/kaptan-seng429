@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { HOME, isPublicPath, SITE_ONLY_PATH } from "@/lib/nav";
 import { decodeSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { appCsp, newNonce } from "@/lib/security/csp";
+import { LANG_COOKIE, wantsEnglishLanding } from "@/lib/landing-lang";
 
 /**
  * Route guard and CSP (Next 16 `proxy`, formerly middleware).
@@ -9,17 +10,30 @@ import { appCsp, newNonce } from "@/lib/security/csp";
  * A real build: only the presence of the refresh cookie is checked here; the API owns the session.
  * The test double: its session cookie; a signed-in person who opens /login goes home.
  * "/" is the public landing (rewritten to the static /index.html, its CSP in next.config.ts) and its
- * files are excluded by the matcher below, so the landing never needs a session.
+ * files are excluded by the matcher below, so the landing never needs a session. A visitor from outside
+ * Turkey who has not picked a language opens the English landing (/en/) instead (lib/landing-lang.ts).
  */
 const IS_MOCK = process.env.NEXT_PUBLIC_KAPTAN_TEST_DOUBLE === "1";
 const SITE_ONLY = process.env.NEXT_PUBLIC_KAPTAN_SITE_ONLY === "1";
 const IS_DEV = process.env.NODE_ENV === "development";
+const LANDING_EN_PATHS: ReadonlySet<string> = new Set(["/en", "/en/", "/en/index.html"]);
 /** The API names its refresh cookie `__Host-kaptan_rt`, or `kaptan_rt` on a plain-http host (COOKIE_SECURE=false). */
 const REFRESH_COOKIES = ["__Host-kaptan_rt", "kaptan_rt"] as const;
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (pathname === "/") return NextResponse.next();
+  // The English landing is a static file like the Turkish one: no session, no app policy. (Next folds
+  // "/en/" into "/en"; the rewrite in next.config.ts serves both from public/en/index.html.)
+  if (LANDING_EN_PATHS.has(pathname)) return NextResponse.next();
+  if (pathname === "/") {
+    const english = wantsEnglishLanding({
+      pathname,
+      country: request.headers.get("x-vercel-ip-country"),
+      cookie: request.cookies.get(LANG_COOKIE)?.value,
+      userAgent: request.headers.get("user-agent") ?? "",
+    });
+    return english ? NextResponse.redirect(new URL(`/en${search}`, request.url)) : NextResponse.next();
+  }
 
   const csp = appCsp(newNonce(), IS_DEV);
   const headers = new Headers(request.headers);

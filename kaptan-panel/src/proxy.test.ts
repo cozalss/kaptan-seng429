@@ -10,8 +10,9 @@ async function loadProxy(build: "real" | "double" | "site") {
   return (await import("./proxy")).proxy;
 }
 
-function req(path: string, cookie?: string) {
-  return new NextRequest(new URL(path, "http://localhost:3100"), cookie ? { headers: { cookie } } : undefined);
+function req(path: string, cookie?: string, extra: Record<string, string> = {}) {
+  const headers = { ...(cookie ? { cookie } : {}), ...extra };
+  return new NextRequest(new URL(path, "http://localhost:3100"), Object.keys(headers).length ? { headers } : undefined);
 }
 
 afterEach(() => vi.unstubAllEnvs());
@@ -42,6 +43,31 @@ describe("proxy (a real build)", () => {
   it("never needs a session for the landing", async () => {
     const proxy = await loadProxy("real");
     expect(proxy(req("/")).headers.get("location")).toBeNull();
+  });
+
+  it("opens the English landing for a visitor from outside Turkey", async () => {
+    const proxy = await loadProxy("real");
+    const response = proxy(req("/", undefined, { "x-vercel-ip-country": "US", "user-agent": "Mozilla/5.0 Chrome/130" }));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3100/en");
+  });
+
+  it("serves the English landing to everyone, signed in or not, in every build", async () => {
+    for (const build of ["real", "double", "site"] as const) {
+      const proxy = await loadProxy(build);
+      for (const path of ["/en", "/en/", "/en/index.html"]) {
+        const response = proxy(req(path));
+        expect(response.headers.get("location"), `${build} ${path}`).toBeNull();
+        expect(response.headers.get("x-middleware-rewrite"), `${build} ${path}`).toBeNull();
+      }
+    }
+  });
+
+  it("keeps the Turkish landing for Turkey, and for a visitor who chose Turkish with the switch", async () => {
+    const proxy = await loadProxy("real");
+    const agent = { "user-agent": "Mozilla/5.0 Chrome/130" };
+    expect(proxy(req("/", undefined, { "x-vercel-ip-country": "TR", ...agent })).headers.get("location")).toBeNull();
+    expect(proxy(req("/", "kaptan-lang=tr", { "x-vercel-ip-country": "US", ...agent })).headers.get("location")).toBeNull();
   });
 
   it("gives every page its own nonce, in the policy and to Next's renderer", async () => {

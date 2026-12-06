@@ -5,6 +5,7 @@
 // the chapter is already named by the head's right slot and the section's heading.
 
 import { clamp } from './math.js';
+import { pick } from './locale.js';
 
 /** Where in the chapter the reading line sits: half a viewport down. */
 const READING_LINE = 0.5;
@@ -29,7 +30,7 @@ export function folioState({ scrollY, viewport, docHeight, chapters }) {
 }
 
 /** Pure: the folio's text. */
-export const folioLabel = ({ page, pages }) => `s. ${page} / ${pages}`;
+export const folioLabel = ({ page, pages }) => `${pick('s.', 'p.')} ${page} / ${pages}`;
 
 function buildFolio(slot, count) {
   const ticks = document.createElement('span');

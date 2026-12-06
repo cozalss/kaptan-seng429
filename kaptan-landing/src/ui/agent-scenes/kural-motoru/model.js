@@ -8,6 +8,8 @@
 // so the loop has no seam. Nothing here moves by chance and nothing touches the DOM:
 // `frameAt(elapsed, state)` rewrites a preallocated state object that the renderer draws.
 
+import { pick } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
@@ -20,11 +22,11 @@ export const wrap = (x, m) => ((x % m) + m) % m;
 
 /** The exits along the rail, left to right: four gates and the end of the rail. */
 export const GATES = Object.freeze([
-  Object.freeze({ id: 'e1', code: 'E1', mono: true, rule: Object.freeze(['10 borsa günü', '≥ %0,25 sermaye']), short: '≥ %0,25' }),
-  Object.freeze({ id: 'e2', code: 'E2', mono: true, rule: Object.freeze(['sayısal', 'eşik yok']), short: 'eşik yok' }),
-  Object.freeze({ id: 'e3', code: 'E3', mono: true, rule: Object.freeze(['yıllık gelirin', '≥ %10’u']), short: '≥ %10' }),
-  Object.freeze({ id: 'e4', code: 'E4', mono: true, rule: Object.freeze(['sayısal', 'eşik yok']), short: 'eşik yok' }),
-  Object.freeze({ id: 'alti', code: 'Eşik altı', mono: false, rule: Object.freeze(['karar yok']), short: 'karar yok' }),
+  Object.freeze({ id: 'e1', code: 'E1', mono: true, rule: Object.freeze([pick('10 borsa günü', '10 trading days'), pick('≥ %0,25 sermaye', '≥ 0.25% of capital')]), short: pick('≥ %0,25', '≥ 0.25%') }),
+  Object.freeze({ id: 'e2', code: 'E2', mono: true, rule: Object.freeze([pick('sayısal', 'no numeric'), pick('eşik yok', 'threshold')]), short: pick('eşik yok', 'no threshold') }),
+  Object.freeze({ id: 'e3', code: 'E3', mono: true, rule: Object.freeze([pick('yıllık gelirin', '≥ 10% of'), pick('≥ %10’u', 'annual revenue')]), short: pick('≥ %10', '≥ 10%') }),
+  Object.freeze({ id: 'e4', code: 'E4', mono: true, rule: Object.freeze([pick('sayısal', 'no numeric'), pick('eşik yok', 'threshold')]), short: pick('eşik yok', 'no threshold') }),
+  Object.freeze({ id: 'alti', code: pick('Eşik altı', 'Below threshold'), mono: false, rule: Object.freeze([pick('karar yok', 'no decision')]), short: pick('karar yok', 'no decision') }),
 ]);
 const GATE_INDEX = Object.freeze(Object.fromEntries(GATES.map((gate, i) => [gate.id, i])));
 export const REJECT = GATE_INDEX.alti;
@@ -37,30 +39,30 @@ export const INPUTS = Object.freeze(
   [
     {
       serial: 201,
-      issuer: 'ÖRNEK ENERJİ A.Ş.',
+      issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'),
       code: 'E1',
-      field: 'Geri alım %0,31 · 10 borsa günü',
-      slate: '%0,31 ≥ %0,25',
+      field: pick('Geri alım %0,31 · 10 borsa günü', 'Buyback 0.31% · 10 trading days'),
+      slate: pick('%0,31 ≥ %0,25', '0.31% ≥ 0.25%'),
       gate: 'e1',
       holes: [1, 0, 1, 1, 0, 0],
     },
     {
       serial: 202,
-      issuer: 'ÖRNEK ALTYAPI A.Ş.',
+      issuer: pick('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'),
       code: 'E3',
-      field: 'Yıllık tutar / gelir %14',
-      slate: '%14 ≥ %10',
+      field: pick('Yıllık tutar / gelir %14', 'Amount / annual revenue 14%'),
+      slate: pick('%14 ≥ %10', '14% ≥ 10%'),
       gate: 'e3',
       holes: [0, 1, 0, 1, 1, 0],
     },
-    { serial: 203, issuer: 'ÖRNEK GIDA A.Ş.', code: 'E2', field: 'Yönetici pay alımı', slate: 'eşik yok', gate: 'e2', holes: [1, 1, 0, 0, 0, 1] },
-    { serial: 204, issuer: 'ÖRNEK LOJİSTİK A.Ş.', code: 'E4', field: 'Finansal sonuç', slate: 'eşik yok', gate: 'e4', holes: [0, 0, 1, 0, 1, 1] },
+    { serial: 203, issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), code: 'E2', field: pick('Yönetici pay alımı', 'Director share purchase'), slate: pick('eşik yok', 'no threshold'), gate: 'e2', holes: [1, 1, 0, 0, 0, 1] },
+    { serial: 204, issuer: pick('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), code: 'E4', field: pick('Finansal sonuç', 'Financial results'), slate: pick('eşik yok', 'no threshold'), gate: 'e4', holes: [0, 0, 1, 0, 1, 1] },
     {
       serial: 205,
-      issuer: 'ÖRNEK GIDA A.Ş.',
+      issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'),
       code: 'E1',
-      field: 'Geri alım %0,18 · 10 borsa günü',
-      slate: '%0,18 < %0,25',
+      field: pick('Geri alım %0,18 · 10 borsa günü', 'Buyback 0.18% · 10 trading days'),
+      slate: pick('%0,18 < %0,25', '0.18% < 0.25%'),
       gate: 'alti',
       holes: [1, 0, 0, 1, 0, 1],
     },

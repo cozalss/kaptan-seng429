@@ -16,6 +16,7 @@ import { CAST, STAGES, VERDICTS } from './model.js';
 import { createScenery } from './scenery.js';
 import { HIDDEN_CELL, ROWS, SLIP_CELL, STAMP_CELL, drawHiddenLine, drawSlipSheet, drawStamp } from './sprites.js';
 import { BOX_AXES, CAMERA, DESK, SLIP, WAIT, slipPose } from './world.js';
+import { WASH } from '../washes.js';
 
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 const TRAIL_STEPS = 16;
@@ -346,14 +347,14 @@ export function createUyumRenderer({ canvas, keys: plateKeys = null }) {
 
   /** Soft ground shadows under the free slips. */
   function drawSlipShadows(state, alphaScale) {
-    ctx.fillStyle = INK.indigo;
+    ctx.fillStyle = WASH.pool;
     for (let k = 0; k < CAST.length; k += 1) {
       const slip = state.slips[k];
       if (keys[k] < 0 || slip.stage === STAGES.drop || slip.stage === STAGES.desk) continue;
       slipPose(slip, pose);
       project(frame, pose[0], 0, pose[2], tmp);
       const r = 0.34 * tmp[3];
-      ctx.globalAlpha = 0.06 * clamp01(1 - pose[1] / 5) * slip.alpha * alphaScale;
+      ctx.globalAlpha = clamp01(1 - pose[1] / 5) * slip.alpha * alphaScale;
       ctx.beginPath();
       ctx.ellipse(tmp[0], tmp[1], r, r * 0.26, 0, 0, Math.PI * 2);
       ctx.fill();

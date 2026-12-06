@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { structuredData } from './build/structured-data-plugin.js';
 import { SITE } from './src/config/site.js';
@@ -15,6 +16,8 @@ function absoluteSocialImages(siteUrl) {
 export default defineConfig({
   plugins: [structuredData(), absoluteSocialImages(SITE.url)],
   // coverage/ is rewritten by `vitest --coverage`; watching it reloads every open dev tab.
+  // Two pages, one codebase: "/" Turkish, "/en/" English (src/lib/locale.js reads <html lang>).
+  build: { rollupOptions: { input: { tr: resolve(import.meta.dirname, 'index.html'), en: resolve(import.meta.dirname, 'en/index.html') } } },
   server: { port: 5173, open: false, watch: { ignored: ['**/coverage/**'] } },
   test: {
     environment: 'jsdom',

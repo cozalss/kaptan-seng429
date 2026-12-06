@@ -7,6 +7,7 @@ import { artSvg, overHatch, s, stamp, thresholdLine } from './dom.js';
 import { dragOn } from './base.js';
 import { cumulative, inkPath, map } from './motion.js';
 import { COPY, formatPct } from './text.js';
+import { pick } from '../../../lib/locale.js';
 
 const W = 400;
 const H = 102;
@@ -31,9 +32,9 @@ function drawLedger(parent, { set }) {
   for (let i = 0; i < 10; i += 1) {
     s('text', { x: X0 + (i + 0.5) * COL, y: H - 5, class: 'inst__axis is-mid', text: String(i + 1) }, svg);
   }
-  s('text', { x: X0 - 8, y: H - 5, class: 'inst__axis is-end', text: 'Gün' }, svg);
+  s('text', { x: X0 - 8, y: H - 5, class: 'inst__axis is-end', text: pick('Gün', 'Day') }, svg);
   s('text', { x: X0 - 8, y: BASE + 4, class: 'inst__axis is-end', text: '0' }, svg);
-  s('text', { x: X1, y: 12, class: 'inst__axis is-end is-muted', text: 'geri alım · sermayeye oran' }, svg);
+  s('text', { x: X1, y: 12, class: 'inst__axis is-end is-muted', text: pick('geri alım · sermayeye oran', 'buyback · % of capital') }, svg);
 
   const area = s('path', { class: 'inst__wash' }, svg);
   const over = s('path', { class: 'inst__over', ...hatched }, svg);
@@ -41,7 +42,7 @@ function drawLedger(parent, { set }) {
   thresholdLine(svg, `M${X0 - 6} ${thrY}H${X1}`);
   s('text', { x: X0 - 8, y: thrY + 4, class: 'inst__axis is-end is-thr', text: formatPct(RULES.E1.threshold) }, svg);
   const dot = s('circle', { r: 3.6, cx: X1, class: 'inst__dot' }, svg);
-  stamp(svg, X0 + 10, TOP + 1, ['Öneri adayı']);
+  stamp(svg, X0 + 10, TOP + 1, [pick('Öneri adayı', 'Candidate')]);
 
   const stop = dragOn(svg, (p) => set(map(p.y, BASE, TOP, 0, MAX)));
 
@@ -63,8 +64,8 @@ function drawLedger(parent, { set }) {
 }
 
 export const E1_SPEC = {
-  title: 'E1 · 10 borsa gününün defteri',
-  label: '10 borsa gününde geri alınan pay, sermayenin yüzdesi',
+  title: pick('E1 · 10 borsa gününün defteri', 'E1 · ledger of 10 trading days'),
+  label: pick('10 borsa gününde geri alınan pay, sermayenin yüzdesi', 'Shares bought back over 10 trading days, as a percentage of capital'),
   min: 0,
   max: MAX,
   step: 0.01,

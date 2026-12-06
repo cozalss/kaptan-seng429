@@ -7,11 +7,17 @@
 // frame shows a grey half-inked disc.
 
 import { INK, noise1 } from './ink.js';
+import { pick } from '../../lib/locale.js';
+import { buildPalette } from '../../lib/pigment/pigment.js';
 
 const TAU = Math.PI * 2;
 const NORTH = -Math.PI / 2;
 const DISPLAY = "'Bodoni Moda Display', 'Didot', Georgia, serif";
-const UNDERWASH = 'rgba(43, 66, 97, 0.26)'; // INK.indigo, thinned like a wash
+/** Cardinal letters, north first, clockwise (Kuzey · Doğu · Güney · Batı / N · E · S · W). */
+const LETTERS = pick(['K', 'D', 'G', 'B'], ['N', 'E', 'S', 'W']);
+// the slate wash rgba(43, 66, 97, 0.26) over the face, mixed as pigment (src/lib/pigment): a clear pale indigo
+const ROSE_WASH = buildPalette({ under: { wash: '#2b4261', over: INK.sheet, alpha: 0.26, fill: true } });
+const UNDERWASH = ROSE_WASH.under;
 const SHADOW_PX = 7; // the book's hard panel shadow
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 const stage = (t, from, to) => clamp01((t - from) / (to - from));
@@ -103,26 +109,42 @@ const ROSE = Object.freeze([
 ]);
 
 function pointPath(ctx, cx, cy, angle, length, half, side) {
-  const tip = [cx + Math.cos(angle) * length, cy + Math.sin(angle) * length];
-  const flank = angle + side * (Math.PI / 2);
   ctx.beginPath();
+  addPoint(ctx, cx, cy, angle, length, half, side);
+}
+
+/** One half of a rose point, added to the current path (both halves wound the same way round). */
+function addPoint(ctx, cx, cy, angle, length, half, side) {
+  const tipX = cx + Math.cos(angle) * length;
+  const tipY = cy + Math.sin(angle) * length;
+  const flank = angle + side * (Math.PI / 2);
+  const flankX = cx + Math.cos(flank) * half;
+  const flankY = cy + Math.sin(flank) * half;
   ctx.moveTo(cx, cy);
-  ctx.lineTo(...tip);
-  ctx.lineTo(cx + Math.cos(flank) * half, cy + Math.sin(flank) * half);
+  if (side > 0) {
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(flankX, flankY);
+  } else {
+    ctx.lineTo(flankX, flankY);
+    ctx.lineTo(tipX, tipY);
+  }
   ctx.closePath();
 }
 
-/** First wash: a pale indigo star that spreads out from the hub. */
+/**
+ * First wash: a pale indigo star that spreads out from the hub, laid as one wash (one path, one
+ * fill), so the points never stack into a muddy core where they meet.
+ */
 function drawUnderwash(ctx, cx, cy, r, amount) {
   if (amount <= 0) return;
   ctx.fillStyle = UNDERWASH;
+  ctx.beginPath();
   ROSE.forEach(({ angle, length, half }) => {
     const reach = r * length * (0.25 + 0.75 * amount);
-    [-1, 1].forEach((side) => {
-      pointPath(ctx, cx, cy, angle, reach, r * half * 1.35, side);
-      ctx.fill();
-    });
+    addPoint(ctx, cx, cy, angle, reach, r * half * 1.35, -1);
+    addPoint(ctx, cx, cy, angle, reach, r * half * 1.35, 1);
   });
+  ctx.fill('nonzero');
 }
 
 /** Second wash: the sumi facets, one point after another (each drawn whole, never faded). */
@@ -155,7 +177,7 @@ function drawLetters(ctx, cx, cy, r, letters) {
   ctx.font = `${Math.round(r * 0.17)}px ${DISPLAY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ['K', 'D', 'G', 'B'].slice(0, shown).forEach((letter, i) => {
+  LETTERS.slice(0, shown).forEach((letter, i) => {
     const a = (i * Math.PI) / 2 + NORTH;
     ctx.fillText(letter, cx + Math.cos(a) * r * 0.69, cy + Math.sin(a) * r * 0.69 + r * 0.01);
   });

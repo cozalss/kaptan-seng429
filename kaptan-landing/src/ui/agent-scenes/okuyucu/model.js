@@ -7,21 +7,23 @@
 // struck through: Okuyucu does not compute ratios. Nothing here touches the DOM: `frameAt(t, state)`
 // rewrites a preallocated state object that the renderer draws.
 
+import { pick } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 /** The form's three fields, in reading order (a disclosure gives them in this order, too). */
 export const FIELDS = Object.freeze([
-  Object.freeze({ id: 'tutar', label: 'Tutar' }),
-  Object.freeze({ id: 'karsi', label: 'Karşı taraf' }),
-  Object.freeze({ id: 'sure', label: 'Süre' }),
+  Object.freeze({ id: 'tutar', label: pick('Tutar', 'Amount') }),
+  Object.freeze({ id: 'karsi', label: pick('Karşı taraf', 'Counterparty') }),
+  Object.freeze({ id: 'sure', label: pick('Süre', 'Term') }),
 ]);
 
 /** The pages read in one loop (fictional): the issuer, a title and the three values. */
 export const CAST = Object.freeze(
   [
-    { issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Yeni iş ilişkisi', values: ['48,6 milyon TL', 'ÖRNEK ALTYAPI A.Ş.', '18 ay'] },
-    { issuer: 'ÖRNEK LOJİSTİK A.Ş.', title: 'İhale sonucu', values: ['12,3 milyon TL', 'ÖRNEK LİMAN A.Ş.', '24 ay'] },
-    { issuer: 'ÖRNEK GIDA A.Ş.', title: 'Tedarik sözleşmesi', values: ['7,9 milyon TL', 'ÖRNEK TARIM A.Ş.', '36 ay'] },
+    { issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pick('Yeni iş ilişkisi', 'New contract'), values: [pick('48,6 milyon TL', '48.6 million TL'), pick('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'), pick('18 ay', '18 months')] },
+    { issuer: pick('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), title: pick('İhale sonucu', 'Tender result'), values: [pick('12,3 milyon TL', '12.3 million TL'), pick('ÖRNEK LİMAN A.Ş.', 'SAMPLE PORTS A.Ş.'), pick('24 ay', '24 months')] },
+    { issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pick('Tedarik sözleşmesi', 'Supply agreement'), values: [pick('7,9 milyon TL', '7.9 million TL'), pick('ÖRNEK TARIM A.Ş.', 'SAMPLE FARMS A.Ş.'), pick('36 ay', '36 months')] },
   ].map((page, i) => Object.freeze({ ...page, values: Object.freeze(page.values), index: i })),
 );
 

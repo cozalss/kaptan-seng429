@@ -46,6 +46,7 @@ next-env.d.ts
 
 # landing page build output, copied by scripts/sync-landing.mjs
 /public/index.html
+/public/en/
 /public/assets/
 /public/images/
 /public/fonts/

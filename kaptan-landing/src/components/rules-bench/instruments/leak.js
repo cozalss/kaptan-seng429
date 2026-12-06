@@ -7,6 +7,7 @@ import { artSvg, overHatch, s, stamp, thresholdLine } from './dom.js';
 import { dragOn } from './base.js';
 import { clamp, inkPath, leakPoints, map, snap } from './motion.js';
 import { COPY, LEAK_EFFECT, formatPct } from './text.js';
+import { pick } from '../../../lib/locale.js';
 
 const W = 404;
 const H = 102;
@@ -32,10 +33,10 @@ function drawLeak(parent, { set, redraw }) {
     s('path', { d: `M${x(i)} ${BOT}V${BOT + 4}`, class: 'inst__tickmark' }, svg);
     s('text', { x: x(i), y: H - 5, class: 'inst__axis is-mid', text: String(i) }, svg);
   }
-  s('text', { x: X0 - 8, y: H - 5, class: 'inst__axis is-end', text: 'Gün' }, svg);
+  s('text', { x: X0 - 8, y: H - 5, class: 'inst__axis is-end', text: pick('Gün', 'Day') }, svg);
   s('path', { d: inkPath([[X0, y(0)], [x(5), y(0)]], 4), class: 'inst__ink' }, svg);
   s('text', { x: X0 - 8, y: y(0) + 4, class: 'inst__axis is-end', text: '0' }, svg);
-  s('text', { x: x(5), y: 12, class: 'inst__axis is-end is-muted', text: 'çizgiyi sürükleyip çiz' }, svg);
+  s('text', { x: x(5), y: 12, class: 'inst__axis is-end is-muted', text: pick('çizgiyi sürükleyip çiz', 'drag to draw the line') }, svg);
 
   const area = s('path', { class: 'inst__wash' }, svg);
   const over = s('path', { class: 'inst__over', ...hatched }, svg);
@@ -44,7 +45,7 @@ function drawLeak(parent, { set, redraw }) {
   const line = s('path', { class: 'inst__ink is-strong' }, svg);
   const dim = s('path', { class: 'inst__dim' }, svg);
   const handles = [1, 2, 3, 4, 5].map((i) => s('rect', { class: `inst__handle${i === 5 ? ' is-end' : ''}` }, svg));
-  stamp(svg, X0 + 8, TOP - 5, ['Atlanır ya da yarıya indirilir'], 170);
+  stamp(svg, X0 + 8, TOP - 5, [pick('Atlanır ya da yarıya indirilir', 'Skipped or halved')], 170);
 
   let drawn = [];
   const stop = dragOn(svg, (p) => {
@@ -77,8 +78,8 @@ function drawLeak(parent, { set, redraw }) {
 }
 
 export const LEAK_SPEC = {
-  title: 'Sızıntı filtresi · beş borsa günü',
-  label: 'Son 5 borsa günündeki yükseliş',
+  title: pick('Sızıntı filtresi · beş borsa günü', 'Leak filter · five trading days'),
+  label: pick('Son 5 borsa günündeki yükseliş', 'Rise over the last 5 trading days'),
   min: 0,
   max: HI,
   step: 0.5,

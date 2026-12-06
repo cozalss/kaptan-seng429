@@ -146,31 +146,17 @@
   outline-offset: -4px;
 }
 
-/* "Giriş yap": the one inked control in the running head. */
-.nav-link--panel {
-  min-height: 40px;
-  margin: 0 0 0 12px;
-  padding: 0 14px;
-  background: var(--color-sumi);
-  color: var(--color-paper);
-  border: 1.5px solid var(--color-sumi);
-  transition: background-color var(--duration-normal) ease, color var(--duration-normal) ease;
+/* "EN" / "TR": the language switch, a quiet small-caps note after the inked control. */
+.nav-link--lang {
+  margin-left: 4px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
-.nav-link + .nav-link--panel::before,
-.nav-link--panel::after {
+.nav-link + .nav-link--lang::before {
   content: none;
-}
-
-@media (hover: hover) {
-  .nav-link--panel:hover {
-    background: var(--color-paper);
-    color: var(--color-sumi);
-  }
-}
-
-.nav-link--panel:focus-visible {
-  outline-offset: 2px;
 }
 
 @media (max-width: 767px) {
@@ -196,20 +182,42 @@
     padding: 0 8px;
   }
 
-  .nav-link--panel {
-    margin-left: 6px;
-    padding: 0 10px;
+  .nav-link--lang {
+    min-width: 36px;
+    margin-left: 0;
+    padding: 0 4px;
   }
 
-  /* Phones: logo, İçindekiler and "Giriş yap"; Altı adımda stays in the sticky tab. */
+  /* Phones: logo, İçindekiler and the language switch; Altı adımda stays in the sticky tab. */
   .site-header__nav .nav-link--steps {
     display: none;
   }
 }
 
-/* Narrow phones (≤ 380px): a smaller mark keeps İçindekiler and "Giriş yap" on one line. */
-@media (max-width: 380px) {
+/* Narrow phones (≤ 400px): a smaller mark and tighter links keep İçindekiler and the
+   language switch on one line inside the gutter. */
+@media (max-width: 400px) {
   .site-header__logo {
-    width: 118px;
+    width: 104px;
+  }
+
+  .nav-link {
+    padding: 0 6px;
+  }
+
+  .nav-link--lang {
+    min-width: 32px;
+    padding: 0 2px;
+  }
+}
+
+/* The smallest phones (≤ 340px): a narrower page margin in the running head only. */
+@media (max-width: 340px) {
+  .site-header {
+    padding: 0 12px;
+  }
+
+  .site-header__logo {
+    width: 92px;
   }
 }

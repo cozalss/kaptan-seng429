@@ -6,21 +6,28 @@ import { checkRule } from '../rules-check.js';
 import { controller, plate } from './base.js';
 import { artSvg, h, s, stamp } from './dom.js';
 import { COPY, SHORT } from './text.js';
+import { pick } from '../../../lib/locale.js';
 
 const AUTOPLAY_DELAY = 520;
 
 export const DISCLOSURES = {
   E2: {
-    title: 'bildirim anahtarı',
-    question: 'Bildirim geldi mi?',
-    subject: 'Pay alım bildirimi',
-    note: 'Sayısal eşik yok: bildirimin kendisi yeter. Büyüklüğünü sonraki adımlar tartar.',
+    title: pick('bildirim anahtarı', 'disclosure switch'),
+    question: pick('Bildirim geldi mi?', 'Disclosure arrived?'),
+    subject: pick('Pay alım bildirimi', 'Purchase notice'),
+    note: pick(
+      'Sayısal eşik yok: bildirimin kendisi yeter. Büyüklüğünü sonraki adımlar tartar.',
+      'No numeric threshold: the disclosure itself is enough. The next steps weigh its size.',
+    ),
   },
   E4: {
-    title: 'açıklama anahtarı',
-    question: 'Finansal sonuç açıklandı mı?',
-    subject: 'Finansal sonuç',
-    note: 'Sayısal eşik yok: açıklamanın kendisi yeter. Büyüklüğünü sonraki adımlar tartar.',
+    title: pick('açıklama anahtarı', 'announcement switch'),
+    question: pick('Finansal sonuç açıklandı mı?', 'Results announced?'),
+    subject: pick('Finansal sonuç', 'Financial results'),
+    note: pick(
+      'Sayısal eşik yok: açıklamanın kendisi yeter. Büyüklüğünü sonraki adımlar tartar.',
+      'No numeric threshold: the announcement itself is enough. The next steps weigh its size.',
+    ),
   },
 };
 
@@ -28,14 +35,14 @@ function drawSlip(parent, rule, subject) {
   const svg = artSvg(parent, 168, 92);
   s('path', { d: 'M4 89H164', class: 'inst__ink' }, svg);
   s('rect', { x: 18, y: 22, width: 128, height: 62, class: 'inst__ghost' }, svg);
-  s('text', { x: 82, y: 57, class: 'inst__axis is-mid inst__ghost-text', text: 'Bildirim yok' }, svg);
+  s('text', { x: 82, y: 57, class: 'inst__axis is-mid inst__ghost-text', text: pick('Bildirim yok', 'No disclosure') }, svg);
   const slip = s('g', { class: 'inst__slip' }, svg);
   s('rect', { x: 21, y: 25, width: 128, height: 62, class: 'inst__slip-shadow' }, slip);
   s('rect', { x: 18, y: 22, width: 128, height: 62, class: 'inst__slip-sheet' }, slip);
   s('text', { x: 26, y: 36, class: 'inst__slip-issuer', text: subject }, slip);
   s('text', { x: 139, y: 36, class: 'inst__slip-code', text: rule }, slip);
   [46, 54, 62].forEach((ly, i) => s('path', { d: `M26 ${ly}H${i === 2 ? 96 : 138}`, class: 'inst__slip-line' }, slip));
-  stamp(svg, 66, 60, ['Öneri adayı'], 84);
+  stamp(svg, 66, 60, [pick('Öneri adayı', 'Candidate')], 84);
   return svg;
 }
 
@@ -50,8 +57,8 @@ export function disclosureInstrument({ host, rule, reduced, onChange }) {
   const button = h('button', { type: 'button', class: 'inst__switch', 'aria-pressed': 'false' }, parts.art);
   h('span', { class: 'inst__switch-q', text: copy.question }, button);
   const face = h('span', { class: 'inst__switch-face', 'aria-hidden': 'true' }, button);
-  h('span', { class: 'is-no', text: 'Hayır' }, face);
-  h('span', { class: 'is-yes', text: 'Evet' }, face);
+  h('span', { class: 'is-no', text: pick('Hayır', 'No') }, face);
+  h('span', { class: 'is-yes', text: pick('Evet', 'Yes') }, face);
 
   const ctl = controller({
     parts,

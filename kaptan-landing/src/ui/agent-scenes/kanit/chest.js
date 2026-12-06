@@ -10,6 +10,8 @@ import { facesEye, polyPath, stillLine, stillOutline } from '../../../lib/ink3d/
 import { SANS } from '../fonts.js';
 import { DRAWERS } from './model.js';
 import { CHEST, CHEST_AXES, chestPoint, drawerRect } from './world.js';
+import { pick } from '../../../lib/locale.js';
+import { WASH } from '../washes.js';
 
 export const SHADE = Object.freeze({
   front: '#e9e6df', // the logbook's warm paper, as a flat wash
@@ -18,7 +20,7 @@ export const SHADE = Object.freeze({
   hole: '#101216',
   tray: '#1c2433',
   trayWall: '#26344a',
-  shadow: 'rgba(43, 66, 97, 0.22)',
+  shadow: WASH.shadow, // the slate shadow film, mixed as pigment (../washes.js)
 });
 export const LIGHT = Object.freeze([0.62, -1, -0.42]); // sun from the upper left, behind the viewer
 
@@ -291,7 +293,7 @@ export function createChest(ctx) {
     ctx.fillStyle = INK.sumi;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Olay hafızası', xs[geo.plaqueLabel], ys[geo.plaqueLabel] + 0.5, Math.hypot(xs[b] - xs[a], ys[b] - ys[a]) * 0.9);
+    ctx.fillText(pick('Olay hafızası', 'Event memory'), xs[geo.plaqueLabel], ys[geo.plaqueLabel] + 0.5, Math.hypot(xs[b] - xs[a], ys[b] - ys[a]) * 0.9);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }

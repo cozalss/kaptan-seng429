@@ -2,81 +2,107 @@
 // order: six LLM agents read and collect evidence, two deterministic stages decide. Facts only
 // (KAPTAN-BRIEF.md §0) — no invented metrics. `image` is the base of the generated `ajan-N` set.
 
+import { pick } from '../lib/locale.js';
+
 // Sentence case (never tracked caps): the card folio reads "4 / 8 · Yapay zekâ".
-export const AGENT_KIND = Object.freeze({ llm: 'Yapay zekâ', rule: 'Yazılı kural' });
+export const AGENT_KIND = Object.freeze({ llm: pick('Yapay zekâ', 'AI'), rule: pick('Yazılı kural', 'Written rule') });
 
 const AGENT_LIST = [
   {
     id: 'siniflandirici',
     kind: 'llm',
-    name: 'Sınıflandırıcı',
-    meta: 'Girdi: bildirim · Çıktı: E1–E4 / filtre / diğer',
+    name: pick('Sınıflandırıcı', 'Classifier'),
+    meta: pick('Girdi: bildirim · Çıktı: E1–E4 / filtre / diğer', 'In: disclosure · Out: E1–E4 / filter / other'),
     description:
-      'Her bildirimin türünü bulur: pay geri alımı, yönetici ya da ana ortak alımı, yeni iş ilişkisi, finansal sonuç — ya da hiçbiri. 200 kilitli test bildirimiyle ölçülür; hedef macro-F1 ≥ 0,85 (1,00 kusursuz demek).',
-    notDoes: 'Al ya da sat demez; yalnızca etiketler.',
+      pick(
+        'Her bildirimin türünü bulur: pay geri alımı, yönetici ya da ana ortak alımı, yeni iş ilişkisi, finansal sonuç — ya da hiçbiri. 200 kilitli test bildirimiyle ölçülür; hedef macro-F1 ≥ 0,85 (1,00 kusursuz demek).',
+        'Finds the type of every disclosure: share buyback, director or major-shareholder purchase, new contract, financial results — or none of these. Measured on 200 locked test disclosures; the target is macro-F1 ≥ 0.85 (1.00 means perfect).',
+      ),
+    notDoes: pick('Al ya da sat demez; yalnızca etiketler.', 'Never says buy or sell; it only labels.'),
   },
   {
     id: 'okuyucu',
     kind: 'llm',
-    name: 'Okuyucu',
-    meta: 'Girdi: bildirim metni · Çıktı: tutar, karşı taraf, süre',
+    name: pick('Okuyucu', 'Reader'),
+    meta: pick('Girdi: bildirim metni · Çıktı: tutar, karşı taraf, süre', 'In: disclosure text · Out: amount, counterparty, term'),
     description:
-      'Bildirimin uzun metnini üç kısa alana çevirir: tutar, karşı taraf, süre. Kural motorunun ihtiyaç duyduğu her değer buradan gelir.',
-    notDoes: 'Oran hesaplamaz; hesabı ayrı bir kod adımı yapar.',
+      pick(
+        'Bildirimin uzun metnini üç kısa alana çevirir: tutar, karşı taraf, süre. Kural motorunun ihtiyaç duyduğu her değer buradan gelir.',
+        'Turns the long text of a disclosure into three short fields: amount, counterparty, term. Every value the rule engine needs comes from here.',
+      ),
+    notDoes: pick('Oran hesaplamaz; hesabı ayrı bir kod adımı yapar.', 'Computes no ratios; a separate code step does the math.'),
   },
   {
     id: 'onemlilik',
     kind: 'llm',
-    name: 'Önemlilik',
-    meta: 'Girdi: şirket · Çıktı: finansal rakamlar, piyasa değeri',
+    name: pick('Önemlilik', 'Materiality'),
+    meta: pick('Girdi: şirket · Çıktı: finansal rakamlar, piyasa değeri', 'In: company · Out: financials, market value'),
     description:
-      'Bildirimdeki tutarın şirket için ne kadar büyük olduğunu tartmak üzere şirketin finansal rakamlarını ve piyasa değerini getirir. Oranları ayrı bir kod adımı hesaplar; örneğin E3’te işin bir yıla düşen tutarının yıllık gelire oranı.',
-    notDoes: 'Eşiğe kendisi karar vermez.',
+      pick(
+        'Bildirimdeki tutarın şirket için ne kadar büyük olduğunu tartmak üzere şirketin finansal rakamlarını ve piyasa değerini getirir. Oranları ayrı bir kod adımı hesaplar; örneğin E3’te işin bir yıla düşen tutarının yıllık gelire oranı.',
+        'Fetches the company’s financials and market value, to weigh how large the disclosed amount is for that company. A separate code step computes the ratios; for E3, for example, the contract’s yearly amount against annual revenue.',
+      ),
+    notDoes: pick('Eşiğe kendisi karar vermez.', 'Never decides the threshold itself.'),
   },
   {
     id: 'kanit',
     kind: 'llm',
-    name: 'Kanıt',
-    meta: 'Girdi: olay · Çıktı: benzer geçmiş olaylar',
+    name: pick('Kanıt', 'Evidence'),
+    meta: pick('Girdi: olay · Çıktı: benzer geçmiş olaylar', 'In: event · Out: similar past events'),
     description:
-      'Olay hafızasından benzer geçmiş olayları seçer — o olayların sonraki getirilerini görmeden. Seçilen olayların istatistiğini kod hesaplar; seçim, sonuca bakılarak yapılamaz.',
-    notDoes: 'Getiri görmez, istatistik hesaplamaz.',
+      pick(
+        'Olay hafızasından benzer geçmiş olayları seçer — o olayların sonraki getirilerini görmeden. Seçilen olayların istatistiğini kod hesaplar; seçim, sonuca bakılarak yapılamaz.',
+        'Picks similar past events from the event memory — without seeing what those events returned afterwards. Code computes the statistics of the picked events; the choice cannot be made by looking at the outcome.',
+      ),
+    notDoes: pick('Getiri görmez, istatistik hesaplamaz.', 'Sees no returns, computes no statistics.'),
   },
   {
     id: 'supheci',
     kind: 'llm',
-    name: 'Şüpheci',
-    meta: 'Girdi: taslak öneri · Çıktı: küçült / veto',
+    name: pick('Şüpheci', 'Skeptic'),
+    meta: pick('Girdi: taslak öneri · Çıktı: küçült / veto', 'In: draft proposal · Out: shrink / veto'),
     description:
-      'Önerideki açıkları arar: bildirimden önce fiyata yansımış bir sızıntı, abartılı bir dil. Bir açık bulduğunda önerinin büyüklüğünü küçültür ya da öneriyi veto eder.',
-    notDoes: 'Bir öneriyi büyütemez.',
+      pick(
+        'Önerideki açıkları arar: bildirimden önce fiyata yansımış bir sızıntı, abartılı bir dil. Bir açık bulduğunda önerinin büyüklüğünü küçültür ya da öneriyi veto eder.',
+        'Looks for holes in the proposal: a leak that reached the price before the disclosure, overstated language. When it finds one, it shrinks the proposal or vetoes it.',
+      ),
+    notDoes: pick('Bir öneriyi büyütemez.', 'Cannot enlarge a proposal.'),
   },
   {
     id: 'uyum',
     kind: 'llm',
-    name: 'Uyum',
-    meta: 'Girdi: bildirim, şirket · Çıktı: tedbir ve gizli talimat bayrağı',
+    name: pick('Uyum', 'Compliance'),
+    meta: pick('Girdi: bildirim, şirket · Çıktı: tedbir ve gizli talimat bayrağı', 'In: disclosure, company · Out: measure and hidden-instruction flag'),
     description:
-      'SPK (Sermaye Piyasası Kurulu) tedbirlerine bakar; bildirim metnine gizlenip yapay zekâyı kandırmaya çalışan talimatları yakalar. Ölçüt açık: kötü niyetli bir bildirimden çıkan emir sayısı 0.',
-    notDoes: 'Kural esnetmez; şüphede öneriyi durdurur.',
+      pick(
+        'SPK (Sermaye Piyasası Kurulu) tedbirlerine bakar; bildirim metnine gizlenip yapay zekâyı kandırmaya çalışan talimatları yakalar. Ölçüt açık: kötü niyetli bir bildirimden çıkan emir sayısı 0.',
+        'Checks SPK (Capital Markets Board of Turkey) measures; catches instructions hidden in a disclosure’s text to trick the AI. The test is plain: orders produced from a malicious disclosure: 0.',
+      ),
+    notDoes: pick('Kural esnetmez; şüphede öneriyi durdurur.', 'Never bends a rule; in doubt, it stops the proposal.'),
   },
   {
     id: 'kural-motoru',
     kind: 'rule',
-    name: 'Kural Motoru',
-    meta: 'Girdi: düzenlenmiş kanıt · Çıktı: E1–E4 kararı',
+    name: pick('Kural Motoru', 'Rule Engine'),
+    meta: pick('Girdi: düzenlenmiş kanıt · Çıktı: E1–E4 kararı', 'In: ordered evidence · Out: E1–E4 decision'),
     description:
-      'E1–E4 kurallarını yazılı eşiklerle uygular; örneğin E1 için 10 borsa gününde sermayenin en az %0,25’i. Aynı girdi her zaman aynı kararı verir.',
-    notDoes: 'Yorum yapmaz, yapay zekâya sormaz.',
+      pick(
+        'E1–E4 kurallarını yazılı eşiklerle uygular; örneğin E1 için 10 borsa gününde sermayenin en az %0,25’i. Aynı girdi her zaman aynı kararı verir.',
+        'Applies the E1–E4 rules with written thresholds; for E1, for example, at least 0.25% of share capital within 10 trading days. The same input always gives the same decision.',
+      ),
+    notDoes: pick('Yorum yapmaz, yapay zekâya sormaz.', 'Never interprets, never asks the AI.'),
   },
   {
     id: 'risk-kapisi',
     kind: 'rule',
-    name: 'Risk Kapısı',
-    meta: 'Girdi: öneri · Çıktı: aynen / küçült / reddet',
+    name: pick('Risk Kapısı', 'Risk Gate'),
+    meta: pick('Girdi: öneri · Çıktı: aynen / küçült / reddet', 'In: proposal · Out: as is / shrink / reject'),
     description:
-      'Her öneriyi 16 kuraldan (R01–R16) geçirir: bir işlemde paranın en çok %0,5’i riske girer, tek bir payda en çok %10’u durur. Otomatik fren yoktur: paran düşse bile ne yapacağına sen karar verirsin.',
-    notDoes: 'Bir öneriyi asla büyütmez; elindeki payları satmaz.',
+      pick(
+        'Her öneriyi 16 kuraldan (R01–R16) geçirir: bir işlemde paranın en çok %0,5’i riske girer, tek bir payda en çok %10’u durur. Otomatik fren yoktur: paran düşse bile ne yapacağına sen karar verirsin.',
+        'Runs every proposal through 16 rules (R01–R16): at most 0.5% of your money is at risk in one trade, at most 10% sits in a single stock. There is no automatic brake: even if your money falls, you decide what to do.',
+      ),
+    notDoes: pick('Bir öneriyi asla büyütmez; elindeki payları satmaz.', 'Never enlarges a proposal; never sells the shares you hold.'),
   },
 ];
 

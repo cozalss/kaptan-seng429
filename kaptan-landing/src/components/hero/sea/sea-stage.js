@@ -24,7 +24,8 @@ const NARROW = '(max-width: 767px)';
 // Canvas resolution: real DPR up to a cap, within a pixel budget per frame (sea-renderer.js).
 const QUALITY = {
   wide: { maxDpr: 1.5, budget: 3.4e6, minDpr: 0.75, octaves: 4 },
-  narrow: { maxDpr: 1.5, budget: 0.75e6, minDpr: 0.75, octaves: 3 },
+  // compact: 2×2 bloom cells and one fibre direction instead of 3×3 and two (sea-craft.js)
+  narrow: { maxDpr: 1.5, budget: 0.75e6, minDpr: 0.75, octaves: 3, compact: true },
 };
 const STILL = { time: 7.4, progress: 0.12 };
 const REVEAL_S = 2.2;

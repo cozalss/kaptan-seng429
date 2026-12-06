@@ -1,5 +1,6 @@
 import { el } from '../../lib/dom.js';
 import { imageNameFromPath, pictureSet } from '../../lib/responsive-images.js';
+import { pick } from '../../lib/locale.js';
 
 const MEDIA_WIDTH = 900;
 const MEDIA_HEIGHT = 1200;
@@ -58,9 +59,12 @@ function createImage(name, agent, sizes) {
   return picture;
 }
 
-/** "Girdi: bildirim · Çıktı: E1–E4" → { input: 'bildirim', output: 'E1–E4' } (null when malformed). */
+/**
+ * "Girdi: bildirim · Çıktı: E1–E4" → { input: 'bildirim', output: 'E1–E4' } (null when malformed).
+ * The English page's "In: disclosure · Out: E1–E4" reads the same way.
+ */
 export function parseAgentMeta(meta) {
-  const match = /^Girdi:\s*(.+?)\s*·\s*Çıktı:\s*(.+)$/.exec(String(meta ?? ''));
+  const match = /^(?:Girdi|In):\s*(.+?)\s*·\s*(?:Çıktı|Out):\s*(.+)$/.exec(String(meta ?? ''));
   return match ? { input: match[1], output: match[2] } : null;
 }
 
@@ -91,13 +95,13 @@ function createMeta(meta) {
     row.textContent = meta;
     return row;
   }
-  row.append(ioCell('Girdi', io.input), ioCell('Çıktı', io.output));
+  row.append(ioCell(pick('Girdi', 'In'), io.input), ioCell(pick('Çıktı', 'Out'), io.output));
   return row;
 }
 
 /** Screen-reader name of an agent card: what it is, what goes in and out, what a press does. */
 export function agentCardLabel(agent) {
-  return `${agent.name}, ${agent.category}. ${agent.meta}. Ayrıntıları gör`;
+  return `${agent.name}, ${agent.category}. ${agent.meta}. ${pick('Ayrıntıları gör', 'See details')}`;
 }
 
 function createFolio(agent, index, total) {
@@ -161,7 +165,10 @@ function createCard(agent, index, total) {
 function createBeat() {
   const beat = el('li', 'services__beat');
   beat.setAttribute('aria-hidden', 'true'); // the lead caption already says it
-  beat.append(el('span', 'services__beat-line', 'Altısı okur.'), el('span', 'services__beat-line services__beat-line--indent', 'İkisi hükmeder.'));
+  beat.append(
+    el('span', 'services__beat-line', pick('Altısı okur.', 'Six read.')),
+    el('span', 'services__beat-line services__beat-line--indent', pick('İkisi hükmeder.', 'Two decide.')),
+  );
   return beat;
 }
 

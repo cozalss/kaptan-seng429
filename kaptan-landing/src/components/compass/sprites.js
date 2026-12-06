@@ -5,6 +5,7 @@
 
 import { VARIANTS, seededRandom } from './funnel.js';
 import { INK, inkLine, inkRect, makeCanvas } from './ink.js';
+import { pick } from '../../lib/locale.js';
 
 /** Sprite-sheet cell of one small slip (device px; drawn at ≈ ½ this size on screen). */
 export const CELL = Object.freeze({ width: 144, height: 200 });
@@ -13,22 +14,24 @@ export const TONES = Object.freeze({ lit: 0, shade: 1, struck: 2 });
 
 /** The approved order slip (a draft: a person signs it off; no automatic order). */
 export const SLIP_ROWS = Object.freeze([
-  Object.freeze({ label: 'Şirket', value: 'ÖRNEK ENERJİ A.Ş. · ORNEK' }),
-  Object.freeze({ label: 'Olay', value: 'E1 · Pay geri alım işlemleri' }),
-  Object.freeze({ label: 'Kanıt', value: 'Benzer geçmiş olaylar · getiriler gizli' }),
-  Object.freeze({ label: 'Kural', value: 'E1 kuralı · risk kapısı R01–R16' }),
-  Object.freeze({ label: 'Risk', value: 'İşlem başına %0,5' }),
-  Object.freeze({ label: 'Tutma', value: '20–40 gün' }),
-  Object.freeze({ label: 'Son söz', value: 'Sen' }),
+  Object.freeze({ label: pick('Şirket', 'Company'), value: pick('ÖRNEK ENERJİ A.Ş. · ORNEK', 'SAMPLE ENERGY A.Ş. · ORNEK') }),
+  Object.freeze({ label: pick('Olay', 'Event'), value: pick('E1 · Pay geri alım işlemleri', 'E1 · Share buyback') }),
+  Object.freeze({ label: pick('Kanıt', 'Evidence'), value: pick('Benzer geçmiş olaylar · getiriler gizli', 'Similar past events · returns hidden') }),
+  Object.freeze({ label: pick('Kural', 'Rule'), value: pick('E1 kuralı · risk kapısı R01–R16', 'E1 rule · risk gate R01–R16') }),
+  Object.freeze({ label: 'Risk', value: pick('İşlem başına %0,5', '0.5% per trade') }),
+  Object.freeze({ label: pick('Tutma', 'Hold'), value: pick('20–40 gün', '20–40 days') }),
+  Object.freeze({ label: pick('Son söz', 'Last word'), value: pick('Sen', 'You') }),
 ]);
 
+/** The approved slip's Bodoni title ("PROPOSAL" keeps the English inside the same width). */
+const TITLE = pick('ÖNERİ FİŞİ', 'PROPOSAL');
 const DISPLAY = "'Bodoni Moda Display', 'Didot', Georgia, serif";
 const SANS = "'Inter', 'Helvetica Neue', Arial, sans-serif";
 
 /** Waits (briefly) for the faces the printed matter uses. */
 export async function fontsReady(doc, timeout = 900) {
   if (!doc.fonts?.load) return;
-  const wait = Promise.all([doc.fonts.load(`40px ${DISPLAY}`, 'ÖNERİ'), doc.fonts.load(`16px ${SANS}`, 'Şirket')]);
+  const wait = Promise.all([doc.fonts.load(`40px ${DISPLAY}`, pick('ÖNERİ', 'PROPOSAL')), doc.fonts.load(`16px ${SANS}`, SLIP_ROWS[0].label)]);
   await Promise.race([wait, new Promise((resolve) => setTimeout(resolve, timeout))]).catch(() => {});
 }
 
@@ -132,7 +135,7 @@ export function drawApprovedSlip(doc, height) {
   ctx.textAlign = 'left';
   ctx.fillStyle = INK.sumi;
   ctx.font = `${92 * u}px ${DISPLAY}`;
-  ctx.fillText('ÖNERİ FİŞİ', pad - 4 * u, pad + 128 * u);
+  ctx.fillText(TITLE, pad - 4 * u, pad + 128 * u);
   inkLine(ctx, pad, pad + 162 * u, w - pad, pad + 162 * u, { width: 3.2 * u, wobble: 0.8 * u, random });
   const rowTop = pad + 222 * u;
   const rowGap = 60 * u;
@@ -148,7 +151,7 @@ export function drawApprovedSlip(doc, height) {
   });
   ctx.font = `${22 * u}px ${SANS}`;
   ctx.fillStyle = INK.muted;
-  ctx.fillText('Otomatik işlem yok', pad, h - pad);
+  ctx.fillText(pick('Otomatik işlem yok', 'No automatic trading'), pad, h - pad);
   inkRect(ctx, inset, inset, w - inset * 2, h - inset * 2, { width: 5 * u, wobble: 1.2 * u, overshoot: 4 * u, seed: 5 });
   return canvas;
 }
@@ -174,7 +177,7 @@ export function drawStamp(doc, width) {
   ctx.font = `800 ${150 * u}px ${SANS}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('ONAYLANDI', w / 2, h / 2 + 8 * u, w - 150 * u);
+  ctx.fillText(pick('ONAYLANDI', 'APPROVED'), w / 2, h / 2 + 8 * u, w - 150 * u);
   // Wear: the paper's tooth lifts flecks of ink out of the impression.
   ctx.globalCompositeOperation = 'destination-out';
   for (let i = 0; i < 1400; i += 1) {

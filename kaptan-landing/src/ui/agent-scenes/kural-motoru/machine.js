@@ -10,6 +10,7 @@ import { facesEye, polyPath, stillLine, stillOutline } from '../../../lib/ink3d/
 import { MONO, SANS } from '../fonts.js';
 import { GATES, RAIL } from './model.js';
 import { BENCH, BRIDGE, DIAL, GATE_GAP, HOPPER, SLATE, TRAY, plaqueRect } from './world.js';
+import { WASH } from '../washes.js';
 
 export const SHADE = Object.freeze({
   front: '#dde2e8',
@@ -18,7 +19,7 @@ export const SHADE = Object.freeze({
   trayIn: '#26344a',
   trayFloor: '#1c2433',
   trayWall: '#151a24',
-  shadow: 'rgba(43, 66, 97, 0.22)',
+  shadow: WASH.shadow, // the slate shadow film, mixed as pigment (../washes.js)
 });
 const LIGHT = Object.freeze([0.62, -1, -0.42]); // sun from the upper left, behind the viewer
 const UP = Object.freeze([0, 1, 0]);

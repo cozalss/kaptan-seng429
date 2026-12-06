@@ -10,6 +10,8 @@ import { DISPLAY, SANS } from '../fonts.js';
 import { CAST } from './model.js';
 import { fontCache } from './sprites.js';
 import { BOOK, CHEST, WEIGHT } from './world.js';
+import { pick } from '../../../lib/locale.js';
+import { WASH } from '../washes.js';
 
 const SHADE = Object.freeze({
   front: '#dde2e8',
@@ -20,12 +22,12 @@ const SHADE = Object.freeze({
   weight: '#d9dde2',
   cloth: Object.freeze(['#2a4c8c', '#1c335e']),
   pages: '#efeee8',
-  shadow: 'rgba(43, 66, 97, 0.22)',
+  shadow: WASH.shadow, // the slate shadow film, mixed as pigment (../washes.js)
 });
 const STRAPS = Object.freeze([0.14, 0.86]);
 const LIGHT_X = 0.42; // shadows fall a touch to the right and back (sun upper left)
 const LIGHT_Z = -0.3;
-export const SPINES = Object.freeze(['Yıllık gelir', 'Piyasa değeri']);
+export const SPINES = Object.freeze([pick('Yıllık gelir', 'Annual revenue'), pick('Piyasa değeri', 'Market value')]);
 
 /** The box's corner order: index = ui + 2·vi + 4·wi (u across, v up, w toward the back). */
 const FACE = Object.freeze({
@@ -291,7 +293,7 @@ export function createProps(ctx) {
   function drawTag(kx, ky, s, swing, alpha) {
     const size = Math.max(8.5, Math.min(13, s * 0.17));
     ctx.font = display(size);
-    const w = ctx.measureText('Tutar').width + size * 1.1;
+    const w = ctx.measureText(pick('Tutar', 'Amount')).width + size * 1.1;
     const h = size * 1.55;
     const drop = Math.max(10, s * 0.16);
     ctx.save();
@@ -321,7 +323,7 @@ export function createProps(ctx) {
     ctx.fillStyle = INK.sumi;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Tutar', -h * 0.5, 0.5);
+    ctx.fillText(pick('Tutar', 'Amount'), -h * 0.5, 0.5);
     ctx.restore();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';

@@ -8,6 +8,7 @@ import { seededRandom } from '../../../lib/ink3d/random.js';
 import { DISPLAY, MONO, SANS } from '../fonts.js';
 import { PICKS, ROUNDS } from './model.js';
 import { FOLD_Y } from './world.js';
+import { pick as pickText } from '../../../lib/locale.js';
 
 /** One card cell of the sheet (device px); its aspect is the card's (0.30 : 0.42). */
 export const CARD_CELL = Object.freeze({ width: 240, height: 336 });
@@ -75,7 +76,7 @@ function drawPick(ctx, pick, x, y) {
   ctx.translate(x + INSET, y + INSET);
   ctx.fillStyle = INK.sheet;
   ctx.fillRect(0, 0, iw, ih);
-  heading(ctx, pick, `Olay No. ${String(310 + pick.sheet * 7).padStart(4, '0')}`, iw, random);
+  heading(ctx, pick, `${pickText('Olay No.', 'Event No.')} ${String(310 + pick.sheet * 7).padStart(4, '0')}`, iw, random);
   // the fold: a perforated rule where the heading ends and the return begins
   const fold = ((FOLD_Y + 1) / 2) * h - INSET;
   ctx.strokeStyle = INK.sumi;
@@ -90,7 +91,7 @@ function drawPick(ctx, pick, x, y) {
   ctx.globalAlpha = 1;
   ctx.font = `400 11px ${SANS}`;
   ctx.fillStyle = INK.muted;
-  ctx.fillText('Sonraki getiri', PAD, fold + 22);
+  ctx.fillText(pickText('Sonraki getiri', 'Later return'), PAD, fold + 22);
   // the return: a baseline and a small hand-drawn line
   const top = fold + 40;
   const bottom = ih - 22;
@@ -124,7 +125,7 @@ function drawQuery(ctx, query, x, y) {
   ctx.translate(x + INSET, y + INSET);
   ctx.fillStyle = INK.sheet;
   ctx.fillRect(0, 0, iw, ih);
-  heading(ctx, query, 'Yeni olay', iw, random);
+  heading(ctx, query, pickText('Yeni olay', 'New event'), iw, random);
   // the type, as the classifier stamped it
   const bx = PAD;
   const by = ih * 0.5;

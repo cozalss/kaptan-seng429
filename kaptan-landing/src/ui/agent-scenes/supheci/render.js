@@ -16,6 +16,7 @@ import { createProps } from './props.js';
 import { createSpyglass } from './spyglass.js';
 import { SLIP_CELL, STAMP_CELL, drawSlipSheet, drawStampSheet, slipCellX } from './sprites.js';
 import { CAMERA, SLIP, SPYGLASS, slipPoint, slipPose, spyglassPose } from './world.js';
+import { pick } from '../../../lib/locale.js';
 
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 const MAGNIFY = 1.7;
@@ -321,13 +322,13 @@ export function createSkepticRenderer({ canvas, keys: plateKeys = null }) {
     if (a <= 0.01) return;
     if (cast.kind === 'leak') {
       label(k, cast.finding, SPOTS.leak[0] - RING.rx / HW, SPOTS.leak[1], -1.07, SPOTS.leak[1], 'right', a * slip.tag);
-      label(k, 'küçült', BAR.x1 + 0.03, BAR.y, 1.07, BAR.y, 'left', a * slip.wipe);
+      label(k, pick('küçült', 'shrink'), BAR.x1 + 0.03, BAR.y, 1.07, BAR.y, 'left', a * slip.wipe);
     } else if (cast.kind === 'puff') {
       label(k, cast.finding, SPOTS.puff[0] + RING.rx / HW, SPOTS.puff[1], 1.07, SPOTS.puff[1], 'left', a * slip.tag);
     } else {
-      label(k, 'açık yok', 1.07, -0.12, 1.07, -0.12, 'left', a * slip.clear);
+      label(k, pick('açık yok', 'no flaw'), 1.07, -0.12, 1.07, -0.12, 'left', a * slip.clear);
       const gx = BAR.x1 + (GHOST.len / 2) / HW;
-      label(k, 'büyüt', gx, BAR.y - 0.3, gx, BAR.y - 0.3, 'center', a * slip.ghost * 0.75, INK.muted, slip.ghostStrike);
+      label(k, pick('büyüt', 'enlarge'), gx, BAR.y - 0.3, gx, BAR.y - 0.3, 'center', a * slip.ghost * 0.75, INK.muted, slip.ghostStrike);
     }
   }
 

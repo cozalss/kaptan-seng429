@@ -4,12 +4,15 @@
 // `.chapter-title--marks`, which sets the second line down by `--title-mark-room` (book.css);
 // every other title keeps the tight leading.
 
+import { LOCALE_TAG } from './locale.js';
+
 /** Marks hanging below the baseline (after tr-TR uppercasing). */
 const BELOW = /[ŞÇ]/;
 /** Marks rising above the cap height (after tr-TR uppercasing). */
 const ABOVE = /[İÖÜĞÂÎÛ]/;
 
-const upper = (text) => String(text ?? '').toLocaleUpperCase('tr-TR');
+// The page's own case rules; the English page has no Turkish marks, so nothing is tagged there.
+const upper = (text) => String(text ?? '').toLocaleUpperCase(LOCALE_TAG);
 
 /** Pure: does a title whose lines read `first` / `second` need room between them? */
 export function titleNeedsMarkRoom(first, second) {

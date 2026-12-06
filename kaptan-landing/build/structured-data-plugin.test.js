@@ -57,4 +57,15 @@ describe('serializeJsonLd / plugin', () => {
     expect(tag).toMatchObject({ tag: 'script', attrs: { type: 'application/ld+json' }, injectTo: 'head' });
     expect(JSON.parse(tag.children)['@type']).toBe('CreativeWork');
   });
+
+  it('writes English data for the /en/ page', () => {
+    const plugin = structuredData();
+    const [tag] = plugin.transformIndexHtml('<html></html>', { path: '/en/index.html', filename: String.raw`C:\x\en\index.html` });
+    const data = JSON.parse(tag.children);
+    expect(data.inLanguage).toBe('en');
+    expect(data.url).toBe(new URL('en/', SITE.url).href);
+    expect(data.description).toBe(SITE.en.description);
+    expect(data.image).toBe(new URL('/images/generated/og-1280.jpg', SITE.url).href);
+    expect(data.keywords).not.toMatch(/[çğışöü]/);
+  });
 });

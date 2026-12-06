@@ -11,7 +11,8 @@ import { subscribe } from './ticker.js';
 
 const MAX_DPR = 1.5;
 const IDLE_GUST = [20000, 34000]; // ms between idle gusts while on screen
-const POKE_RADIUS = 38;
+const POKE_RADIUS = 38; // the hand's reach at the smallest pennant; it grows with the cloth
+const HAND_SMOOTH = 0.5; // pointer velocity is smoothed over events, so a jittery mouse draws a clean curve
 
 /**
  * @param {{ host: HTMLElement, ids: string[], layout: (w: number, h: number) => object,
@@ -151,6 +152,17 @@ export function createStage({ host, ids, layout: layoutOf, grid, weight, spacing
   ro.observe(host);
 
   let last = null;
+  const nearCloth = (x, y, r) => rigs.some((rig) => {
+    const { sx, sy, n } = rig.cloth;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < n; i += 1) {
+      if (sx[i] < x0) x0 = sx[i];
+      if (sx[i] > x1) x1 = sx[i];
+      if (sy[i] < y0) y0 = sy[i];
+      if (sy[i] > y1) y1 = sy[i];
+    }
+    return x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r;
+  });
   const onMove = (event) => {
     if (event.pointerType !== 'mouse' || !layout) return;
     const box = canvas.getBoundingClientRect();
@@ -158,14 +170,23 @@ export function createStage({ host, ids, layout: layoutOf, grid, weight, spacing
     const y = event.clientY - box.top;
     const now = event.timeStamp;
     if (last && now > last.t) {
-      const dt = (now - last.t) / 1000;
-      poke = { x, y, vx: (x - last.x) / dt, vy: (y - last.y) / dt, r: POKE_RADIUS };
-      if (rigs.some((r) => r.target.wind > 0 && Math.abs(r.env.oy + layout.hoist / 2 - y) < layout.hoist)) {
-        rigs.forEach((r) => blow(r, 'touch'));
-        wake();
-      }
+      const dt = Math.max(0.004, (now - last.t) / 1000);
+      const vx = last.vx + ((x - last.x) / dt - last.vx) * HAND_SMOOTH;
+      const vy = last.vy + ((y - last.y) / dt - last.vy) * HAND_SMOOTH;
+      const r = Math.max(POKE_RADIUS, layout.hoist * 0.75);
+      last = { x, y, t: now, vx, vy };
+      if (!nearCloth(x, y, r)) return;
+      poke = { x, y, vx, vy, r };
+      rigs.forEach((rig) => {
+        if (rig.target.wind > 0) blow(rig, 'touch');
+      });
+      rigs.forEach((rig) => {
+        rig.still = 0;
+      });
+      wake();
+      return;
     }
-    last = { x, y, t: now };
+    last = { x, y, t: now, vx: 0, vy: 0 };
   };
   const onLeave = () => {
     last = null;

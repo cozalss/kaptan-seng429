@@ -8,6 +8,8 @@
 // short to reach it. Nothing here touches the DOM: `frameAt(t, state)` rewrites a preallocated
 // state object that the renderer draws.
 
+import { pick } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 /**
@@ -17,9 +19,9 @@ export const TAU = Math.PI * 2;
  */
 export const CAST = Object.freeze(
   [
-    { issuer: 'ÖRNEK ENERJİ A.Ş.', weight: 1.0, rest: 0.25, books: [0.24, 0.2] },
-    { issuer: 'ÖRNEK GIDA A.Ş.', weight: 1.22, rest: 0.11, books: [0.19, 0.17] },
-    { issuer: 'ÖRNEK LOJİSTİK A.Ş.', weight: 0.82, rest: 0.18, books: [0.22, 0.18] },
+    { issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), weight: 1.0, rest: 0.25, books: [0.24, 0.2] },
+    { issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), weight: 1.22, rest: 0.11, books: [0.19, 0.17] },
+    { issuer: pick('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), weight: 0.82, rest: 0.18, books: [0.22, 0.18] },
   ].map((c, i) => Object.freeze({ ...c, books: Object.freeze(c.books), index: i })),
 );
 

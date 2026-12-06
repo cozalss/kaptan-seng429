@@ -27,6 +27,7 @@ function addTypeEffects(mm, afterIntro) {
     MQ.MOTION,
     guarded('type effects', () =>
       stopAll([
+        later(afterIntro, () => whenNear($('#kolofon'), '100% 0px').then(() => import('../components/ink-drop/index.js')), ({ initInkDrop }) => initInkDrop($('#kolofon')), 'ink drop'),
       ]),
     ),
   );

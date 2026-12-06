@@ -7,6 +7,8 @@
 // rounds per loop, so the loop has no seam. Choose first, uncover later — never the other way.
 // Nothing here touches the DOM: `frameAt(t, state)` rewrites a preallocated state object.
 
+import { pick as pickText } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 /** Cards laid in the row per event. */
@@ -25,19 +27,19 @@ export const DRAWERS = DRAWER_COLS * DRAWER_ROWS;
 export const ROUNDS = Object.freeze(
   [
     {
-      query: { issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Pay geri alım işlemleri', code: 'E1' },
+      query: { issuer: pickText('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pickText('Pay geri alım işlemleri', 'Share buyback transactions'), code: 'E1' },
       picks: [
-        { drawer: 4, issuer: 'ÖRNEK GIDA A.Ş.', title: 'Pay geri alım işlemleri', result: 0.55 },
-        { drawer: 9, issuer: 'ÖRNEK LOJİSTİK A.Ş.', title: 'Geri alım programı', result: -0.3 },
-        { drawer: 6, issuer: 'ÖRNEK ALTYAPI A.Ş.', title: 'Pay geri alım işlemleri', result: 0.2 },
+        { drawer: 4, issuer: pickText('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pickText('Pay geri alım işlemleri', 'Share buyback transactions'), result: 0.55 },
+        { drawer: 9, issuer: pickText('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), title: pickText('Geri alım programı', 'Buyback programme'), result: -0.3 },
+        { drawer: 6, issuer: pickText('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'), title: pickText('Pay geri alım işlemleri', 'Share buyback transactions'), result: 0.2 },
       ],
     },
     {
-      query: { issuer: 'ÖRNEK ALTYAPI A.Ş.', title: 'Yeni iş ilişkisi', code: 'E3' },
+      query: { issuer: pickText('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'), title: pickText('Yeni iş ilişkisi', 'New contract'), code: 'E3' },
       picks: [
-        { drawer: 7, issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Yeni iş ilişkisi', result: -0.15 },
-        { drawer: 3, issuer: 'ÖRNEK GIDA A.Ş.', title: 'İhale sonucu', result: 0.4 },
-        { drawer: 11, issuer: 'ÖRNEK LOJİSTİK A.Ş.', title: 'Yeni iş ilişkisi', result: 0.1 },
+        { drawer: 7, issuer: pickText('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pickText('Yeni iş ilişkisi', 'New contract'), result: -0.15 },
+        { drawer: 3, issuer: pickText('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pickText('İhale sonucu', 'Tender result'), result: 0.4 },
+        { drawer: 11, issuer: pickText('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), title: pickText('Yeni iş ilişkisi', 'New contract'), result: 0.1 },
       ],
     },
   ].map((round, r) =>

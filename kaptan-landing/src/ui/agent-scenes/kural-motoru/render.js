@@ -17,6 +17,7 @@ import { createBench } from './machine.js';
 import { CAST, GATES, INPUTS, MAX_SLOTS, RAIL, REPEAT_CARD, STAGES } from './model.js';
 import { CARD_CELL, DIAL_FACE, drawCardSheet, drawDialFace } from './sprites.js';
 import { BENCH, BRIDGE, CAMERA, CARD, DIAL, HOPPER, PUNCH, SLATE, cardPlacement, slotRest } from './world.js';
+import { pick } from '../../../lib/locale.js';
 
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 /** Swell strokes under the horizon: x (plate fraction), length (fraction), depth 0 far → 1 near. */
@@ -27,7 +28,7 @@ const SWELL = Object.freeze([
 const PIN_THROUGH = 0.1; // world units a pin sinks through a punched hole
 const DIAL_CELL_R = DIAL_FACE.size / 2 / DIAL_FACE.r; // sprite half-extent in face radii
 const BOLTS = 10;
-const NOTE = 'aynı girdi, aynı karar';
+const NOTE = pick('aynı girdi, aynı karar', 'same input, same decision');
 
 /**
  * @param {{ canvas: HTMLCanvasElement }} options

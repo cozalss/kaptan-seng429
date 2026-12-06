@@ -106,14 +106,16 @@ describe('the page speaks to one person', () => {
     expect(text.match(BANNED)?.[0] ?? null).toBeNull();
   });
 
-  it('signs in plainly from the header', () => {
-    expect(html).toContain('<a class="nav-link nav-link--panel" href="/login">Giriş yap</a>');
+  it('offers no sign-in: the public page is a showcase, the tool is personal', () => {
+    expect(html).not.toMatch(/href="\/login"/);
+    expect(html).not.toContain('nav-link--panel');
+    expect(html).not.toContain('colophon__cta');
   });
 
-  it('closes on one clear call to action', () => {
+  it('closes on the colophon title without a call to action button', () => {
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)[0];
     expect(footer).toContain('Bildirimleri KAPtan okusun, kararı sen ver.');
-    expect(footer).toMatch(/<a class="pill colophon__cta" href="\/login">\s*<span class="pill__label">Giriş yap<\/span>/);
+    expect(footer).not.toContain('class="pill');
   });
 });
 

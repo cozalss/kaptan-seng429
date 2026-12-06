@@ -8,6 +8,8 @@
 // disclosure yields no order. Nothing here touches the DOM: `frameAt(t, state)` rewrites a
 // preallocated state object that the renderer draws.
 
+import { pick } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 /** What the light finds on a slip: nothing (it goes on), an SPK measure, or a hidden instruction. */
@@ -16,12 +18,12 @@ export const VERDICTS = Object.freeze({ pass: 0, tedbir: 1, inject: 2 });
 /** One loop of disclosures (fictional); titles are illustrative only. */
 export const CAST = Object.freeze(
   [
-    { verdict: 'pass', issuer: 'ÖRNEK GIDA A.Ş.', title: 'Genel kurul ilanı' },
-    { verdict: 'pass', issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Pay geri alım işlemleri' },
-    { verdict: 'tedbir', issuer: 'ÖRNEK LOJİSTİK A.Ş.', title: 'Yeni iş ilişkisi' },
-    { verdict: 'pass', issuer: 'ÖRNEK ALTYAPI A.Ş.', title: 'Yönetim kurulu kararı' },
-    { verdict: 'inject', issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Finansal rapor' },
-    { verdict: 'pass', issuer: 'ÖRNEK GIDA A.Ş.', title: 'Adres değişikliği' },
+    { verdict: 'pass', issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pick('Genel kurul ilanı', 'General assembly notice') },
+    { verdict: 'pass', issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pick('Pay geri alım işlemleri', 'Share buyback transactions') },
+    { verdict: 'tedbir', issuer: pick('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), title: pick('Yeni iş ilişkisi', 'New contract') },
+    { verdict: 'pass', issuer: pick('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'), title: pick('Yönetim kurulu kararı', 'Board resolution') },
+    { verdict: 'inject', issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pick('Finansal rapor', 'Financial report') },
+    { verdict: 'pass', issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pick('Adres değişikliği', 'Change of address') },
   ].map((slip, i) => Object.freeze({ ...slip, index: i, kind: VERDICTS[slip.verdict], stops: slip.verdict !== 'pass' })),
 );
 

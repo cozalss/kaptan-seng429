@@ -7,6 +7,7 @@ import { INK, inkLine, inkRect, makeCanvas } from '../../../lib/ink3d/ink.js';
 import { seededRandom } from '../../../lib/ink3d/random.js';
 import { DISPLAY, SANS } from '../fonts.js';
 import { CAST } from './model.js';
+import { pick } from '../../../lib/locale.js';
 
 /** One slip cell of the sheet (device px); its aspect is the slip's (0.33 : 0.46). */
 export const SLIP_CELL = Object.freeze({ width: 248, height: 344 });
@@ -75,7 +76,7 @@ function drawSlip(ctx, slip, x, y) {
   const fy = toPx(ROWS.file, h) - inset;
   ctx.font = `400 11px ${SANS}`;
   ctx.fillStyle = INK.muted;
-  ctx.fillText('SPK tedbiri', pad, fy + 4);
+  ctx.fillText(pick('SPK tedbiri', 'SPK measure'), pad, fy + 4);
   const fx0 = toPx(ROWS.fieldFrom, w) - inset;
   const fx1 = toPx(ROWS.fieldTo, w) - inset;
   inkLine(ctx, fx0, fy + 9, fx1, fy + 9, { width: 1.2, wobble: 0.3, random, color: 'rgba(18,19,24,0.5)' });
@@ -127,7 +128,7 @@ export function drawHiddenLine(doc) {
   ctx.fillStyle = INK.indigo;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  const word = '…talimat…';
+  const word = pick('…talimat…', '…instruction…');
   const tw = Math.min(ctx.measureText(word).width, w - 40);
   ctx.fillText(word, w / 2, mid - 2, w - 40);
   scribble(4, w / 2 - tw / 2 - 6);
@@ -150,7 +151,7 @@ export function drawStamp(doc) {
   ctx.font = `600 30px ${SANS}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Tedbir', w / 2, h / 2 + 1, w - 34);
+  ctx.fillText(pick('Tedbir', 'Measure'), w / 2, h / 2 + 1, w - 34);
   ctx.globalCompositeOperation = 'destination-out';
   for (let i = 0; i < 140; i += 1) {
     ctx.globalAlpha = 0.3 + random() * 0.7;

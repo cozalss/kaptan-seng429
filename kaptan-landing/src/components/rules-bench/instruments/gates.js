@@ -7,6 +7,7 @@ import { controller, plate } from './base.js';
 import { artSvg, h, s } from './dom.js';
 import { inkPath } from './motion.js';
 import { GATES, screenSentence, screenShort } from './text.js';
+import { pick } from '../../../lib/locale.js';
 
 const W = 400;
 const H = 80;
@@ -23,7 +24,7 @@ function drawCanal(parent) {
   s('path', { d: inkPath([[4, BOTB], [396, BOTB]], 32, 0.5), class: 'inst__ink is-strong' }, svg);
   const bank = s('g', { class: 'inst__ruling' }, svg);
   for (let bx = 8; bx < 396; bx += 8) s('path', { d: `M${bx} ${BOTB + 2}l-4 5` }, bank);
-  s('text', { x: W - 4, y: 12, class: 'inst__axis is-end is-muted', text: 'yapay zekâya →' }, svg);
+  s('text', { x: W - 4, y: 12, class: 'inst__axis is-end is-muted', text: pick('yapay zekâya →', 'to the AI →') }, svg);
   const arms = GX.map((gx, i) => {
     s('rect', { x: gx - 2.5, y: TOPB - 9, width: 5, height: 9, class: 'inst__post' }, svg);
     s('text', { x: gx, y: H - 6, class: 'inst__axis is-mid', text: GATES[i].name }, svg);
@@ -39,9 +40,9 @@ function drawCanal(parent) {
 }
 
 export function gatesInstrument({ host, rule, reduced, onChange }) {
-  const parts = plate(host, { rule, title: 'Ön eleme · üç kapı' });
+  const parts = plate(host, { rule, title: pick('Ön eleme · üç kapı', 'Pre-screen · three gates') });
   const { arms, slip } = drawCanal(parts.art);
-  const group = h('div', { class: 'inst__gates', role: 'group', 'aria-label': 'Ön eleme kapıları' }, parts.controls);
+  const group = h('div', { class: 'inst__gates', role: 'group', 'aria-label': pick('Ön eleme kapıları', 'Pre-screen gates') }, parts.controls);
   const buttons = GATES.map((gate) => {
     const b = h('button', { type: 'button', class: 'inst__gate', 'aria-pressed': 'true', 'data-key': gate.key }, group);
     h('span', { class: 'inst__box', 'aria-hidden': 'true' }, b);

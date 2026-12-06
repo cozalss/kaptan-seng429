@@ -61,4 +61,62 @@ describe('createStepsDrawer', () => {
     mount.querySelector('.overlay__close').click();
     expect(overlay.isOpen()).toBe(false);
   });
+
+  describe('the page-turn book', () => {
+    const win = (reduced = false) => ({
+      matchMedia: (query) => ({ matches: reduced && query.includes('reduce') }),
+      ResizeObserver: function ResizeObserver() {},
+    });
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('is loaded on the first open only, with the steps and the drawer name', async () => {
+      const destroy = vi.fn();
+      const enhanceStepsDrawer = vi.fn(() => ({ destroy }));
+      const loadUi = vi.fn(() => Promise.resolve({ enhanceStepsDrawer }));
+      const overlay = createStepsDrawer({ mount, lockScroll: vi.fn(), unlockScroll: vi.fn(), loadUi, win: win() });
+      expect(loadUi).not.toHaveBeenCalled();
+      overlay.open();
+      overlay.open(); // already loading
+      await flush();
+      overlay.close();
+      overlay.open();
+      await flush();
+      expect(loadUi).toHaveBeenCalledTimes(1);
+      expect(enhanceStepsDrawer).toHaveBeenCalledTimes(1);
+      const [{ panel, list, steps, label }] = enhanceStepsDrawer.mock.calls[0];
+      expect(panel).toBe(overlay.panel);
+      expect(list.classList.contains('steps-drawer__steps')).toBe(true);
+      expect(steps).toEqual(SIX_STEPS);
+      expect(label).toBe('Altı adımda');
+    });
+
+    it('keeps the plain list under reduced motion, and takes a built book down for it', async () => {
+      const destroy = vi.fn();
+      const loadUi = vi.fn(() => Promise.resolve({ enhanceStepsDrawer: () => ({ destroy }) }));
+      const motion = { reduced: false };
+      const liveWin = { ...win(), matchMedia: (query) => ({ matches: motion.reduced && query.includes('reduce') }) };
+      const overlay = createStepsDrawer({ mount, lockScroll: vi.fn(), unlockScroll: vi.fn(), loadUi, win: liveWin });
+      overlay.open();
+      await flush();
+      overlay.close();
+      motion.reduced = true;
+      overlay.open();
+      expect(destroy).toHaveBeenCalledTimes(1);
+
+      const still = vi.fn();
+      const reduced = createStepsDrawer({ mount, lockScroll: vi.fn(), unlockScroll: vi.fn(), loadUi: still, win: win(true) });
+      reduced.open();
+      expect(still).not.toHaveBeenCalled();
+    });
+
+    it('leaves the list when the book fails to load', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const overlay = createStepsDrawer({ mount, lockScroll: vi.fn(), unlockScroll: vi.fn(), loadUi: () => Promise.reject(new Error('offline')), win: win() });
+      overlay.open();
+      await flush();
+      expect(error).toHaveBeenCalled();
+      expect(mount.querySelector('.steps-drawer__steps').hidden).toBe(false);
+      error.mockRestore();
+    });
+  });
 });

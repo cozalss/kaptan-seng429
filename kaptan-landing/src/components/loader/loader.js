@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+import { pick } from '../../lib/locale.js';
 
 gsap.registerPlugin(DrawSVGPlugin);
 
@@ -11,7 +12,7 @@ export const MIN_SHOW_MS = 600;
 export const FONT_WAIT_MS = 300;
 // The hero headline face (Bodoni display roman): the only font the first frame depends on.
 const HERO_FONTS = ['400 1em "Bodoni Moda Display"'];
-const READY_MESSAGE = 'Sayfa hazır';
+const READY_MESSAGE = pick('Sayfa hazır', 'Page ready');
 const DRAW_EASE = { duration: 0.5, ease: 'power2.out' };
 // The compass needle swings from side to side while the page loads, each swing smaller, and settles
 // on north once everything is in.

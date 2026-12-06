@@ -7,6 +7,7 @@
 
 import { BRIDGE, bridgePath, bridgeTip, dockBox, labelPull, tagBox, tagHook } from './layout.js';
 import { PHASES, phaseAt } from './timeline.js';
+import { LOCALE_TAG, pick } from '../../lib/locale.js';
 
 const SAFE_GAP = 16; // free paper kept between a placed part and the title / the act rail
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -68,10 +69,15 @@ export const MODES = Object.freeze({
 });
 
 /** What the counter's unit says in each act; it reads on from the number as one sentence. */
-export const COUNTER_UNITS = Object.freeze(['bildirim · bugün', 'bildirim · süzgeçte', 'öneri · senin onayına', 'yön · kanıtın gösterdiği']);
+export const COUNTER_UNITS = Object.freeze(
+  pick(
+    ['bildirim · bugün', 'bildirim · süzgeçte', 'öneri · senin onayına', 'yön · kanıtın gösterdiği'],
+    ['disclosures · today', 'disclosures · in the filter', 'for your approval', 'heading · where the evidence points'],
+  ),
+);
 
 // one formatter: building an Intl.NumberFormat per frame was a measurable share of the scene's frame
-const COUNT_FORMAT = new Intl.NumberFormat('tr-TR');
+const COUNT_FORMAT = new Intl.NumberFormat(LOCALE_TAG);
 const formatCount = (n) => COUNT_FORMAT.format(Math.max(0, Math.round(n)));
 
 /**

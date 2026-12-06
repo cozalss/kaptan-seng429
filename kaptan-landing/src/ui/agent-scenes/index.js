@@ -10,6 +10,7 @@ import { SCENE_LOADERS, hasAgentScene } from './registry.js';
 import { advance, canDraw2D, sceneDpr } from './settings.js';
 import { KEY_COUNT, KEY_STRIDE, createKeyBuffer } from './keys.js';
 import { inkWeightFor, weightLines } from './ink-weight.js';
+import { pick } from '../../lib/locale.js';
 
 export { hasAgentScene };
 
@@ -27,7 +28,7 @@ function buildPlate(host) {
     'p',
     { class: 'agent-scene__caption' },
     description,
-    h('span', { class: 'agent-scene__title' }, 'Hareketli şema'),
+    h('span', { class: 'agent-scene__title' }, pick('Hareketli şema', 'Animated diagram')),
     legend,
   );
   host.replaceChildren(stage, caption);

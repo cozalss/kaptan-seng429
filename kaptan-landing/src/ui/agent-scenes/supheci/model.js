@@ -8,6 +8,8 @@
 // the right, carrying its marks. Nothing here touches the DOM: `frameAt(t, state)` rewrites a
 // preallocated state object that the renderer draws.
 
+import { pick } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 /**
@@ -37,10 +39,10 @@ export const CAST = Object.freeze(
     {
       kind: 'leak',
       verdict: 'kucult',
-      finding: 'sızıntı',
-      issuer: 'ÖRNEK ENERJİ A.Ş.',
+      finding: pick('sızıntı', 'leak'),
+      issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'),
       code: 'E1',
-      title: 'Pay geri alım işlemleri',
+      title: pick('Pay geri alım işlemleri', 'Share buyback transactions'),
       size: 0.8,
       path: [SPOTS.home, [0.4, -0.46], SPOTS.leak],
     },
@@ -48,20 +50,20 @@ export const CAST = Object.freeze(
       kind: 'clean',
       verdict: 'aynen',
       finding: '',
-      issuer: 'ÖRNEK GIDA A.Ş.',
+      issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'),
       code: 'E2',
-      title: 'Yönetici pay alımı',
+      title: pick('Yönetici pay alımı', 'Director share purchase'),
       size: 0.56,
       path: [SPOTS.home, [-0.5, 0.18], [0.46, 0.2], SPOTS.bar],
     },
     {
       kind: 'puff',
       verdict: 'veto',
-      finding: 'abartı',
-      issuer: 'ÖRNEK ALTYAPI A.Ş.',
+      finding: pick('abartı', 'overstatement'),
+      issuer: pick('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'),
       code: 'E3',
-      title: 'Yeni iş ilişkisi',
-      phrase: 'kesin yükselir!',
+      title: pick('Yeni iş ilişkisi', 'New contract'),
+      phrase: pick('kesin yükselir!', 'sure to rise!'),
       size: 0.7,
       path: [SPOTS.home, [-0.5, 0.18], SPOTS.puff],
     },

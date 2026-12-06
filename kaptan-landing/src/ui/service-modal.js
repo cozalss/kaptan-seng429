@@ -17,6 +17,7 @@ import { CLOSE_DURATION_MS, createDetailMotion, motionMode } from './service-mod
 import { createServiceHistory, whenPageInteractive } from './service-modal-history.js';
 import { createAgentPager, pagerStep } from './service-modal-pager.js';
 import { AGENTS } from '../data/agents.js';
+import { pick } from '../lib/locale.js';
 
 const TITLE_ID = 'service-modal-title';
 const JOURNEY_TARGET = '#yolculuk';
@@ -55,7 +56,7 @@ function renderMedia(media, image, agent) {
 function buildContent(pager) {
   const closeButton = h(
     'button',
-    { type: 'button', class: 'overlay__close', 'aria-label': 'Bu sayfayı kapat' },
+    { type: 'button', class: 'overlay__close', 'aria-label': pick('Bu sayfayı kapat', 'Close this page') },
     '✕'
   );
   // The page's running head: "[ticks] Tayfa 4 / 8  ← 03 Önemlilik · 05 Şüpheci →  Bölüm 2 · Tayfa — 04 Kanıt".
@@ -74,13 +75,13 @@ function buildContent(pager) {
   const notDoes = h(
     'p',
     { class: 'caption-panel service-modal__not' },
-    h('span', { class: 'caption-panel__meta service-modal__not-label' }, 'Ne yapmaz'),
+    h('span', { class: 'caption-panel__meta service-modal__not-label' }, pick('Ne yapmaz', 'Never does')),
     notDoesText,
   );
   const ctaButton = h(
     'button',
     { type: 'button', class: 'pill service-modal__cta' },
-    h('span', { class: 'pill__label' }, 'Rotada gör'),
+    h('span', { class: 'pill__label' }, pick('Rotada gör', 'See it on the course')),
     h('span', { class: 'pill__chip', 'aria-hidden': 'true' }),
   );
   return { closeButton, label, folio, headTitle, media, image, nameLine, name, meta, description, notDoes, notDoesText, ctaButton };
@@ -113,7 +114,7 @@ export function renderFolio(slot, crew, id) {
     else if (i === at) tick.className = 'is-current is-done';
     ticks.append(tick);
   });
-  slot.replaceChildren(ticks, h('span', { class: 'folio-page' }, `Tayfa ${at + 1} / ${crew.length}`));
+  slot.replaceChildren(ticks, h('span', { class: 'folio-page' }, `${pick('Tayfa', 'Crew')} ${at + 1} / ${crew.length}`));
 }
 
 function findCard(agentId) {
@@ -151,7 +152,7 @@ export function createServiceModal({ mount, agents, lockScroll, unlockScroll, sc
   const overlay = createOverlay({
     mount,
     id: 'service-modal',
-    label: 'Tayfa detayı',
+    label: pick('Tayfa detayı', 'Crew detail'),
     labelledBy: TITLE_ID,
     variant: 'detail',
     lockScroll,
@@ -240,8 +241,8 @@ export function createServiceModal({ mount, agents, lockScroll, unlockScroll, sc
   function renderAgent(agent) {
     currentAgent = agent;
     renderMedia(media, image, agent);
-    image.alt = `${agent.name} çizimi`;
-    headTitle.replaceChildren(h('strong', null, 'Bölüm 2'), ` · Tayfa — ${agent.number} ${agent.name}`);
+    image.alt = pick(`${agent.name} çizimi`, `Drawing of ${agent.name}`);
+    headTitle.replaceChildren(h('strong', null, pick('Bölüm 2', 'Chapter 2')), ` · ${pick('Tayfa', 'Crew')} — ${agent.number} ${agent.name}`);
     nameLine.textContent = agent.name;
     // The caps are sized so the longest word always fits the text column (service-modal.css).
     name.style.setProperty('--name-chars', String(longestWord(agent.name)));

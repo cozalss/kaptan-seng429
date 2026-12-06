@@ -3,6 +3,8 @@
 // a ruled axis, then a rule and the summary bar. No figure is ever printed. The rod it runs out
 // under the ledge to pull a mask down is drawn by the renderer from `rodBase`.
 
+import { pick } from '../../../lib/locale.js';
+
 import { project } from '../../../lib/ink3d/camera.js';
 import { INK } from '../../../lib/ink3d/ink.js';
 import { facesEye, polyPath, stillLine, stillOutline } from '../../../lib/ink3d/paths.js';
@@ -170,7 +172,7 @@ export function createCounter(ctx) {
     ctx.fillStyle = INK.sumi;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Kod', xs[geo.plaqueLabel], ys[geo.plaqueLabel] + 0.5);
+    ctx.fillText(pick('Kod', 'Code'), xs[geo.plaqueLabel], ys[geo.plaqueLabel] + 0.5);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     // the wheel: a rim and three spokes, turning with the work

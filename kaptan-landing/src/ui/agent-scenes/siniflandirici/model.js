@@ -6,6 +6,8 @@
 // loop has no seam. Nothing here touches the DOM: `frameAt(t, state)` rewrites a preallocated
 // state object that the renderer draws.
 
+import { pick } from '../../../lib/locale.js';
+
 export const TAU = Math.PI * 2;
 
 /** The six cubbies, in locker order (2 columns × 3 rows, read like the portrait's locker). */
@@ -14,8 +16,8 @@ export const BINS = Object.freeze([
   Object.freeze({ id: 'e2', code: 'E2', mono: true, col: 1, row: 0 }),
   Object.freeze({ id: 'e3', code: 'E3', mono: true, col: 0, row: 1 }),
   Object.freeze({ id: 'e4', code: 'E4', mono: true, col: 1, row: 1 }),
-  Object.freeze({ id: 'filtre', code: 'Filtre', mono: false, col: 0, row: 2 }),
-  Object.freeze({ id: 'diger', code: 'Diğer', mono: false, col: 1, row: 2 }),
+  Object.freeze({ id: 'filtre', code: pick('Filtre', 'Filter'), mono: false, col: 0, row: 2 }),
+  Object.freeze({ id: 'diger', code: pick('Diğer', 'Other'), mono: false, col: 1, row: 2 }),
 ]);
 const BIN_INDEX = Object.freeze(Object.fromEntries(BINS.map((bin, i) => [bin.id, i])));
 
@@ -25,18 +27,18 @@ const BIN_INDEX = Object.freeze(Object.fromEntries(BINS.map((bin, i) => [bin.id,
  */
 export const CAST = Object.freeze(
   [
-    { bin: 'diger', issuer: 'ÖRNEK GIDA A.Ş.', title: 'Genel kurul ilanı' },
-    { bin: 'e1', issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Pay geri alım işlemleri' },
-    { bin: 'diger', issuer: 'ÖRNEK LOJİSTİK A.Ş.', title: 'Yönetim kurulu kararı' },
-    { bin: 'filtre', issuer: 'ÖRNEK ALTYAPI A.Ş.', title: 'Tedbir bildirimi' },
-    { bin: 'e3', issuer: 'ÖRNEK ALTYAPI A.Ş.', title: 'Yeni iş ilişkisi' },
-    { bin: 'diger', issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Adres değişikliği' },
-    { bin: 'e2', issuer: 'ÖRNEK GIDA A.Ş.', title: 'Yönetici pay alımı' },
-    { bin: 'filtre', issuer: 'ÖRNEK LOJİSTİK A.Ş.', title: 'Tedbir bildirimi' },
-    { bin: 'diger', issuer: 'ÖRNEK ALTYAPI A.Ş.', title: 'Genel kurul ilanı' },
-    { bin: 'e4', issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Finansal rapor' },
-    { bin: 'diger', issuer: 'ÖRNEK GIDA A.Ş.', title: 'Denetçi seçimi' },
-    { bin: 'filtre', issuer: 'ÖRNEK ENERJİ A.Ş.', title: 'Tedbir bildirimi' },
+    { bin: 'diger', issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pick('Genel kurul ilanı', 'General assembly notice') },
+    { bin: 'e1', issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pick('Pay geri alım işlemleri', 'Share buyback transactions') },
+    { bin: 'diger', issuer: pick('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), title: pick('Yönetim kurulu kararı', 'Board resolution') },
+    { bin: 'filtre', issuer: pick('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'), title: pick('Tedbir bildirimi', 'Regulatory measure notice') },
+    { bin: 'e3', issuer: pick('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'), title: pick('Yeni iş ilişkisi', 'New contract') },
+    { bin: 'diger', issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pick('Adres değişikliği', 'Change of address') },
+    { bin: 'e2', issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pick('Yönetici pay alımı', 'Director share purchase') },
+    { bin: 'filtre', issuer: pick('ÖRNEK LOJİSTİK A.Ş.', 'SAMPLE LOGISTICS A.Ş.'), title: pick('Tedbir bildirimi', 'Regulatory measure notice') },
+    { bin: 'diger', issuer: pick('ÖRNEK ALTYAPI A.Ş.', 'SAMPLE INFRA A.Ş.'), title: pick('Genel kurul ilanı', 'General assembly notice') },
+    { bin: 'e4', issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pick('Finansal rapor', 'Financial report') },
+    { bin: 'diger', issuer: pick('ÖRNEK GIDA A.Ş.', 'SAMPLE FOODS A.Ş.'), title: pick('Denetçi seçimi', 'Auditor selection') },
+    { bin: 'filtre', issuer: pick('ÖRNEK ENERJİ A.Ş.', 'SAMPLE ENERGY A.Ş.'), title: pick('Tedbir bildirimi', 'Regulatory measure notice') },
   ].map((slip, i) => Object.freeze({ ...slip, index: i, binIndex: BIN_INDEX[slip.bin] })),
 );
 

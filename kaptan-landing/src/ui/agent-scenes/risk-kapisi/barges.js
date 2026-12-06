@@ -9,6 +9,7 @@ import { INK } from '../../../lib/ink3d/ink.js';
 import { writeQuadAffine } from '../../../lib/ink3d/quad.js';
 import { stillOutline } from '../../../lib/ink3d/paths.js';
 import { BARGE, BOX_FACES, FACE, bargeAxes, deckY, writeBox } from './world.js';
+import { WASH } from '../washes.js';
 
 const HULL = Object.freeze({ side: '#2a4c8c', end: '#1c335e', deck: '#b3bdc9' });
 const STACK = Object.freeze({ top: INK.sheet, lit: '#eef0ef', side: '#dfe3e6', end: '#d6dbe0' });
@@ -197,7 +198,7 @@ export function createBargeInk(ctx, stamps) {
     drawWater(barge, alpha) {
       bargeAxes(barge.yaw, ax);
       ctx.globalAlpha = alpha * barge.alpha;
-      ctx.fillStyle = 'rgba(43, 66, 97, 0.16)';
+      ctx.fillStyle = WASH.waterShadow;
       const sx = 0.2;
       const sz = -0.14;
       ctx.beginPath();

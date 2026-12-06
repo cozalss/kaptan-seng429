@@ -12,20 +12,25 @@ const OG_IMAGE = '/images/generated/og-1280.jpg';
  * @param {typeof SITE} site
  * @param {ReadonlyArray<{name: string}>} agents
  */
-export function buildStructuredData(site, agents = AGENTS) {
-  const url = site.url ?? PLACEHOLDER_URL;
+export function buildStructuredData(site, agents = AGENTS, lang = 'tr') {
+  const english = lang === 'en' && site.en;
+  const base = site.url ?? PLACEHOLDER_URL;
+  const url = english ? new URL(site.en.path, base).href : base;
   const sameAs = [site.links?.githubUrl].filter(Boolean);
   return {
     '@context': 'https://schema.org',
     '@type': 'CreativeWork',
     name: site.name,
-    alternateName: `${site.name} — ${site.descriptor}`,
-    description: site.description,
+    alternateName: `${site.name} — ${english ? site.en.descriptor : site.descriptor}`,
+    description: english ? site.en.description : site.description,
     url,
-    inLanguage: 'tr-TR',
-    image: new URL(OG_IMAGE, url).href,
+    inLanguage: english ? 'en' : 'tr-TR',
+    image: new URL(OG_IMAGE, base).href,
     isAccessibleForFree: true,
-    keywords: ['KAP', 'BIST', 'çok ajanlı yapay zekâ', ...agents.map((agent) => agent.name)].join(', '),
+    keywords: (english
+      ? ['KAP', 'Borsa Istanbul', 'multi-agent AI']
+      : ['KAP', 'BIST', 'çok ajanlı yapay zekâ', ...agents.map((agent) => agent.name)]
+    ).join(', '),
     ...(sameAs.length > 0 ? { sameAs } : {}),
   };
 }
@@ -45,12 +50,13 @@ export function serializeJsonLd(data) {
 export function structuredData({ site = SITE, agents = AGENTS } = {}) {
   return {
     name: 'kaptan:structured-data',
-    transformIndexHtml() {
+    transformIndexHtml(_html, ctx) {
+      const lang = /[\\/]en[\\/]index\.html$/.test(ctx?.filename ?? ctx?.path ?? '') ? 'en' : 'tr';
       return [
         {
           tag: 'script',
           attrs: { type: 'application/ld+json' },
-          children: serializeJsonLd(buildStructuredData(site, agents)),
+          children: serializeJsonLd(buildStructuredData(site, agents, lang)),
           injectTo: 'head',
         },
       ];

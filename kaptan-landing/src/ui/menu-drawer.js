@@ -5,24 +5,28 @@
 import { h } from './dom.js';
 import { createOverlay } from './overlay.js';
 import { STEPS_LABEL } from './steps-drawer.js';
+import { pick } from '../lib/locale.js';
 
 const TITLE_ID = 'menu-drawer-title';
+const CONTENTS = pick('İçindekiler', 'Contents');
+/** The colophon's label: its contents line names only the title. */
+const END_LABEL = pick('Son', 'End');
 
 /** The book's chapters in reading order (labels match the running heads). */
 export const SECTION_LINKS = Object.freeze(
   [
-    { label: 'Bölüm 1', title: 'Fırtına', target: '#hero' },
-    { label: 'Bölüm 2', title: 'Tayfa', target: '#ajanlar' },
-    { label: 'Bölüm 3', title: 'Seyir Kuralları', target: '#olaylar' },
-    { label: 'Ara', title: '350’den 1’e', target: '#pusula', kind: 'interlude' },
-    { label: 'Bölüm 4', title: 'Rota', target: '#yolculuk' },
-    { label: 'Son', title: 'Künye', target: '#kolofon' },
+    { label: pick('Bölüm 1', 'Chapter 1'), title: pick('Fırtına', 'Storm'), target: '#hero' },
+    { label: pick('Bölüm 2', 'Chapter 2'), title: pick('Tayfa', 'Crew'), target: '#ajanlar' },
+    { label: pick('Bölüm 3', 'Chapter 3'), title: pick('Seyir Kuralları', 'Sailing Rules'), target: '#olaylar' },
+    { label: pick('Ara', 'Interlude'), title: pick('350’den 1’e', 'From 350 to 1'), target: '#pusula', kind: 'interlude' },
+    { label: pick('Bölüm 4', 'Chapter 4'), title: pick('Rota', 'Course'), target: '#yolculuk' },
+    { label: END_LABEL, title: pick('Künye', 'Colophon'), target: '#kolofon' },
   ].map((entry) => Object.freeze(entry)),
 );
 
 /** What a contents line announces: "Bölüm 2 · Tayfa" (the colophon is just "Künye"). */
 export function entryName({ label, title }) {
-  return label === 'Son' ? title : `${label} · ${title}`;
+  return label === END_LABEL ? title : `${label} · ${title}`;
 }
 
 function createEntry(entry, onActivate) {
@@ -41,16 +45,16 @@ function createEntry(entry, onActivate) {
  * @param {{mount: Element, site: object, lockScroll?: Function, unlockScroll?: Function, scrollTo: Function, openSteps: Function}} options
  */
 export function createMenuDrawer({ mount, site, lockScroll, unlockScroll, scrollTo, openSteps }) {
-  const overlay = createOverlay({ mount, id: 'menu-drawer', label: 'İçindekiler', labelledBy: TITLE_ID, variant: 'drawer', lockScroll, unlockScroll });
+  const overlay = createOverlay({ mount, id: 'menu-drawer', label: CONTENTS, labelledBy: TITLE_ID, variant: 'drawer', lockScroll, unlockScroll });
 
   const closeButton = h(
     'button',
-    { type: 'button', class: 'overlay__close', 'aria-label': 'İçindekileri kapat', onClick: () => overlay.close() },
+    { type: 'button', class: 'overlay__close', 'aria-label': pick('İçindekileri kapat', 'Close contents'), onClick: () => overlay.close() },
     '✕'
   );
   const logo = h('svg', { class: 'menu-drawer__logo', 'aria-hidden': 'true' }, h('use', { href: '#kaptan-logo' }));
   const header = h('div', { class: 'menu-drawer__header' }, logo, closeButton);
-  const title = h('h2', { class: 'menu-drawer__title', id: TITLE_ID }, 'İçindekiler');
+  const title = h('h2', { class: 'menu-drawer__title', id: TITLE_ID }, CONTENTS);
 
   const entries = SECTION_LINKS.map((entry) =>
     createEntry(entry, () => {

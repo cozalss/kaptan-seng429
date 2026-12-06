@@ -13,7 +13,7 @@ const PANEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LANDING = resolve(PANEL, '..', 'kaptan-landing');
 const PUBLIC = join(PANEL, 'public');
 // Everything the landing build emits; nothing else in public/ is touched.
-const SYNCED = ['index.html', 'assets', 'images', 'fonts', 'favicon.svg'];
+const SYNCED = ['index.html', 'en', 'assets', 'images', 'fonts', 'favicon.svg'];
 
 if (process.env.SKIP_LANDING === '1') {
   console.log('[landing] SKIP_LANDING=1, skipped');

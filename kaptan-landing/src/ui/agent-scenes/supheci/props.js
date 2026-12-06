@@ -8,6 +8,8 @@ import { INK } from '../../../lib/ink3d/ink.js';
 import { facesEye, polyPath, stillLine, stillOutline } from '../../../lib/ink3d/paths.js';
 import { SANS } from '../fonts.js';
 import { BOARD, BOARD_AXES, CRATE, CRATE_AXES, RAIL, SLIP, boardPoint, cratePoint } from './world.js';
+import { pick } from '../../../lib/locale.js';
+import { WASH } from '../washes.js';
 
 const SHADE = Object.freeze({
   board: '#e4e7ea', // the portrait's pale grey-blue sky, as a flat wash
@@ -15,7 +17,7 @@ const SHADE = Object.freeze({
   crate: '#d6dce3',
   crateSide: '#a4b0be',
   crateTop: '#eeede8',
-  shadow: 'rgba(43, 66, 97, 0.22)',
+  shadow: WASH.shadow, // the slate shadow film, mixed as pigment (../washes.js)
 });
 const LIGHT = Object.freeze([0.55, -1, -0.5]); // from the upper left, behind the viewer
 /** Swell strokes under the horizon: x (plate fraction), length (fraction), depth 0 far → 1 near. */
@@ -321,7 +323,7 @@ export function createProps(ctx) {
       ctx.fillStyle = INK.sumi;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Taslaklar', xs[crate.stencil], ys[crate.stencil], Math.abs(xs[s1] - xs[s0]) * 0.9);
+      ctx.fillText(pick('Taslaklar', 'Drafts'), xs[crate.stencil], ys[crate.stencil], Math.abs(xs[s1] - xs[s0]) * 0.9);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       // the stack: two sheets lying in it

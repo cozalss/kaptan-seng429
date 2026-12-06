@@ -11,6 +11,8 @@ import { SANS } from '../fonts.js';
 import { THRESHOLD } from './model.js';
 import { DIAL_CELL, fontCache } from './sprites.js';
 import { BALANCE, THRESHOLD_BAND, beamEnd, needleTip, panCentre } from './world.js';
+import { pick } from '../../../lib/locale.js';
+import { WASH } from '../washes.js';
 
 export const SHADE = Object.freeze({
   pan: '#e7e9ea', // the portrait's pale grey-blue, as a flat wash
@@ -316,7 +318,7 @@ export function createRig(ctx, images) {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     project(frame, px + Math.sin(THRESHOLD + 0.12) * R * 1.2, py + Math.cos(THRESHOLD + 0.12) * R * 1.2, z, tmp);
-    ctx.fillText('eşik', tmp[0], tmp[1]);
+    ctx.fillText(pick('eşik', 'threshold'), tmp[0], tmp[1]);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
@@ -354,12 +356,12 @@ export function createRig(ctx, images) {
 
   /** Soft ground shadows under the pans (they hang; the light is from the upper left). */
   function drawShadows(frame, alpha, theta) {
-    ctx.fillStyle = INK.indigo;
+    ctx.fillStyle = WASH.poolFaint;
     for (let i = 0; i < 2; i += 1) {
       panCentre(side(i), theta, p);
       project(frame, p[0] + 0.5, 0, p[2] - 0.3, tmp);
       const r = BALANCE.panR * tmp[3];
-      ctx.globalAlpha = alpha * 0.045;
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.ellipse(tmp[0], tmp[1], r, r * 0.22, 0, 0, Math.PI * 2);
       ctx.fill();

@@ -61,6 +61,9 @@ export default function config(phase: string): NextConfig {
         // The app's pages get a per-request nonce policy from src/proxy.ts; the landing is a static file.
         { source: "/", headers: [{ key: "Content-Security-Policy", value: LANDING_CSP }] },
         { source: "/index.html", headers: [{ key: "Content-Security-Policy", value: LANDING_CSP }] },
+        // The English landing (public/en/index.html) is the same kind of static file.
+        { source: "/en", headers: [{ key: "Content-Security-Policy", value: LANDING_CSP }] },
+        { source: "/en/index.html", headers: [{ key: "Content-Security-Policy", value: LANDING_CSP }] },
         // The landing's hashed Vite bundles never change under the same name.
         { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       ];
@@ -71,7 +74,11 @@ export default function config(phase: string): NextConfig {
     },
     async rewrites() {
       // "/" is the public landing page, built from ../kaptan-landing into public/ (scripts/sync-landing.mjs).
-      const beforeFiles = [{ source: "/", destination: "/index.html" }];
+      const beforeFiles = [
+        { source: "/", destination: "/index.html" },
+        { source: "/en", destination: "/en/index.html" },
+        { source: "/en/", destination: "/en/index.html" },
+      ];
       const afterFiles = origin ? [{ source: "/api/v1/:path*", destination: `${origin}/api/v1/:path*` }] : [];
       return { beforeFiles, afterFiles, fallback: [] };
     },

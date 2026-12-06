@@ -4,6 +4,7 @@ import { SITE } from './config/site.js';
 import { AGENTS } from './data/agents.js';
 import { initStickyCta } from './components/sticky-cta/sticky-cta.js';
 import { initHeaderState } from './components/header/header.js';
+import { initLangSwitch } from './components/header/lang-switch.js';
 import { createSmoothScroll } from './lib/smooth-scroll.js';
 import { initMotion } from './lib/motion-setup.js';
 import { afterNextPaint, attempt, chapterFromHash, setInert, warmLazyImages, yieldToMain } from './lib/boot.js';
@@ -228,6 +229,7 @@ async function initContent(scroller) {
   attempt('sticky cta', () => initStickyCta({ scrollTarget: window }));
   attempt('scroll links', () => bindScrollLinks(scroller));
   attempt('header', () => initHeaderState({ header: intro.header }));
+  attempt('language switch', () => initLangSwitch());
   await yieldToMain();
   initInterface(scroller).catch((error) => console.error('[kaptan] interface failed to load', error));
 }

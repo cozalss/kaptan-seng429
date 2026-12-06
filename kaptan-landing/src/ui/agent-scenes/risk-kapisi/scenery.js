@@ -28,6 +28,7 @@ import {
   TAG,
   deckY,
 } from './world.js';
+import { pick } from '../../../lib/locale.js';
 
 export const SHADE = Object.freeze({
   wall: '#d3d8dd', // the far quay's face, a flat grey-blue wash
@@ -595,10 +596,10 @@ export function createScenery(ctx) {
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = INK.sumi;
       ctx.font = `500 ${big}px ${SANS}`;
-      ctx.fillText('Karar sende', left, y0 + h * 0.46, w * 0.84);
+      ctx.fillText(pick('Karar sende', 'Your call'), left, y0 + h * 0.46, w * 0.84);
       ctx.fillStyle = INK.muted;
       ctx.font = `400 ${Math.max(8, big * 0.82)}px ${SANS}`;
-      ctx.fillText('otomatik fren yok', left, y0 + h * 0.8, w * 0.84);
+      ctx.fillText(pick('otomatik fren yok', 'no automatic brake'), left, y0 + h * 0.8, w * 0.84);
     } else {
       ctx.lineWidth = 1;
       ctx.beginPath();

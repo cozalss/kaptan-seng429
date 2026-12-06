@@ -10,6 +10,7 @@ import { facesEye, polyPath, stillLine, stillOutline } from '../../../lib/ink3d/
 import { MONO, SANS } from '../fonts.js';
 import { BINS } from './model.js';
 import { LOCKER, LOCKER_AXES, holeRect, lockerPoint } from './world.js';
+import { WASH } from '../washes.js';
 
 const SHADE = Object.freeze({
   front: '#dde2e8', // the portrait locker's pale grey-blue, as a flat wash
@@ -21,7 +22,7 @@ const SHADE = Object.freeze({
   wallDark: '#151a24',
   ceiling: '#0d0e11',
   rim: INK.indigo,
-  shadow: 'rgba(43, 66, 97, 0.22)',
+  shadow: WASH.shadow, // the slate shadow film, mixed as pigment (../washes.js)
 });
 const LIGHT = Object.freeze([0.62, -1, -0.42]); // sun from the upper left, behind the viewer
 const BACK_WALL = 0.07;

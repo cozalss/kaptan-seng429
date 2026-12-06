@@ -17,6 +17,7 @@ import { createLocker } from './locker.js';
 import { CAST, STAGES, TIMING } from './model.js';
 import { SLIP_CELL, STAMP_CELL, TITLE_LINE, drawSlipSheet, drawStampSheet, slipCell, stampBox } from './sprites.js';
 import { CAMERA, LOCKER_AXES, SLIP, STATION, STREAM, insideDepth, slipPlacement } from './world.js';
+import { WASH } from '../washes.js';
 
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 const STAMP_H = 0.2; // world units: the impression's height on a slip
@@ -309,7 +310,7 @@ export function createClassifierRenderer({ canvas, keys: plateKeys = null }) {
   function drawSlipShadows(state, alphaScale) {
     const d = size.dpr;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.fillStyle = INK.indigo;
+    ctx.fillStyle = WASH.pool;
     for (let k = 0; k < CAST.length; k += 1) {
       const slip = state.slips[k];
       if (keys[k] < 0 || slip.stage === STAGES.slide) continue;
@@ -317,7 +318,7 @@ export function createClassifierRenderer({ canvas, keys: plateKeys = null }) {
       project(frame, pos[0], 0, pos[2], tmp);
       const r = 0.34 * tmp[3];
       const lift = clamp01(1 - pos[1] / 5);
-      ctx.globalAlpha = 0.06 * lift * slip.alpha * alphaScale;
+      ctx.globalAlpha = lift * slip.alpha * alphaScale;
       ctx.beginPath();
       ctx.ellipse(tmp[0], tmp[1], r, r * 0.26, 0, 0, Math.PI * 2);
       ctx.fill();

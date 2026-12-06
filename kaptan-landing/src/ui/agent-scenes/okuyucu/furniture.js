@@ -7,6 +7,7 @@ import { project } from '../../../lib/ink3d/camera.js';
 import { INK } from '../../../lib/ink3d/ink.js';
 import { facesEye, polyPath, stillLine, stillOutline } from '../../../lib/ink3d/paths.js';
 import { DESK, DESK_AXES, FORM, FORM_AXES, TRAY, TRAY_AXES, deskPoint, formPoint } from './world.js';
+import { WASH } from '../washes.js';
 
 const SHADE = Object.freeze({
   deskTop: '#a3adba', // the portrait's slate table, as a flat wash
@@ -17,7 +18,7 @@ const SHADE = Object.freeze({
   trayTop: '#dde2e8',
   trayFront: '#a4b0be',
   traySide: '#b9c1ca',
-  shadow: 'rgba(43, 66, 97, 0.15)',
+  shadow: WASH.shadowLight, // the slate shadow film, mixed as pigment (../washes.js)
   sheetEdge: 'rgba(18, 19, 24, 0.55)',
 });
 const LIGHT = Object.freeze([0.62, -1, -0.42]); // sun from the upper left, behind the viewer

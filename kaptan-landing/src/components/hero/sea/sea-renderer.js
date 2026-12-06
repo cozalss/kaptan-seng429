@@ -74,12 +74,12 @@ export function seaPixelRatio({ width, height, dpr, maxDpr, budget, minDpr }) {
 
 /**
  * @param {HTMLElement} host   the element the canvas is appended to
- * @param {{ maxDpr: number, budget: number, minDpr: number, octaves: number }} quality
+ * @param {{ maxDpr: number, budget: number, minDpr: number, octaves: number, compact?: boolean }} quality
  * @returns {Promise<{ canvas: HTMLCanvasElement, resize: () => void,
  *   render: (frame: { time: number, storm: number, travel: number, reveal: number, dry: number, pointer: {x: number, y: number} }) => void,
  *   destroy: () => void }>}
  */
-export async function createSeaRenderer(host, { maxDpr, budget, minDpr, octaves }) {
+export async function createSeaRenderer(host, { maxDpr, budget, minDpr, octaves, compact = false }) {
   const doc = host.ownerDocument;
   const win = doc.defaultView;
   const canvas = doc.createElement('canvas');
@@ -87,7 +87,7 @@ export async function createSeaRenderer(host, { maxDpr, budget, minDpr, octaves 
   const gl = canvas.getContext('webgl2', CONTEXT) || canvas.getContext('webgl', CONTEXT);
   if (!gl) throw new Error('no WebGL');
 
-  const shaders = [compile(gl, gl.VERTEX_SHADER, vertex), compile(gl, gl.FRAGMENT_SHADER, fragment({ octaves }))];
+  const shaders = [compile(gl, gl.VERTEX_SHADER, vertex), compile(gl, gl.FRAGMENT_SHADER, fragment({ octaves, compact }))];
   const program = gl.createProgram();
   shaders.forEach((shader) => gl.attachShader(program, shader));
   gl.linkProgram(program);

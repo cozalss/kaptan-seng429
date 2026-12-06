@@ -6,6 +6,7 @@ import { INK, inkLine, inkRect, makeCanvas } from '../../../lib/ink3d/ink.js';
 import { seededRandom } from '../../../lib/ink3d/random.js';
 import { DISPLAY, SANS } from '../fonts.js';
 import { CAST, FIELDS, VALUE_ROWS } from './model.js';
+import { pick } from '../../../lib/locale.js';
 
 /** One page cell (device px); its aspect is the page's on the desk. */
 export const PAGE_CELL = Object.freeze({ width: 336, height: 280 });
@@ -169,7 +170,7 @@ export function drawFormSheet(doc) {
   ctx.textBaseline = 'alphabetic';
   ctx.font = `400 31px ${DISPLAY}`;
   ctx.fillStyle = INK.sumi;
-  ctx.fillText('Okuma formu', L.left, 64, L.right - L.left);
+  ctx.fillText(pick('Okuma formu', 'Reading form'), L.left, 64, L.right - L.left);
   inkLine(ctx, L.left, 76, L.right, 76, { width: 2.6, wobble: 0.5, random });
   ctx.font = `500 19px ${SANS}`;
   FIELDS.forEach((field, i) => {
@@ -181,7 +182,7 @@ export function drawFormSheet(doc) {
   // Oran: not this agent's job — the row is left empty and ruled out
   const top = L.oranY - L.oranH / 2;
   ctx.fillStyle = INK.muted;
-  ctx.fillText('Oran', L.left, L.oranY + 7);
+  ctx.fillText(pick('Oran', 'Ratio'), L.left, L.oranY + 7);
   inkRect(ctx, L.oranLeft, top, L.right - L.oranLeft, L.oranH, { width: 1.2, wobble: 0.45, seed: 660, color: 'rgba(18,19,24,0.45)' });
   inkLine(ctx, L.left - 6, L.oranY + 3, L.right + 6, L.oranY - 3, { width: 2.4, wobble: 0.6, random, color: INK.indigo });
   inkRect(ctx, 4, 4, w - 8, h - 8, { width: 3, wobble: 0.6, overshoot: 1.5, seed: 670 });

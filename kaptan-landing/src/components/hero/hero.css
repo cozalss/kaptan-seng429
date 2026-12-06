@@ -414,6 +414,11 @@
     font-size: min(22vw, 17vh);
   }
 
+  /* "EVIDENCE" has eight capitals to "KANIT"'s five: at 22vw it ran off a phone screen. */
+  .hero__title:lang(en) {
+    font-size: min(17vw, 17vh);
+  }
+
   .hero__line--indent,
   .hero__title .split-line:nth-child(2) {
     padding-left: 0.6em;

@@ -6,6 +6,7 @@ import { INK, inkLine, inkRect, makeCanvas } from '../../../lib/ink3d/ink.js';
 import { seededRandom } from '../../../lib/ink3d/random.js';
 import { DISPLAY, MONO, SANS } from '../fonts.js';
 import { CAST, LAYOUT } from './model.js';
+import { pick } from '../../../lib/locale.js';
 
 /** One slip cell of the sheet (device px); its aspect is the slip's (1.0 : 0.68). */
 export const SLIP_CELL = Object.freeze({ width: 560, height: 381 });
@@ -46,7 +47,7 @@ function drawChart(ctx, slip, random) {
   const h = bottom - top;
   ctx.font = `400 13px ${SANS}`;
   ctx.fillStyle = INK.muted;
-  ctx.fillText('Fiyat', left + 4, top + 12);
+  ctx.fillText(pick('Fiyat', 'Price'), left + 4, top + 12);
   // axes: a ruled L
   inkLine(ctx, left, top + 18, left, bottom, { width: 1.6, wobble: 0.4, random });
   inkLine(ctx, left, bottom, right, bottom, { width: 1.6, wobble: 0.4, random });
@@ -63,7 +64,7 @@ function drawChart(ctx, slip, random) {
   ctx.restore();
   ctx.fillStyle = INK.indigo;
   ctx.textAlign = 'center';
-  ctx.fillText('bildirim', dx, top + 12);
+  ctx.fillText(pick('bildirim', 'disclosure'), dx, top + 12);
   ctx.textAlign = 'left';
   // the price, up to the disclosure (what came after is not on a draft)
   ctx.strokeStyle = INK.sumi;
@@ -86,7 +87,7 @@ function drawNotes(ctx, slip, random) {
   const width = px(x1) - left;
   ctx.font = `500 14px ${SANS}`;
   ctx.fillStyle = INK.sumi;
-  ctx.fillText('Gerekçe', left, py(head) + 4);
+  ctx.fillText(pick('Gerekçe', 'Rationale'), left, py(head) + 4);
   lines.forEach((y, i) => {
     if (slip.phrase && i === 1) {
       ctx.font = `500 21px ${SANS}`;
@@ -108,7 +109,7 @@ function drawBar(ctx, slip) {
   ctx.font = `500 14px ${SANS}`;
   ctx.fillStyle = INK.sumi;
   ctx.textBaseline = 'middle';
-  ctx.fillText('Büyüklük', px(-0.88), py(y) + 1);
+  ctx.fillText(pick('Büyüklük', 'Size'), px(-0.88), py(y) + 1);
   ctx.textBaseline = 'alphabetic';
   // the proposed size: a flat indigo wash inside the ruled bar
   ctx.fillStyle = INK.indigo;
@@ -141,7 +142,7 @@ function drawSlip(ctx, slip, x, y) {
   // folio line: the draft's serial, in the book's small Inter
   ctx.font = `400 13px ${SANS}`;
   ctx.fillStyle = INK.muted;
-  ctx.fillText(`Taslak öneri · No. ${String(slip.index + 51).padStart(3, '0')}`, pad, 30);
+  ctx.fillText(`${pick('Taslak öneri', 'Draft proposal')} · No. ${String(slip.index + 51).padStart(3, '0')}`, pad, 30);
   ctx.font = `500 15px ${SANS}`;
   ctx.fillStyle = INK.sumi;
   ctx.fillText(slip.issuer, pad, 56);
