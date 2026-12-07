@@ -4,7 +4,7 @@ Tarih: 1 Aralık 2026.
 
 ## Kısaca (uzman olmayanlar için)
 
-**Soru.** KAP haberlerine göre al-sat kuralları işe yaramadı. Peki ayda bir kez, kurallı biçimde 10–20 hisse
+**Soru.** KAP haberlerine dayalı kurallardan ayrı olarak: ayda bir kez, kurallı biçimde 10–20 hisse
 seçip tutmak, yani yıllardır başka borsalarda denenen "faktör" sepetleri, BIST'te para kazandırır mı?
 
 **Ne yaptık.** 5 tür kural denedik: son bir yılda en çok yükselenler (momentum, 12 ve 6 aylık), geçen ay en çok

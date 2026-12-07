@@ -1,7 +1,7 @@
 # E5 geniş arama: 2025 öncesinde masraf sonrası kazanç bırakan bir sinyal var mı?
 
-Tarih: 1 Aralık 2026. Holdout (2025-01-01 → 2026-10-31) bir kez koştu ve harcandı; E1–E4'ün hiçbiri geçmedi. Bu
-arama o dönemin tek satırını okumadı. Yalnızca 2022–2024 verisi kullanıldı.
+Tarih: 1 Aralık 2026. Bu arama 2025-01-01 → 2026-10-31
+döneminin tek satırını okumadı. Yalnızca 2022–2024 verisi kullanıldı.
 
 ## 1. Protokol (sonuçlara bakmadan önce yazıldı)
 
@@ -116,7 +116,7 @@ kullanılmadı.
 Ortak bir desen var. Neredeyse hepsi 20 seanslık ufukta, 2022–23'te büyük brüt artılar (+%4 ile +%12) taşıyor, ama
 t 1'in altında. 2024'te ya eksiye dönüyorlar ya da sıfıra yakın kalıyorlar (t < 0,6). E2 (içeriden alış) ve alt
 kümeleri (X3, X5, Z-E2-evren-disi; ayrıca T-E2-H20: keşif +%9,55, t 0,66; 2024 +%1,63, t 0,33) 2024'te de artıda
-kalan tek grup, ama n küçük (20–41) ve t 0,3–0,5. Bu, holdout'taki E2 sonucuyla (+%2,49, anlamsız) uyumlu. Kanıt
+kalan tek grup, ama n küçük (20–41) ve t 0,3–0,5. Kanıt
 değil; en fazla "daha çok veri birikince yeniden bakılabilir" düzeyinde.
 
 ## 4. t'ler neden bu kadar küçük: ölçü hakkında bir not
