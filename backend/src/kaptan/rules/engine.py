@@ -192,7 +192,7 @@ def _edge_and_evidence(
     edge, cost = x.expected_edge_bps or 0.0, x.est_cost_bps or 0.0
     ratio = edge / cost if cost > 0 else 0.0
     edge_ok = cost > 0 and ratio >= p.min_edge_cost_ratio
-    edge_detail = "Beklenen avantaj maliyetin en az iki katı." if edge_ok else "Avantaj maliyeti karşılamıyor."
+    edge_detail = "Beklenen avantaj maliyetin en az 1,5 katı." if edge_ok else "Avantaj maliyeti karşılamıyor."
     checks.append(
         Check("EDGE.edge_cost", edge_ok, fmt_ratio_x(ratio), f"≥ {fmt_ratio_x(p.min_edge_cost_ratio)}", edge_detail)
     )

@@ -43,7 +43,7 @@ class GateLimits:
     price_band_pct: Decimal = Decimal("0.02")
     near_limit_up_pct: Decimal = Decimal("0.01")
     max_price_age_s: int = 20 * 60
-    min_edge_cost_ratio: Decimal = Decimal(2)
+    min_edge_cost_ratio: Decimal = Decimal("1.5")
     crisis_exposure_mult: Decimal = Decimal("0.5")
     max_sector_pct: Decimal = Decimal("0.25")
     max_group_pct: Decimal = Decimal("0.20")
@@ -248,7 +248,7 @@ def r05(o: GateOrder, c: GateContext, lim: GateLimits, ph: Phase) -> RiskResult:
 
 def r06(o: GateOrder, c: GateContext, lim: GateLimits, ph: Phase) -> RiskResult:
     if o.est_cost_bps <= 0 or o.expected_edge_bps < lim.min_edge_cost_ratio * o.est_cost_bps:
-        return _no("R06", ph, "reject", "Beklenen avantaj maliyetin iki katından az: ret.")
+        return _no("R06", ph, "reject", "Beklenen avantaj maliyetin 1,5 katından az: ret.")
     return _ok("R06", ph)
 
 

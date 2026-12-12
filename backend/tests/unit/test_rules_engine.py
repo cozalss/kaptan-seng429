@@ -200,7 +200,7 @@ def test_unknown_leakage_says_bilinmiyor_and_halves_never_counts_as_zero() -> No
 
 
 def test_edge_and_evidence_floors() -> None:
-    edge = decide(replace(E3_DEMO, expected_edge_bps=50))
+    edge = decide(replace(E3_DEMO, expected_edge_bps=45))  # 45 < 1.5 × 33
     assert edge.outcome == "NO_TRADE"
     assert edge.reason_codes == ("EDGE_BELOW_COST",)
     no_cost = decide(replace(E3_DEMO, est_cost_bps=0))

@@ -151,7 +151,7 @@ RISK_RULES: Final[dict[RiskRuleCode, tuple[str, str]]] = {
     "R03": ("Evren", "Hisse likidite ve halka açıklık alt sınırıyla evrende mi"),
     "R04": ("Tedbir", "SPK/VBTS tedbiri sert veto; 24 saatten eski tedbir verisi HOLD"),
     "R05": ("Kanıt", "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, n ≥ 5"),
-    "R06": ("Avantaj / maliyet", "Beklenen avantaj ≥ 2 × tahmini maliyet"),
+    "R06": ("Avantaj / maliyet", "Beklenen avantaj ≥ 1,5 × tahmini maliyet"),
     "R07": ("Büyüklük", "%0,5 risk / stop; pozisyon ≤ %10; hacmin ≤ %1'i; nakit"),
     "R08": ("Param sınırları", "Mükerrer, en çok 10 pozisyon, günlük giriş, sektör %25, grup %20"),
     "R09": ("Fiyat bandı", "Son fiyat ±%2, tavana %1 yakınlık, 20 dakikadan eski fiyat"),
