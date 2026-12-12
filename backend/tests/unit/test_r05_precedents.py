@@ -1,7 +1,7 @@
 """R05 counts precedents in code (06 §R05, kullanıcı kararı 2026-12-12).
 
 n is the evidence card's code-computed precedent count (`available_at <= as_of`), never the number of
-IDs the evidence agent chose to cite. At least one ID must be cited, and all of them must be retrieved ones.
+IDs the evidence agent chose to cite. Citing none is allowed; any cited ID must be a retrieved one.
 """
 
 from __future__ import annotations
@@ -28,7 +28,8 @@ CTX = GateContext(equity_try=Decimal(1_000_000), last_price=Decimal(10), adv20_t
     ("cited", "before", "n", "outcome"),
     [
         (("a", "b"), True, 12, "pass"),  # 06 R05 case 1: two cited, n = 12
-        ((), True, 12, "reject"),  # case 2: nothing cited
+        ((), True, 12, "pass"),  # nothing cited: n is the code's count (kullanıcı kararı 2026-12-12)
+        ((), True, 4, "reject"),  # nothing cited and too few precedents
         (("a", "z"), True, 12, "reject"),  # case 3: a made-up ID
         (("a",), False, 12, "reject"),  # case 4: evidence from the future
         (("a",), True, 3, "reject"),  # case 5: n < 5

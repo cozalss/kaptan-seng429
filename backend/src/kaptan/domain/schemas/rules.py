@@ -150,7 +150,7 @@ RISK_RULES: Final[dict[RiskRuleCode, tuple[str, str]]] = {
     "R02": ("Eski kural: günlük zarar", "Artık yok; yalnızca eski kayıtlarda görünür"),
     "R03": ("Evren", "Hisse likidite ve halka açıklık alt sınırıyla evrende mi"),
     "R04": ("Tedbir", "SPK/VBTS tedbiri sert veto; 24 saatten eski tedbir verisi HOLD"),
-    "R05": ("Kanıt", "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)"),
+    "R05": ("Kanıt", "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)"),
     "R06": ("Avantaj / maliyet", "Beklenen avantaj ≥ 1,5 × tahmini maliyet"),
     "R07": ("Büyüklük", "%0,5 risk / stop; pozisyon ≤ %10; hacmin ≤ %1'i; nakit"),
     "R08": ("Param sınırları", "Mükerrer, en çok 10 pozisyon, günlük giriş, sektör %25, grup %20"),

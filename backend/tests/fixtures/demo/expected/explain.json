@@ -1675,7 +1675,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -3242,7 +3242,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -4400,7 +4400,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -9026,7 +9026,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -10390,7 +10390,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -12218,7 +12218,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -13953,7 +13953,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -15704,7 +15704,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -17439,7 +17439,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -19179,7 +19179,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -20930,7 +20930,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },
@@ -22799,7 +22799,7 @@
     "rule_code": "R05",
     "outcome": "pass",
     "reason_code": null,
-    "detail_tr": "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)",
+    "detail_tr": "Anılan kimlikler (varsa) getirilenlerin alt kümesi, karar anından önce; emsal n ≥ 5 (kod sayar)",
     "observed": null,
     "limit": null
    },

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -51,6 +53,23 @@ async def _fresh_install(settings: Settings) -> None:
         await conn.close()
 
 
+@asynccontextmanager
+async def _no_universe(settings: Settings) -> AsyncIterator[None]:
+    """A fresh install has no universe yet; other tests' universe_daily rows survive the reseed, so set them
+    aside for the request and put them back afterwards."""
+    assert settings.database_owner_url is not None
+    conn = await connect(settings.database_owner_url.get_secret_value(), autocommit=True)
+    try:
+        await conn.execute("CREATE TEMP TABLE kept_universe AS SELECT * FROM core.universe_daily")
+        await conn.execute("DELETE FROM core.universe_daily")
+        try:
+            yield
+        finally:
+            await conn.execute("INSERT INTO core.universe_daily SELECT * FROM kept_universe")
+    finally:
+        await conn.close()
+
+
 async def _quiet(redis: aioredis.Redis) -> None:
     for name in WORKERS:
         await clear(redis, name)
@@ -66,7 +85,8 @@ async def test_nothing_running_says_kaptan_is_not_reading(client: httpx.AsyncCli
     try:
         await _quiet(redis)
         await _fresh_install(migrated)
-        doc = (await client.get(URL, headers=await _headers(client))).json()
+        async with _no_universe(migrated):
+            doc = (await client.get(URL, headers=await _headers(client))).json()
     finally:
         await redis.aclose()
     assert doc["reading"] is False

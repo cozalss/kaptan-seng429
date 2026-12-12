@@ -504,7 +504,7 @@ def r04(p, c, l):
 ### R05 — Kanıt şartı
 ```python
 def r05(p, c, l):
-    ok = (p.evidence_ids and set(p.evidence_ids) <= set(p.retrieved_ids)
+    ok = (set(p.evidence_ids) <= set(p.retrieved_ids)          # hiç kimlik anılmaması serbest (2026-12-12)
           and all(e.published_at < p.decision_ts for e in p.evidence)
           and p.n_precedents >= l.min_precedents)            # min_precedents = 5 (tip düzeyi)
     return PASS if ok else REJECT("R05_EVIDENCE")
@@ -512,7 +512,7 @@ def r05(p, c, l):
 | # | evidence_ids | retrieved | published_at < karar | n_prec | Beklenen |
 |---|---|---|---|---|---|
 | 1 | {a,b} | {a,b,c} | evet | 12 | PASS |
-| 2 | {} | {a} | — | 12 | REJECT |
+| 2 | {} | {a} | — | 12 | PASS (2026-12-12 kullanıcı kararı; önceden REJECT) |
 | 3 | {a,z} | {a,b} | evet | 12 | REJECT (uydurma kanıt) |
 | 4 | {a} | {a} | **hayır** (gelecekten) | 12 | REJECT |
 | 5 | {a} | {a} | evet | 3 | REJECT |
@@ -1059,4 +1059,4 @@ Beklenen getiri (§8.2) 2026-11-27'den beri ortalama yerine **ortanca** ile hesa
 - **Ö5 — Kapanış bazlı ATR stopu:** ✅ Kabul edildi ve uygulandı (§6.1).
 - **Ö6 — Kill switch, tek kişilik mod (24 sa + 5 seans):** ✅ Kabul edildi ve uygulandı (§11).
 - **Ö7 (yeni, Revizyon 2 kaynaklı) — E3 yedek eşiği:** Kanon "tutar / piyasa değeri" yedeğini belirledi ama eşik vermedi; bu belge `%5` [K] kullanıyor. ⏳ Açık: geliştirme verisinde kalibre edilip ön kayıttan (W5) önce sabitlenecek.
-- **2026-12-12 — kullanıcı kararı:** R05 artık spekteki gibi `n_precedents`i (kanıt kartında kodun saydığı emsal sayısı, `available_at <= as_of`) kullanır; LLM'in andığı kimliklerin sayısı n yerine geçmez (alıntılanan kimlikler boş olmamalı ve getirilenlerin alt kümesi olmalı). Aynı gün avantaj/maliyet tabanı (R06) canlı limit sürümünde de 2× → 1,5× yapıldı (Alembic 0045, `limits.changed` denetim kaydı).
+- **2026-12-12 — kullanıcı kararı:** R05 artık spekteki gibi `n_precedents`i (kanıt kartında kodun saydığı emsal sayısı, `available_at <= as_of`) kullanır; LLM'in andığı kimliklerin sayısı n yerine geçmez (aynı gün ikinci karar: LLM'in hiç kimlik anmaması da serbest; anılan kimlikler varsa getirilenlerin alt kümesi olmalı). Aynı gün avantaj/maliyet tabanı (R06) canlı limit sürümünde de 2× → 1,5× yapıldı (Alembic 0045, `limits.changed` denetim kaydı).

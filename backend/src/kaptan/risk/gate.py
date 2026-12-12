@@ -242,11 +242,11 @@ def r14(o: GateOrder, c: GateContext, lim: GateLimits, ph: Phase) -> RiskResult:
 
 
 def r05(o: GateOrder, c: GateContext, lim: GateLimits, ph: Phase) -> RiskResult:
-    """06 R05 (kullanıcı kararı 2026-12-12): ∅ ≠ cited IDs ⊆ retrieved, before the decision, code-counted n ≥ 5.
+    """06 R05 (kullanıcı kararı 2026-12-12): cited IDs ⊆ retrieved, before the decision, code-counted n ≥ 5.
 
-    n is the evidence card's precedent count, not how many IDs the evidence agent chose to cite."""
-    cited = set(o.evidence_ids)
-    if not cited or not cited <= set(o.retrieved_ids) or not o.evidence_before_decision:
+    n is the evidence card's precedent count, not how many IDs the evidence agent chose to cite; citing none
+    is allowed (the subset check still catches a made-up ID)."""
+    if not set(o.evidence_ids) <= set(o.retrieved_ids) or not o.evidence_before_decision:
         return _no("R05", ph, "reject", "Kanıt kimlikleri doğrulanamadı: ret.")
     if o.n_precedents < lim.min_evidence_n:
         detail = f"Emsal sayısı yetersiz (n = {o.n_precedents}, en az {lim.min_evidence_n}): ret."
