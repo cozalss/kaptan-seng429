@@ -44,7 +44,7 @@ class RuleParams:
     e4_ret10d_max: float = 0.12
     # leakage, edge, evidence (06 §4, §8, R05)
     leak_ret5d_max: float = 0.08
-    min_edge_cost_ratio: float = 2.0
+    min_edge_cost_ratio: float = 1.5
     min_evidence_n: int = 5
     # entry / sizing (06 §5, §7)
     limit_markup: Decimal = Decimal("1.02")

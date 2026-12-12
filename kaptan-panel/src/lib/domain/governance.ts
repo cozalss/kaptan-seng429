@@ -151,7 +151,7 @@ export const LIMITS_V1: readonly LimitValue[] = [
   { key: "target_concurrent_positions", value: 8 },
   { key: "max_adv_share", value: 0.01 },
   { key: "price_band_pct", value: 0.02 },
-  { key: "min_edge_cost_ratio", value: 2 },
+  { key: "min_edge_cost_ratio", value: 1.5 },
   { key: "crisis_exposure_mult", value: 0.5 },
   { key: "leak_ret5d_threshold", value: 0.08 },
   { key: "max_sector_pct", value: 0.25 },

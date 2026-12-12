@@ -32,8 +32,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,8×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -1719,8 +1719,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,8×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -1846,7 +1846,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -2146,8 +2146,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,8×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -2394,8 +2394,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,3×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -3434,8 +3434,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,3×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -3561,7 +3561,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -3803,8 +3803,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,3×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -4058,8 +4058,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,2×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -4747,8 +4747,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,2×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -4874,7 +4874,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -5086,8 +5086,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,2×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -8429,8 +8429,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,7×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -10125,8 +10125,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,7×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -10252,7 +10252,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -10561,8 +10561,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,7×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -10872,8 +10872,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,0×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -11486,8 +11486,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,0×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -11613,7 +11613,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -11801,8 +11801,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,0×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -12284,8 +12284,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,5×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -13505,8 +13505,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -13632,7 +13632,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -13885,8 +13885,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -14196,8 +14196,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,5×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -15385,8 +15385,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -15512,7 +15512,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -15765,8 +15765,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -16076,8 +16076,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,5×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -17297,8 +17297,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -17424,7 +17424,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -17677,8 +17677,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -17988,8 +17988,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,5×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -19177,8 +19177,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -19304,7 +19304,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -19557,8 +19557,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -19868,8 +19868,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,5×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -21063,8 +21063,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -21190,7 +21190,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -21443,8 +21443,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -21754,8 +21754,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,5×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -22977,8 +22977,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -23104,7 +23104,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -23357,8 +23357,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -23668,8 +23668,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,5×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -24853,8 +24853,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -24980,7 +24980,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -25233,8 +25233,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,5×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -25629,8 +25629,8 @@
      "rule": "EDGE.edge_cost",
      "passed": true,
      "observed": "2,1×",
-     "threshold": "≥ 2,0×",
-     "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+     "threshold": "≥ 1,5×",
+     "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
     },
     {
      "rule": "EVIDENCE.n_min",
@@ -26537,8 +26537,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,1×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",
@@ -26664,7 +26664,7 @@
      "rule_code": "R06",
      "outcome": "pass",
      "reason_code": null,
-     "detail_tr": "Beklenen avantaj ≥ 2 × tahmini maliyet",
+     "detail_tr": "Beklenen avantaj ≥ 1,5 × tahmini maliyet",
      "observed": null,
      "limit": null
     },
@@ -26912,8 +26912,8 @@
       "rule": "EDGE.edge_cost",
       "passed": true,
       "observed": "2,1×",
-      "threshold": "≥ 2,0×",
-      "detail_tr": "Beklenen avantaj maliyetin en az iki katı."
+      "threshold": "≥ 1,5×",
+      "detail_tr": "Beklenen avantaj maliyetin en az 1,5 katı."
      },
      {
       "rule": "EVIDENCE.n_min",

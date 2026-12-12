@@ -61,7 +61,7 @@ def test_demo_e3_gate_matches_the_fixture_risk_checks() -> None:
         ({}, {"evidence_ids": ("evt:unknown", *IDS)}, "R05", "reject"),
         ({}, {"evidence_ids": IDS[:3]}, "R05", "reject"),
         ({}, {"evidence_before_decision": False}, "R05", "reject"),
-        ({}, {"expected_edge_bps": Decimal(60)}, "R06", "reject"),
+        ({}, {"expected_edge_bps": Decimal(45)}, "R06", "reject"),  # 45 < 1.5 × 33
         ({"price_age_s": 1_500.0}, {}, "R09", "hold"),
         ({"last_price": Decimal(40)}, {}, "R09", "reject"),
         ({"upper_limit": Decimal("48.5")}, {}, "R09", "reject"),

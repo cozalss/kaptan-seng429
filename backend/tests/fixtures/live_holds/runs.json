@@ -619,7 +619,7 @@
                     "passed": false,
                     "observed": "0,0×",
                     "detail_tr": "Avantaj maliyeti karşılamıyor.",
-                    "threshold": "≥ 2,0×"
+                    "threshold": "≥ 1,5×"
                 }
             ],
             "outcome": "NO_TRADE",

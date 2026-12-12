@@ -172,7 +172,7 @@ LIMITS_V1: Final[tuple[tuple[LimitKey, float], ...]] = (
     ("target_concurrent_positions", 8),
     ("max_adv_share", 0.01),
     ("price_band_pct", 0.02),
-    ("min_edge_cost_ratio", 2),
+    ("min_edge_cost_ratio", 1.5),
     ("crisis_exposure_mult", 0.5),
     ("leak_ret5d_threshold", 0.08),
     ("max_sector_pct", 0.25),
