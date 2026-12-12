@@ -32,7 +32,7 @@
    },
    {
     "key": "min_edge_cost_ratio",
-    "value": 2
+    "value": 1.5
    },
    {
     "key": "crisis_exposure_mult",
@@ -99,7 +99,7 @@
     },
     {
      "key": "min_edge_cost_ratio",
-     "value": 2
+     "value": 1.5
     },
     {
      "key": "crisis_exposure_mult",

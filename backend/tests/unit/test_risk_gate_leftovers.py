@@ -17,6 +17,7 @@ ORDER = GateOrder(
     reader_amount=Decimal(25_000_000),
     regex_amounts=(Decimal(25_000_000),),
     evidence_ids=IDS,
+    n_precedents=len(IDS),
     retrieved_ids=IDS,
     expected_edge_bps=Decimal(70),
     est_cost_bps=Decimal(33),

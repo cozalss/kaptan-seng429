@@ -1059,3 +1059,4 @@ Beklenen getiri (§8.2) 2026-11-27'den beri ortalama yerine **ortanca** ile hesa
 - **Ö5 — Kapanış bazlı ATR stopu:** ✅ Kabul edildi ve uygulandı (§6.1).
 - **Ö6 — Kill switch, tek kişilik mod (24 sa + 5 seans):** ✅ Kabul edildi ve uygulandı (§11).
 - **Ö7 (yeni, Revizyon 2 kaynaklı) — E3 yedek eşiği:** Kanon "tutar / piyasa değeri" yedeğini belirledi ama eşik vermedi; bu belge `%5` [K] kullanıyor. ⏳ Açık: geliştirme verisinde kalibre edilip ön kayıttan (W5) önce sabitlenecek.
+- **2026-12-12 — kullanıcı kararı:** R05 artık spekteki gibi `n_precedents`i (kanıt kartında kodun saydığı emsal sayısı, `available_at <= as_of`) kullanır; LLM'in andığı kimliklerin sayısı n yerine geçmez (alıntılanan kimlikler boş olmamalı ve getirilenlerin alt kümesi olmalı). Aynı gün avantaj/maliyet tabanı (R06) canlı limit sürümünde de 2× → 1,5× yapıldı (Alembic 0045, `limits.changed` denetim kaydı).

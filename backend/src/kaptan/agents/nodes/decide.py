@@ -271,6 +271,7 @@ def gate_inputs(state: KaptanState, ctx: RunContext, qty: int | None = None) -> 
         regex_amounts=tuple(_dec(a) for a in m.get("regex_amounts", [])),
         evidence_ids=tuple(p["evidence_ids"]),
         retrieved_ids=tuple(p["retrieved_ids"]),
+        n_precedents=int(m.get("evidence_n") or 0),  # 06 R05: the card's code-computed count
         expected_edge_bps=_dec(p["expected_edge_bps"]),
         est_cost_bps=_dec(p["est_cost_bps"]),
         escalate_required=bool(p["escalate_required"]),

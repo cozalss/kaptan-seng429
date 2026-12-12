@@ -122,7 +122,7 @@ export const RISK_RULES: Readonly<Record<RiskRuleCode, { label_tr: string; summa
   R02: { label_tr: "Eski kural: günlük zarar", summary_tr: "Artık yok; yalnızca eski kayıtlarda görünür" },
   R03: { label_tr: "Evren", summary_tr: "Hisse likidite ve halka açıklık alt sınırıyla evrende mi" },
   R04: { label_tr: "Tedbir", summary_tr: "SPK/VBTS tedbiri sert veto; 24 saatten eski tedbir verisi HOLD" },
-  R05: { label_tr: "Kanıt", summary_tr: "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, n ≥ 5" },
+  R05: { label_tr: "Kanıt", summary_tr: "Kanıt kimlikleri getirilenlerin alt kümesi, karar anından önce, emsal n ≥ 5 (kod sayar)" },
   R06: { label_tr: "Avantaj / maliyet", summary_tr: "Beklenen avantaj ≥ 2 × tahmini maliyet" },
   R07: { label_tr: "Büyüklük", summary_tr: "Bir işlemde %0,5 risk; tek hisse en fazla %10; günlük alım satımın en fazla %1'i; yeterli nakit" },
   R08: { label_tr: "Dağılım sınırları", summary_tr: "Aynı hisse iki kez yok, en çok 10 hisse, sektör en fazla %25, grup en fazla %20" },

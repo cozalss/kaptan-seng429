@@ -14,8 +14,8 @@ this again chooses nothing (no second card, no second message). Exit codes: 0 do
 
 `--failed` chooses instead the E1/E2 live runs (no approval card) that a fixable failure stopped: a HOLD because
 an agent got no valid model answer (`HOLD.agent_failed`), a missing input (`LEAK.ret5d` unknown: no XU100 / share
-close yet), or an R05 reject (fewer than 5 cited past events). A model's abstention or a measured "no" (edge,
-size, insider role…) is not chosen. Such a run that fails the same way again can be chosen again.
+close yet), or an R05 reject (fewer than 5 precedents or an unverified cited ID). A model's abstention or a
+measured "no" (edge, size, insider role…) is not chosen. Such a run that fails the same way again can be chosen again.
 
 A chosen run whose entry window has already closed (kaptan.agents.feed_queue) is not put back: the worker could only
 end it `expired_unrun`, which hides the run it had. It is listed as "window closed" instead.

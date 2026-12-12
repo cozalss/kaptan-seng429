@@ -36,6 +36,7 @@ def _case(rng: random.Random) -> tuple[GateOrder, GateContext]:
         regex_amounts=rng.choice(((), (amount,), (amount * 10,))),
         evidence_ids=ids,
         retrieved_ids=ids + rng.choice(((), ("x",))),
+        n_precedents=rng.randint(0, 12),
         expected_edge_bps=Decimal(rng.randint(0, 200)),
         est_cost_bps=Decimal(rng.randint(0, 80)),
         escalate_required=rng.random() < 0.2,
@@ -74,7 +75,8 @@ def _healthy(order: GateOrder, ctx: GateContext) -> tuple[GateOrder, GateContext
     ids = tuple(f"e{i}" for i in range(8))
     amount = Decimal(1_000_000)
     o = replace(order, reader_amount=amount, regex_amounts=(amount,), evidence_ids=ids, retrieved_ids=ids,
-                expected_edge_bps=Decimal(100), est_cost_bps=Decimal(30), limit_price=ctx.last_price)  # fmt: skip
+                n_precedents=len(ids), expected_edge_bps=Decimal(100), est_cost_bps=Decimal(30),
+                limit_price=ctx.last_price)  # fmt: skip
     c = replace(ctx, restrictions=(), restrictions_age_h=1.0, team_blocklisted=False, in_cooldown=False,
                 holds_ticker=order.side == "sell", n_open_positions=2, daily_entries=0,
                 gross_exposure_pct=Decimal("0.3"))  # fmt: skip

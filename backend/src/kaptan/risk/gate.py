@@ -78,6 +78,8 @@ class GateOrder:
     regex_amounts: tuple[Decimal, ...] = ()
     evidence_ids: tuple[str, ...] = ()
     retrieved_ids: tuple[str, ...] = ()
+    #: 06 R05: the evidence card's precedent count, computed by code (`available_at <= as_of`), never the LLM's.
+    n_precedents: int = 0
     evidence_before_decision: bool = True
     expected_edge_bps: Decimal = Decimal(0)
     est_cost_bps: Decimal = Decimal(0)
@@ -240,9 +242,15 @@ def r14(o: GateOrder, c: GateContext, lim: GateLimits, ph: Phase) -> RiskResult:
 
 
 def r05(o: GateOrder, c: GateContext, lim: GateLimits, ph: Phase) -> RiskResult:
-    subset = set(o.evidence_ids) <= set(o.retrieved_ids)
-    if not subset or not o.evidence_before_decision or len(o.evidence_ids) < lim.min_evidence_n:
-        return _no("R05", ph, "reject", "Kanıt kimlikleri doğrulanamadı veya n < 5: ret.")
+    """06 R05 (kullanıcı kararı 2026-12-12): ∅ ≠ cited IDs ⊆ retrieved, before the decision, code-counted n ≥ 5.
+
+    n is the evidence card's precedent count, not how many IDs the evidence agent chose to cite."""
+    cited = set(o.evidence_ids)
+    if not cited or not cited <= set(o.retrieved_ids) or not o.evidence_before_decision:
+        return _no("R05", ph, "reject", "Kanıt kimlikleri doğrulanamadı: ret.")
+    if o.n_precedents < lim.min_evidence_n:
+        detail = f"Emsal sayısı yetersiz (n = {o.n_precedents}, en az {lim.min_evidence_n}): ret."
+        return _no("R05", ph, "reject", detail)
     return _ok("R05", ph)
 
 

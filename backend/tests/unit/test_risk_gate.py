@@ -23,6 +23,7 @@ ORDER = GateOrder(
     reader_amount=Decimal(432_000_000),
     regex_amounts=(Decimal(432_000_000), Decimal(36_000_000)),
     evidence_ids=IDS,
+    n_precedents=len(IDS),
     retrieved_ids=(*IDS, "evt:extra"),
     expected_edge_bps=Decimal(70),
     est_cost_bps=Decimal(33),
@@ -59,7 +60,7 @@ def test_demo_e3_gate_matches_the_fixture_risk_checks() -> None:
         ({"injection_flag": True}, {}, "R11", "reject"),
         ({}, {"regex_amounts": (Decimal(1),)}, "R14", "reject"),
         ({}, {"evidence_ids": ("evt:unknown", *IDS)}, "R05", "reject"),
-        ({}, {"evidence_ids": IDS[:3]}, "R05", "reject"),
+        ({}, {"n_precedents": 3}, "R05", "reject"),
         ({}, {"evidence_before_decision": False}, "R05", "reject"),
         ({}, {"expected_edge_bps": Decimal(45)}, "R06", "reject"),  # 45 < 1.5 × 33
         ({"price_age_s": 1_500.0}, {}, "R09", "hold"),

@@ -124,7 +124,7 @@ def test_r14_missing_reader_amount_rejects_e1_to_e3() -> None:
 
 def test_r15_restricted_sell_escalates() -> None:
     ctx = replace(CTX, holds_ticker=True, held_qty=100, team_blocklisted=True)
-    order = replace(SELL, limit_price=Decimal(40), evidence_ids=("a",) * 5, retrieved_ids=("a",))
+    order = replace(SELL, limit_price=Decimal(40), evidence_ids=("a",), retrieved_ids=("a",), n_precedents=5)
     order = replace(order, expected_edge_bps=Decimal(100), est_cost_bps=Decimal(30))
     verdict = evaluate(order, ctx)
     assert "RESTRICTED_SELL" in verdict.escalation_reasons
