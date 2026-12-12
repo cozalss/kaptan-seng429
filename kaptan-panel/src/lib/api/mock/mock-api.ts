@@ -15,6 +15,8 @@ import { commissionFor } from "./ledger";
 import { createCorporate } from "./corporate";
 import { createInsights } from "./insights";
 import { createLearning } from "./learning";
+import { createMarkets } from "./markets";
+import { createOpinions } from "./opinions";
 import { createImports } from "./imports";
 import { createMoney } from "./money";
 import { createReports } from "./reports";
@@ -62,6 +64,8 @@ export function createMockApi(opts: MockApiOptions = {}): KaptanApi {
     ...createAgenda(ctx),
     ...createBasket(ctx),
     ...createDigest(ctx),
+    ...createMarkets(ctx),
+    ...createOpinions(ctx),
 
     async me(): Promise<Me> {
       const a = me();

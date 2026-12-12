@@ -1,0 +1,369 @@
+/* One instrument's price page. Price first and large; the chart under it; on wide screens a ledger margin on the right
+   (an ink rule, KAPtan's reading or "Hakkında"), on phones the same pieces in reading order. No cards: rules,
+   hairlines and type scale carry the structure. */
+.md-screen {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-16);
+  min-width: 0;
+}
+
+/* Piyasalar › BIST › KRGCL */
+.md-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.md-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.md-crumbs li + li::before {
+  content: "›" / "";
+  color: var(--muted);
+}
+.md-crumbs a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline);
+  text-underline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .md-crumbs a:hover {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+}
+.md-crumbs a:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.md-crumbs [aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.md-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main" "side" "stats";
+  gap: var(--space-12) var(--space-12);
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .md-grid {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    grid-template-areas: "main side" "stats side";
+    align-items: start;
+  }
+}
+.md-main {
+  grid-area: main;
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.md-side {
+  grid-area: side;
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .md-side {
+    position: sticky;
+    top: calc(72px + var(--space-6));
+  }
+}
+.md-stats {
+  grid-area: stats;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  border-top: 2px solid var(--ink);
+  padding-top: var(--space-4);
+}
+
+/* The price: the largest figure on the page, set in Inter (Bodoni is for sentences), tabular, tight. */
+.md-price {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.md-big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  font-size: clamp(2.75rem, 2rem + 2.2vw, 3.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.md-big .mk-price {
+  font-weight: 600;
+}
+.md-approx {
+  color: var(--muted);
+  font-weight: 400;
+}
+.md-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6em;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.md-change-fig {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.md-change-word {
+  color: var(--ink-soft);
+}
+.md-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-height: 1.75rem;
+}
+.md-stale {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1_5);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+.md-retry {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.md-retry:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.md-quiet {
+  max-width: 56ch;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.md-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The ledger margin: an ink rule on its left on wide screens, an ink rule on top on phones. */
+.md-side-sec {
+  display: grid;
+  gap: var(--space-4);
+  border-top: 2px solid var(--ink);
+  padding-top: var(--space-4);
+}
+@media (min-width: 1024px) {
+  .md-side-sec {
+    border-top: 0;
+    padding-top: var(--space-1);
+    border-left: 2px solid var(--ink);
+    padding-left: var(--space-7);
+  }
+}
+.md-side-title {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.md-side-link {
+  justify-self: start;
+}
+.md-line {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.md-line-head {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink);
+}
+.md-line[data-tone="brand"] .md-line-head {
+  color: var(--brand);
+}
+.md-line-head--quiet {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.md-line-sub {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.md-sub {
+  margin-top: var(--space-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.md-kap {
+  display: grid;
+  margin: calc(-1 * var(--space-2)) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.md-kap-row {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: var(--space-3) 0 var(--space-1);
+  border-bottom: 1px solid var(--hairline);
+}
+.md-kap-when {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.md-new {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+.md-kap-said {
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.md-kap-did {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* Hakkında: one sentence, then the facts as a ruled list. */
+.md-about-lead {
+  max-width: 48ch;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.md-facts {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--hairline);
+}
+.md-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2_5) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.md-facts dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.md-facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  color: var(--ink);
+}
+
+/* Rakamlar: a ruled grid; each range is drawn as a 2px track with a tick where the price is now. */
+.md-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  column-gap: var(--space-8);
+  margin: 0;
+  border-top: 1px solid var(--hairline);
+}
+.md-stats-grid > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3) 0 var(--space-3_5);
+  border-bottom: 1px solid var(--hairline);
+}
+.md-stats-grid dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.md-stats-grid dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.md-range {
+  display: grid;
+  gap: var(--space-1_5);
+  padding-top: var(--space-2);
+}
+.md-range-track {
+  position: relative;
+  height: 2px;
+  margin: 6px 0 2px;
+  background: var(--rule-soft);
+}
+.md-range-track::before,
+.md-range-track::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 10px;
+  background: var(--rule-soft);
+}
+.md-range-track::before {
+  left: 0;
+}
+.md-range-track::after {
+  right: 0;
+}
+.md-range-tick {
+  position: absolute;
+  top: -7px;
+  width: 3px;
+  height: 16px;
+  margin-left: -1.5px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.md-range-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}

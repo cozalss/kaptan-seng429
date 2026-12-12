@@ -1,0 +1,168 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Piyasalar · the header strip: six gauges on a full-bleed band, each sitting on its own waterline.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.mk-gauges {
+  background: var(--sunk);
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.mk-gauges__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (min-width: 1024px) {
+  .mk-gauges__list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.mk-gauges__item {
+  min-width: 0;
+  border-left: 1.5px solid var(--hairline);
+}
+.mk-gauges__item:nth-child(3n + 1) {
+  border-left: 0;
+}
+.mk-gauges__item:nth-child(n + 4) {
+  border-top: 1.5px solid var(--hairline);
+}
+/* Under 360 px a third of the width cannot hold "132.705,48 $": two columns, three shorter rows. */
+@media (max-width: 359px) {
+  .mk-gauges__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-cell {
+    min-height: 98px;
+  }
+  .mk-cell__water .mk-spark {
+    height: 18px;
+  }
+  .mk-gauges__item:nth-child(3n + 1) {
+    border-left: 1.5px solid var(--hairline);
+  }
+  .mk-gauges__item:nth-child(2n + 1) {
+    border-left: 0;
+  }
+  .mk-gauges__item:nth-child(n + 3) {
+    border-top: 1.5px solid var(--hairline);
+  }
+}
+@media (min-width: 1024px) {
+  .mk-gauges__item:nth-child(3n + 1) {
+    border-left: 1.5px solid var(--hairline);
+  }
+  .mk-gauges__item:first-child {
+    border-left: 0;
+  }
+  .mk-gauges__item:nth-child(n + 4) {
+    border-top: 0;
+  }
+}
+.mk-cell {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  height: 100%;
+  min-height: 132px;
+  padding: var(--space-4) var(--space-4) 0;
+  color: var(--ink);
+  transition: background-color var(--dur-quick) var(--ease-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-cell:hover {
+    background: var(--wash-tint);
+  }
+}
+.mk-cell:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+.mk-cell__name {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-cell__value {
+  margin-top: var(--space-1_5);
+  overflow: hidden;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.mk-cell__value .mk-price {
+  font-weight: 600;
+}
+.mk-cell__approx {
+  margin-right: 2px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.mk-cell__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  margin-top: var(--space-1);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mk-cell__row .mk-time {
+  font-size: 13px;
+  gap: 5px;
+}
+.mk-cell__row .mk-lamp {
+  width: 7px;
+  height: 7px;
+}
+/* The gauge's water: the day's line across the cell's foot, against yesterday's close. */
+.mk-cell__water {
+  align-self: end;
+  margin-top: var(--space-3);
+  margin-inline: calc(-1 * var(--space-4));
+}
+.mk-cell__water .mk-spark {
+  width: 100%;
+  height: 30px;
+}
+@media (max-width: 639px) {
+  .mk-cell {
+    min-height: 116px;
+    padding: var(--space-3) var(--space-3) 0;
+  }
+  .mk-cell__value {
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+  }
+  .mk-cell__row {
+    font-size: 13px;
+  }
+  .mk-cell__row .mk-time {
+    display: none;
+  }
+  .mk-cell__water {
+    margin-inline: calc(-1 * var(--space-3));
+  }
+  .mk-cell__water .mk-spark {
+    height: 24px;
+  }
+}
+@media (max-width: 399px) {
+  .mk-cell {
+    padding-inline: var(--space-2);
+  }
+  .mk-cell__value {
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
+  .mk-cell__water {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+}

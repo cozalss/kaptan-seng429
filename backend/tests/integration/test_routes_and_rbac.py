@@ -40,6 +40,13 @@ ENDPOINTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/audit?scope=all&limit=10", None),
     ("POST", "/audit/verify", None),
     ("POST", "/sse/ticket", None),
+    ("GET", "/markets/overview", None),
+    ("GET", "/markets/list?segment=bist", None),
+    ("GET", "/markets/sparklines?ids=bist:KRGCL,kripto:BTC", None),
+    ("GET", "/markets/heatmap", None),
+    ("GET", "/markets/search?q=koru", None),
+    ("GET", "/markets/opinions?market=bist&change=up", None),
+    ("GET", "/markets/opinions/bist/KRGCL", None),
 ]
 
 
@@ -57,6 +64,7 @@ def test_every_contract_route_is_registered() -> None:
             ("run-day-e1-krgcl", "{run_id}"),
             ("T-2027-0111-020", "{ticket_no}"),
             ("/2/", "/{version}/"),
+            ("/opinions/bist/KRGCL", "/opinions/{segment}/{code}"),
         ):
             template = template.replace(concrete, param)
         assert (method, API_PREFIX + template) in paths, (method, template)

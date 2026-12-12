@@ -17,9 +17,13 @@ from psycopg.types.json import Jsonb
 
 from kaptan.audit.writer import INSERT_SQL as AUDIT_INSERT_SQL
 from tests.harness.fixtures import DemoFixtures, Row, ts
+from tests.harness.opinion_seed import load_opinions
 
 #: Every table the seed owns, emptied before loading (children first is not needed: TRUNCATE … CASCADE).
 SEEDED_TABLES = (
+    "core.analyst_opinion",
+    "core.analyst_consensus",
+    "core.market_watch",
     "audit.audit_log",
     "audit.anchors",
     "ops.demo_injections",
@@ -328,6 +332,7 @@ async def reseed(
         await _load_book(conn, fx, counts)
         await _load_governance(conn, fx, counts)
         await _insert(conn, AUDIT_INSERT_SQL, audit_rows(fx), counts, "audit.audit_log")
+        counts.update(await load_opinions(conn, started))
         await conn.execute("ALTER TABLE audit.audit_log ENABLE TRIGGER USER")
         await conn.execute("INSERT INTO ops.demo_state (id, started_at, tamper_on) VALUES (1, %s, false)", (started,))
     return SeedResult(started_at=started, counts=counts)

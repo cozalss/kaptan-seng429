@@ -157,6 +157,41 @@
   view-transition-name: nav-flag;
 }
 
+/* The narrowest phones (under 360 px): five tab labels in 64 px columns. */
+@media (max-width: 359px) {
+  .bar-nav .nav-link {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* A tablet (640–899 px): five screens fit in the bar beside the compass alone; the full wordmark returns at 900 px. */
+@media (min-width: 640px) and (max-width: 899px) {
+  .bar__row.u-page {
+    padding-inline: var(--space-5);
+  }
+  .bar-home {
+    width: 40px;
+    overflow: hidden;
+  }
+  .bar-home svg {
+    flex-shrink: 0;
+  }
+  .bar-nav {
+    margin-left: var(--space-2);
+  }
+  .nav-link {
+    padding-inline: var(--space-2);
+    font-size: 14px;
+  }
+  .nav-link::after {
+    inset-inline: var(--space-2);
+  }
+  .nav-flag {
+    left: var(--space-2);
+  }
+}
+
 /* A phone: the nav leaves the top bar for the thumb. One <nav>, moved by CSS. */
 @media (max-width: 639px) {
   :root {
@@ -177,7 +212,7 @@
   }
   .bar-nav ul {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .nav-link {
     display: flex;

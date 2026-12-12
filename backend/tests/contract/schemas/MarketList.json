@@ -1,0 +1,233 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "segment": {
+   "type": "string",
+   "enum": [
+    "izlediklerim",
+    "bist",
+    "abd",
+    "kripto",
+    "doviz"
+   ]
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "segment": {
+      "type": "string",
+      "enum": [
+       "bist",
+       "abd",
+       "kripto",
+       "doviz",
+       "endeks"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9-]{1,10}$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "TRY",
+       "USD"
+      ]
+     },
+     "price": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "change": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "change_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "day_high": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "day_low": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "volume": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "turnover": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "year_high": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "year_low": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "market_cap": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "market_state": {
+      "type": "string",
+      "enum": [
+       "open",
+       "closed",
+       "pre",
+       "post",
+       "always"
+      ]
+     },
+     "sector": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "badges": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "tedbir",
+          "brut_takas",
+          "aciga_satis_yasak",
+          "kredili_yasak",
+          "tek_fiyat",
+          "durdurma"
+         ]
+        },
+        "label_tr": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "kind",
+        "label_tr"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "kaptan": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "pending_proposal": {
+          "type": "boolean"
+         },
+         "kap_today": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "held": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "pending_proposal",
+         "kap_today",
+         "held"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "watched": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "segment",
+     "code",
+     "name",
+     "currency",
+     "price",
+     "change",
+     "change_pct",
+     "day_high",
+     "day_low",
+     "volume",
+     "turnover",
+     "year_high",
+     "year_low",
+     "market_cap",
+     "as_of",
+     "market_state",
+     "sector",
+     "badges",
+     "kaptan",
+     "watched"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "updated_at": {
+   "type": "string",
+   "format": "date-time",
+   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+  },
+  "stale": {
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "segment",
+  "items",
+  "updated_at",
+  "stale"
+ ],
+ "additionalProperties": false
+}

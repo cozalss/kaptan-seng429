@@ -1,0 +1,473 @@
+/* The markets price chart: an ink line over a calm hatched wash, read against one waterline; the scale in a right
+   gutter; KAP disclosures hang as pins from the time axis. Heights are fixed so nothing shifts when data lands. */
+.mc-chart {
+  --mc-box-h: 240px;
+  --mc-gutter: 7.5rem;
+  /* The axis row: tall enough for a pin's 44px target on a BIST share, a thin rule elsewhere. */
+  --mc-rail-h: 10px;
+  --mc-readout-h: 1.5rem;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  min-width: 0;
+}
+.mc-chart[data-pins] {
+  --mc-rail-h: 44px;
+}
+@media (max-width: 639px) {
+  .mc-chart {
+    --mc-box-h: 200px;
+    --mc-gutter: 5.75rem;
+    /* A scrubbed point's line can wrap on a phone: two lines are kept, so scrubbing never moves the chart. */
+    --mc-readout-h: 3rem;
+  }
+}
+
+/* Over the plot: the range's change, or the scrubbed point. One line, its height kept. */
+.mc-readout {
+  min-height: var(--mc-readout-h);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.mc-readout b {
+  font-weight: 600;
+}
+.mc-readout-hint {
+  color: var(--muted);
+}
+.mc-hint-touch {
+  display: none;
+}
+@media (hover: none) {
+  .mc-hint-fine {
+    display: none;
+  }
+  .mc-hint-touch {
+    display: inline;
+  }
+}
+.mc-readout-scrub {
+  color: var(--ink);
+  font-weight: 600;
+  animation: fade-in var(--dur-quick) var(--ease-ink);
+}
+
+.mc-plot {
+  position: relative;
+  padding-right: var(--mc-gutter);
+  min-width: 0;
+}
+.mc-box {
+  position: relative;
+  height: var(--mc-box-h);
+  touch-action: pan-y;
+  cursor: crosshair;
+  outline: none;
+}
+.mc-box:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 4px;
+}
+/* A new range is set down from the left (the printing verb); a poll never replays it. */
+.mc-ink-wrap {
+  position: absolute;
+  inset: 0;
+  animation: ink-in var(--dur-slow) var(--ease-ink) both;
+}
+.mc-ink {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mc-grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+/* The fill: a faint wash with sparse strokes of one slant (calm on a jittery day; the engraving, not a texture). */
+.mc-wash-up,
+.mc-wash-down {
+  stroke: none;
+}
+.mc-wash-up {
+  fill: var(--hatch-up);
+  opacity: 0.07;
+}
+.mc-wash-down {
+  fill: var(--hatch-down);
+  opacity: 0.07;
+}
+.mc-hatch-up,
+.mc-hatch-down {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.38;
+}
+.mc-hatch-up {
+  stroke: var(--hatch-up);
+}
+.mc-hatch-down {
+  stroke: var(--hatch-down);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mc-wash-up,
+  :root:not([data-theme="light"]) .mc-wash-down {
+    opacity: 0.1;
+  }
+  :root:not([data-theme="light"]) .mc-hatch-up,
+  :root:not([data-theme="light"]) .mc-hatch-down {
+    opacity: 0.3;
+  }
+}
+:root[data-theme="dark"] .mc-wash-up,
+:root[data-theme="dark"] .mc-wash-down {
+  opacity: 0.1;
+}
+:root[data-theme="dark"] .mc-hatch-up,
+:root[data-theme="dark"] .mc-hatch-down {
+  opacity: 0.3;
+}
+/* The waterline: solid (projector rule: a meaningful line is never dotted), softer than the price line. */
+.mc-water {
+  stroke: var(--rule-soft);
+  stroke-width: 1.5;
+}
+.mc-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.mc-dot,
+.mc-cross,
+.mc-guide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.mc-dot {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.mc-dot--end {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+}
+.mc-dot--guide {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.mc-cross,
+.mc-guide {
+  bottom: 0;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: var(--ink);
+}
+.mc-guide {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--brand);
+  box-shadow: 0 0 0 1px var(--paper);
+  /* From the price down to the axis it belongs to. */
+  bottom: calc(-1 * var(--space-3));
+}
+
+.mc-gutter {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--mc-gutter);
+  height: var(--mc-box-h);
+  pointer-events: none;
+}
+.mc-tick {
+  position: absolute;
+  left: var(--space-3);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mc-tick--water {
+  display: grid;
+  color: var(--ink);
+  font-weight: 600;
+}
+.mc-tick--water small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* The time axis: a 2px ink rule; disclosures hang from it as pins. */
+.mc-rail {
+  position: relative;
+  height: var(--mc-rail-h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+.mc-pin-slot {
+  position: absolute;
+  top: -2px;
+  width: 44px;
+  transform: translateX(-50%);
+}
+.mc-pin {
+  display: flex;
+  width: 44px;
+  height: var(--mc-rail-h);
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.mc-pin:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+.mc-pin-stem {
+  width: 2px;
+  height: 10px;
+  background: var(--ink);
+}
+.mc-pin-head {
+  display: grid;
+  width: 12px;
+  height: 12px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: transform var(--dur-quick) var(--ease-ink);
+}
+.mc-pin[data-signal] .mc-pin-head {
+  background: var(--brand);
+  box-shadow: 0 0 0 2px var(--paper);
+  color: var(--on-dark);
+}
+/* A shared pin carries its count. */
+.mc-pin-head:not(:empty) {
+  width: 24px;
+  height: 24px;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.mc-pin[data-open] .mc-pin-head {
+  transform: scale(1.18);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mc-pin:hover .mc-pin-head {
+    transform: scale(1.18);
+  }
+}
+
+.mc-tip {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  z-index: 5;
+  display: grid;
+  gap: var(--space-2_5);
+  width: max-content;
+  max-width: min(19rem, 82vw);
+  padding: var(--space-2_5) var(--space-3);
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--shadow-ink);
+  text-align: left;
+  animation: mc-tip-in var(--dur-quick) var(--ease-ink);
+}
+.mc-tip[hidden] {
+  display: none;
+}
+/* On a narrow plot the note spans the chart, from the plot's left edge across the price gutter: the slot is 44px
+   wide and centred on its pin, so the plot starts 22px minus the pin's x to its left. */
+.mc-tip[data-align="span"] {
+  left: calc(22px - var(--mc-pin-x, 0px));
+  width: min(calc(var(--mc-plot-w, 100%) + var(--mc-gutter)), 26rem);
+  max-width: none;
+}
+/* On a wide plot the note opens beside its pin, so the guide and the price it points at stay in sight. */
+.mc-tip[data-align="left"] {
+  right: calc(50% + var(--space-3));
+}
+.mc-tip[data-align="right"] {
+  left: calc(50% + var(--space-3));
+}
+@keyframes mc-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.mc-tip-item {
+  display: grid;
+  gap: 2px;
+}
+.mc-tip-item + .mc-tip-item {
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-2_5);
+}
+.mc-tip-time,
+.mc-tip-more {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mc-tip-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mc-tip-class {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.mc-tip-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.mc-tip-dot[data-signal] {
+  background: var(--brand);
+  box-shadow: none;
+}
+.mc-tip-react {
+  display: grid;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1_5);
+  border-top: 1px solid var(--hairline);
+}
+.mc-tip-react b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.mc-tip-react span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mc-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* No line: the same height as one (readout + box + axis + end labels), so its arrival moves nothing. */
+.mc-state {
+  position: relative;
+  display: grid;
+  height: calc(var(--mc-box-h) + var(--mc-rail-h) + var(--mc-readout-h) + 20px + var(--space-3));
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  margin-right: var(--mc-gutter);
+  text-align: center;
+}
+.mc-state-text {
+  position: relative;
+  max-width: 52ch;
+  padding: 0 var(--space-3);
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+/* The flat line sits under the words, never through them (the page's grain shows through, so no paper patch). */
+.mc-state-line,
+.mc-state-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 64%;
+  height: 0;
+  border-top: 1.5px solid var(--rule-soft);
+}
+.mc-state[data-kind="loading"] .mc-state-line {
+  border-top: 2px solid var(--ink);
+  opacity: 0;
+  animation: skeleton-show 1ms 280ms forwards;
+}
+
+.mc-note {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* 1G 1H 1A 3A 1Y 5Y: the company page's segmented control, at a full touch height. */
+.mc-ranges {
+  display: inline-flex;
+  width: fit-content;
+  flex-wrap: wrap;
+  gap: var(--space-0_5);
+  padding: 3px;
+  background: var(--sunk);
+  border: 1.5px solid var(--rule-soft);
+}
+.mc-range {
+  min-height: 2.75rem;
+  min-width: 3rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-quick) var(--ease-ink), color var(--dur-quick) var(--ease-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mc-range:hover:not([aria-pressed="true"]) {
+    background: var(--wash-tint);
+    color: var(--ink);
+  }
+}
+.mc-range[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.mc-range:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+@media (max-width: 379px) {
+  .mc-range {
+    min-width: 2.75rem;
+    padding: 0 var(--space-2);
+  }
+}

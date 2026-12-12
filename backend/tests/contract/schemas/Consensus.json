@@ -1,0 +1,76 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "source": {
+   "type": "string",
+   "enum": [
+    "yahoo",
+    "hedeffiyat"
+   ]
+  },
+  "as_of": {
+   "type": "string",
+   "format": "date",
+   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+  },
+  "count": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "positive": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "neutral": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "negative": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "target_low": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "target_mid": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "target_high": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "currency": {
+   "type": "string",
+   "enum": [
+    "TRY",
+    "USD"
+   ]
+  }
+ },
+ "required": [
+  "source",
+  "as_of",
+  "count",
+  "positive",
+  "neutral",
+  "negative",
+  "target_low",
+  "target_mid",
+  "target_high",
+  "currency"
+ ],
+ "additionalProperties": false
+}

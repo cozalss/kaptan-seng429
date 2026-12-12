@@ -1,0 +1,12 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "string",
+ "enum": [
+  "tedbir",
+  "brut_takas",
+  "aciga_satis_yasak",
+  "kredili_yasak",
+  "tek_fiyat",
+  "durdurma"
+ ]
+}

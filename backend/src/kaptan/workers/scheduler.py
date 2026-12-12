@@ -58,7 +58,7 @@ log = logging.getLogger("kaptan.workers.scheduler")
 TICK_S: Final = 20.0
 DEFAULT_TIMEOUT_S: Final = 15 * 60.0
 XU100: Final = "XU100"
-Days = Literal["daily", "trading", "weekdays", "monday", "friday"]
+Days = Literal["daily", "trading", "weekdays", "monday", "friday", "tue_sat"]
 Trigger = Literal["schedule", "catchup", "manual"]
 
 
@@ -382,6 +382,20 @@ async def job_fundamentals(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any
     return await _polite(ctx, lambda c: run_fundamentals(conn, now, client=c))
 
 
+async def job_opinions_bist(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
+    """Kurumlar ne diyor? (BIST, after the close): İş Yatırım's list, hedeffiyat.com.tr, Yahoo consensus."""
+    from kaptan.opinions.runner import refresh
+
+    return await refresh(conn, live=ctx.settings.prices_live, now=now, markets=("bist",))
+
+
+async def job_opinions_us(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
+    """Kurumlar ne diyor? (US, after the New York close): Yahoo consensus and upgrade/downgrade history."""
+    from kaptan.opinions.runner import refresh
+
+    return await refresh(conn, live=ctx.settings.prices_live, now=now, markets=("abd",))
+
+
 async def job_dq(conn: Any, ctx: Ctx, day: date, now: datetime) -> Any:
     from kaptan.dq.run import run_dq
 
@@ -428,6 +442,8 @@ JOBS: Final[tuple[Job, ...]] = (
     Job("learn_nightly", job_learn_nightly, at=time(20, 0), days="trading", after="event_returns", timeout_s=10 * 60),
     Job("shadow_returns", job_shadow_returns, at=time(20, 15), days="trading", timeout_s=10 * 60),
     Job("fundamentals", job_fundamentals, at=time(20, 30), days="trading", timeout_s=60 * 60),
+    Job("opinions_bist", job_opinions_bist, at=time(19, 30), days="trading", timeout_s=20 * 60),
+    Job("opinions_us", job_opinions_us, at=time(7, 30), days="tue_sat", timeout_s=15 * 60),
     Job("dq", job_dq, at=time(21, 0), days="trading", timeout_s=15 * 60),
     Job("audit_anchor", job_audit_anchor, at=time(23, 30), days="daily", timeout_s=10 * 60),
     Job("retention", job_retention, at=time(3, 30), days="daily", timeout_s=30 * 60),
@@ -454,6 +470,8 @@ def runs_on(job: Job, d: date) -> bool:
         return d.weekday() == 4
     if job.days == "weekdays":
         return d.weekday() < 5
+    if job.days == "tue_sat":  # the mornings after a New York session
+        return 1 <= d.weekday() <= 5
     return _trading(d)
 
 

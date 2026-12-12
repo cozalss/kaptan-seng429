@@ -17,7 +17,7 @@ Yeni kurulumda ekranlar dürüstçe boştur; boşluk uydurma veriyle doldurulmaz
 
 ## 1. Ekranlar
 
-Tek uygulama, tek kabuk, yan menü yok. Üstte marka ve dört bölüm; sağda hesap menüsü (Ayarlar, Çıkış). Telefonda bölümler
+Tek uygulama, tek kabuk, yan menü yok. Üstte marka ve beş bölüm; sağda hesap menüsü (Ayarlar, Çıkış). Telefonda bölümler
 alt çubuktadır. Her ekran tek bir büyük cümleyle açılır.
 
 | Yol | Menüdeki ad | Ekranın cevapladığı soru | İçerik |
@@ -25,6 +25,7 @@ alt çubuktadır. Her ekran tek bir büyük cümleyle açılır.
 | `/benim` | Ana sayfa | Paran ne kadar, nasıl hareket etti, bugün ne karar vermeliyim? | Büyük cümle. Tam genişlikte "Ufuk" çizgisi. Bekleyen öneriler (AL / TUT / SAT). Son işlemler. Başlangıç parası henüz girilmediyse onu isteyen tek adım. |
 | `/oneri/[id]` | — | Bu öneri neden var, onaylarsam ne olur? | Fiil, bir cümle, tutar, "Neden?". Belirsizlik açıkça yazılır. Onayla / Reddet; onay girilecek emri çıkarır. |
 | `/portfoy` | Param | Neye sahibim, her biri ne kadar değerli? | "Param nerede?" orantılı harita. Elindekiler, daha önce sahip olduklarını ekleme. |
+| `/piyasalar` | Piyasalar | Borsa, ABD hisseleri, kripto, döviz ve altın şu an nerede? | Üstte altı gösterge (BIST 100, S&P 500, Nasdaq 100, Bitcoin, Dolar, Gram altın). İzlediklerim · BIST · ABD · Kripto · Döviz & altın sekmeleri; sıralama, arama, BIST ısı haritası, tedbir rozetleri, KAPtan'ın işaretleri. Her fiyat işlem gördüğü saati söyler; BIST için "canlı" denmez. Satır, o sembolün fiyat sayfasına (`/piyasalar/bist/THYAO`) gider; BIST hissesinin sayfası şirket sayfasına bağlanır. Al/sat düğmesi yoktur; yalnızca izleme yıldızı. |
 | `/bildirimler` | Okunanlar | KAPtan bugün ne okudu ve ne yaptı? | Sayılar ve liste. "Bugün 3 bildirime sıra gelmedi." ve nedeni; para girilmediyse "Başlangıç paranı girene kadar KAPtan bildirimleri yorumlamaz." ve ana sayfaya bağlantı. |
 | `/gecmis` | Geçmiş | Olan her şey, ne zaman ve neden? | Okunabilir zaman çizelgesi. Üstte "Kayıtlar sağlam mı?" kontrolü. |
 | `/ayarlar` | Ayarlar (hesap menüsü) | Limitlerim, KAPtan bana nasıl haber verir, çalışıyor mu? | Limitler düz cümle. **Bildirimler**: bu bilgisayar, telefon, e-posta, deneme bildirimi. **Sistem**: KAPtan'ın söylediği her sorun ya da "çalışıyor" ve son bakış saati. Parola, çıkış, "KAPtan nasıl çalışır". |

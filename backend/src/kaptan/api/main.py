@@ -36,6 +36,8 @@ from kaptan.api.routers import (
     insights,
     learning,
     limits,
+    markets,
+    opinions,
     personal,
     portfolio,
     preferences,
@@ -91,6 +93,8 @@ ROUTERS: Final = (
     signals.router,  # /me/signals, /me/triage: one meaning of important (wave 6 SIGNAL)
     learning.router,  # /me/learning: Ne öğrendim, self-learning switch, Geri al (agent LEARN)
     basket.router,  # /me/month-basket: the monthly MLV list (faktor-stratejileri.md)
+    markets.router,  # /markets/*: Piyasalar (BIST, ABD, kripto, döviz & altın), the in-memory market hub
+    opinions.router,  # /markets/opinions*: Kurumlar ne diyor? (houses' published opinions, database only)
 )
 
 

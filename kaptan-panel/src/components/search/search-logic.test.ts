@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { foldTr } from "@/lib/company/fold";
-import { allPageRows, opensPalette, pageRows } from "./search-logic";
+import { allPageRows, marketRows, opensPalette, pageRows, rowsOf } from "./search-logic";
 
 describe("page results in the search", () => {
   it("folds Turkish letters so plain typing finds a page", () => {
@@ -40,5 +40,37 @@ describe("the Ctrl+K palette", () => {
     expect(rows.every((r) => r.kind === "page")).toBe(true);
     expect(rows.map((r) => r.to)).toContain("/oneriler");
     expect(pageRows("öneri").map((r) => r.to)).toContain("/oneriler");
+  });
+});
+
+describe("price results (Piyasalar)", () => {
+  const markets = {
+    results: [
+      { segment: "bist" as const, code: "FRZTS", name: "FARAZİ TEKSTİL A.Ş.", exchange_tr: "Borsa İstanbul" },
+      { segment: "abd" as const, code: "FRZR", name: "Farazi Robotics", exchange_tr: "Nasdaq" },
+      { segment: "kripto" as const, code: "BTC", name: "Bitcoin", exchange_tr: "Kripto" },
+    ],
+  };
+
+  it("a BIST share is its price page by code; the rest read by name and go to their price page", () => {
+    expect(marketRows(markets)).toEqual([
+      { key: "m-bist:FRZTS", to: "/piyasalar/bist/FRZTS", title: "FRZTS fiyatı", sub: "Farazi Tekstil · Borsa İstanbul", kind: "market" },
+      { key: "m-abd:FRZR", to: "/piyasalar/abd/FRZR", title: "Farazi Robotics", sub: "FRZR · Nasdaq", kind: "market" },
+      { key: "m-kripto:BTC", to: "/piyasalar/kripto/BTC", title: "Bitcoin", sub: "BTC · Kripto", kind: "market" },
+    ]);
+    expect(marketRows(null)).toEqual([]);
+  });
+
+  it("sits after the companies and before the disclosures", () => {
+    const result = {
+      companies: [{ ticker: "FRZTS", name: "FARAZİ TEKSTİL A.Ş.", sector: "Tekstil" }],
+      disclosures: [{ disclosure_index: 7, subject: "Özel durum", company_name: "FARAZİ TEKSTİL A.Ş.", published_at: "2027-01-11T08:00:00Z" }],
+    } as unknown as Parameters<typeof rowsOf>[0];
+    expect(rowsOf(result, markets).map((r) => r.kind)).toEqual(["company", "market", "market", "market", "disclosure"]);
+    expect(rowsOf(null, markets)).toHaveLength(3);
+  });
+
+  it("finds the Piyasalar page by the words people use for prices", () => {
+    for (const q of ["piyasa", "döviz", "altin", "fiyat"]) expect(pageRows(q).map((r) => r.to)).toContain("/piyasalar");
   });
 });

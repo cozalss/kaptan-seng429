@@ -99,7 +99,7 @@ function useScrollbarWidth() {
 }
 
 /**
- * The app's one frame: the wordmark, the four screens and the account. The home is a
+ * The app's one frame: the wordmark, the five screens and the account. The home is a
  * full-bleed scene; every other screen sits in the page column. `data-solo` marks the frame.
  */
 export function SoloShell({ user, children }: { user: SessionUser; children: ReactNode }) {
@@ -159,7 +159,7 @@ function SoloHeader({ pathname }: { pathname: string }) {
       <div ref={sentinel} aria-hidden className="h-px" />
       <header className="bar" data-scrolled={scrolled}>
         <div className="bar__row u-page">
-          <Link href={HOME} aria-label="KAPtan, ana sayfa" className="flex h-11 shrink-0 items-center focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <Link href={HOME} aria-label="KAPtan, ana sayfa" className="bar-home flex h-11 shrink-0 items-center focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
             <Wordmark className="solo-wordmark h-9 w-auto sm:h-10" title="KAPtan" />
           </Link>
           <MainNav pathname={pathname} />
@@ -183,6 +183,7 @@ const TAB_ICON: Readonly<Record<NavKey, ReactNode>> = {
     </svg>
   ),
   portfoy: <Icon name="wallet" size={24} className="nav-link__icon" />,
+  piyasalar: <Icon name="markets" size={24} className="nav-link__icon" />,
   bildirimler: <Icon name="news" size={24} className="nav-link__icon" />,
   gecmis: <Icon name="history" size={24} className="nav-link__icon" />,
 };

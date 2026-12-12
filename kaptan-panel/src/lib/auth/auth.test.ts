@@ -32,9 +32,9 @@ describe("session cookie", () => {
 });
 
 describe("navigation", () => {
-  it("lands on the home and keeps four items in the top bar", () => {
+  it("lands on the home and keeps five items in the top bar", () => {
     expect(HOME).toBe("/benim");
-    expect(NAV_ITEMS.map((r) => r.label)).toEqual(["Ana sayfa", "Param", "Okunanlar", "Geçmiş"]);
+    expect(NAV_ITEMS.map((r) => r.label)).toEqual(["Ana sayfa", "Param", "Piyasalar", "Okunanlar", "Geçmiş"]);
   });
   it("lights Ana sayfa for a proposal and nothing for unknown paths or Ayarlar", () => {
     expect(activeNavHref("/benim")).toBe(ROUTES.benim);
@@ -43,11 +43,17 @@ describe("navigation", () => {
     expect(activeNavHref("/portfoy")).toBe(ROUTES.portfoy);
     expect(activeNavHref("/gecmis")).toBe(ROUTES.gecmis);
     expect(activeNavHref("/bildirimler")).toBe(ROUTES.bildirimler);
+    expect(activeNavHref("/piyasalar")).toBe(ROUTES.piyasalar);
+    expect(activeNavHref("/piyasalar/kripto")).toBe(ROUTES.piyasalar);
+    expect(activeNavHref("/piyasalar/bist/KRGCL")).toBe(ROUTES.piyasalar);
     expect(activeNavHref("/ayarlar")).toBeNull();
     expect(activeNavHref("/yok")).toBeNull();
   });
-  it("builds proposal links", () => {
+  it("builds proposal and market links", () => {
     expect(href.proposal("p 1")).toBe("/oneri/p%201");
+    expect(href.markets("kripto")).toBe("/piyasalar/kripto");
+    expect(href.market("abd", "BRK-B")).toBe("/piyasalar/abd/BRK-B");
+    expect(href.market("endeks", "XU100")).toBe("/piyasalar/endeks/XU100");
   });
   it("redirects every older path to the closest screen", () => {
     const dest = new Map(LEGACY_REDIRECTS.map((r) => [r.source, r.destination]));

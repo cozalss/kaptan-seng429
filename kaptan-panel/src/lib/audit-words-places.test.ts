@@ -31,6 +31,12 @@ describe("the sentences the diary was missing", () => {
     expect(auditSentence(entry({ actor: "user:sen", action: "auth.single_user_waiver", payload: { flow: "limits" } }))).toBe("Tek başına onayladın; bu da kayda geçti.");
   });
 
+  it("names what was starred on the markets page", () => {
+    expect(auditSentence(entry({ actor: "user:sen", action: "market_watch.added", payload: { segment: "abd", code: "ORNK" } }))).toBe("İzlediklerine ekledin: ORNK.");
+    expect(auditSentence(entry({ actor: "user:sen", action: "market_watch.removed", payload: { segment: "kripto", code: "ORN" } }))).toBe("İzlediklerinden çıkardın: ORN.");
+    expect(auditSentence(entry({ actor: "user:sen", action: "market_watch.added" }))).toBe("İzlediklerine ekledin: bir sembol.");
+  });
+
   it("names a sell as a sell", () => {
     expect(auditSentence(entry({ actor: "system:simbist", action: "order.filled", payload: { qty: 620, side: "sell" } }))).toBe("620 adet satış gerçekleşti.");
   });

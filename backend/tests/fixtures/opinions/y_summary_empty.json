@@ -1,0 +1,18 @@
+{
+ "quoteSummary": {
+  "result": [
+   {
+    "recommendationTrend": {
+     "trend": []
+    },
+    "financialData": {
+     "maxAge": 86400,
+     "currentPrice": {
+      "raw": 10.0
+     }
+    }
+   }
+  ],
+  "error": null
+ }
+}

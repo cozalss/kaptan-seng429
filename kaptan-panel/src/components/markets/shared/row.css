@@ -1,0 +1,233 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   One instrument per row of an ARIA table built from grid rows (a native <table> cannot take content-visibility).
+   Fixed heights (60 px; 64 px on a phone), so polls never move anything; rows off screen skip their layout.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.mk-table {
+  --mk-cols: 40px minmax(0, 1fr) 72px auto;
+  --mk-row-h: 64px;
+  position: relative;
+}
+.mk-row,
+.mk-head {
+  display: grid;
+  grid-template-columns: var(--mk-cols);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.mk-row {
+  position: relative;
+  height: var(--mk-row-h);
+  padding-inline: var(--space-1);
+  border-bottom: 1.5px solid var(--hairline);
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--mk-row-h);
+  transition: background-color var(--dur-quick) var(--ease-ink);
+}
+/* The first screenful lays out at once: no placeholder height above the fold. */
+.mk-row[data-eager] {
+  content-visibility: visible;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-row:hover {
+    background: var(--wash-tint);
+  }
+}
+.mk-row:has(.mk-name:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+
+.mk-c-name {
+  min-width: 0;
+}
+.mk-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
+}
+/* The whole row is the link's target, with one tab stop. */
+.mk-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.mk-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  min-width: 0;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.mk-meta .code {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.mk-sep {
+  color: var(--rule-soft);
+}
+.mk-c-spark {
+  display: grid;
+  place-items: center;
+}
+.mk-c-spark .mk-spark {
+  width: 72px;
+}
+/* Down a long column the washes would read as blocks: a row's water is half as strong as a gauge's. */
+.mk-c-spark .mk-spark__up {
+  fill: color-mix(in oklab, var(--hatch-up) 13%, transparent);
+}
+.mk-c-spark .mk-spark__down {
+  fill: color-mix(in oklab, var(--hatch-down) 13%, transparent);
+}
+.mk-c-price {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  font-size: 15px;
+  line-height: 20px;
+}
+.mk-asof {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mk-c-chg {
+  display: flex;
+  justify-content: flex-end;
+}
+.mk-c-vol {
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mk-c-star {
+  display: grid;
+  place-items: center;
+}
+
+/* The column heads: plain words; the current order is marked for screen readers (aria-sort). */
+.mk-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  min-height: 40px;
+  padding-inline: var(--space-1);
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mk-head > [data-align="end"] {
+  text-align: right;
+}
+.mk-head [aria-sort] {
+  color: var(--ink);
+}
+.mk-head [aria-sort]::after {
+  content: " ↓";
+}
+.mk-head [aria-sort="ascending"]::after {
+  content: " ↑";
+}
+
+/* A phone: name over code on the left, price over change on the right; the line, the money traded and the star go. */
+.mk-c-vol,
+.mk-c-star,
+.mk-head > .mk-c-vol,
+.mk-head > .mk-c-star {
+  display: none;
+}
+.mk-row .mk-c-disc {
+  grid-row: span 1;
+}
+@media (max-width: 639px) {
+  .mk-row {
+    grid-template-areas: "disc name spark price" "disc name spark chg";
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: 2px;
+  }
+  .mk-row .mk-c-disc {
+    grid-area: disc;
+  }
+  .mk-row .mk-c-name {
+    grid-area: name;
+  }
+  .mk-row .mk-c-spark {
+    grid-area: spark;
+  }
+  .mk-row .mk-c-price {
+    grid-area: price;
+  }
+  .mk-row .mk-c-chg {
+    grid-area: chg;
+  }
+  .mk-row .mk-chip {
+    height: 24px;
+    font-size: 13px;
+  }
+  .mk-head .mk-c-chg {
+    display: none;
+  }
+  .mk-c-price .mk-asof {
+    display: none;
+  }
+}
+@media (max-width: 399px) {
+  .mk-table {
+    --mk-cols: 36px minmax(0, 1fr) auto;
+  }
+  .mk-row {
+    grid-template-areas: "disc name price" "disc name chg";
+    column-gap: var(--space-2_5);
+  }
+  .mk-c-spark,
+  .mk-head > .mk-c-spark {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  /* The bar stays on top from here: the heads stop under it. */
+  .mk-head {
+    top: var(--bar-h);
+  }
+  .mk-table {
+    --mk-cols: 40px minmax(0, 1fr) 104px minmax(112px, auto) 96px 44px;
+    --mk-row-h: 60px;
+  }
+  .mk-c-spark .mk-spark {
+    width: 96px;
+  }
+  .mk-c-star,
+  .mk-head > .mk-c-star {
+    display: grid;
+  }
+}
+@media (min-width: 1024px) {
+  .mk-table {
+    --mk-cols: 40px minmax(0, 1fr) 112px minmax(128px, auto) 100px 136px 44px;
+  }
+  .mk-c-vol,
+  .mk-head > .mk-c-vol {
+    display: block;
+  }
+}

@@ -1,0 +1,124 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "segment": {
+   "type": "string",
+   "enum": [
+    "bist",
+    "abd"
+   ]
+  },
+  "code": {
+   "type": "string",
+   "pattern": "^[A-Z0-9-]{1,10}$"
+  },
+  "name": {
+   "type": "string"
+  },
+  "source": {
+   "type": "string",
+   "enum": [
+    "isyatirim",
+    "hedeffiyat",
+    "yahoo"
+   ]
+  },
+  "institution": {
+   "type": "string"
+  },
+  "rating_raw": {
+   "type": "string"
+  },
+  "rating": {
+   "type": "string",
+   "enum": [
+    "olumlu",
+    "notr",
+    "olumsuz",
+    "gorus_yok"
+   ]
+  },
+  "target": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "currency": {
+   "type": "string",
+   "enum": [
+    "TRY",
+    "USD"
+   ]
+  },
+  "date": {
+   "type": "string",
+   "format": "date",
+   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+  },
+  "price_on_date": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "prior_rating_raw": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "prior_target": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "change": {
+   "anyOf": [
+    {
+     "type": "string",
+     "enum": [
+      "up",
+      "down",
+      "init",
+      "same"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "url": {
+   "type": "string"
+  },
+  "old": {
+   "type": "boolean"
+  },
+  "summary_tr": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "segment",
+  "code",
+  "name",
+  "source",
+  "institution",
+  "rating_raw",
+  "rating",
+  "target",
+  "currency",
+  "date",
+  "price_on_date",
+  "prior_rating_raw",
+  "prior_target",
+  "change",
+  "url",
+  "old",
+  "summary_tr"
+ ],
+ "additionalProperties": false
+}

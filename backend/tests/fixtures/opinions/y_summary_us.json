@@ -1,0 +1,154 @@
+{
+ "quoteSummary": {
+  "result": [
+   {
+    "recommendationTrend": {
+     "trend": [
+      {
+       "period": "0m",
+       "strongBuy": 2,
+       "buy": 5,
+       "hold": 3,
+       "sell": 1,
+       "strongSell": 0
+      },
+      {
+       "period": "-1m",
+       "strongBuy": 1,
+       "buy": 1,
+       "hold": 1,
+       "sell": 0,
+       "strongSell": 0
+      }
+     ],
+     "maxAge": 86400
+    },
+    "upgradeDowngradeHistory": {
+     "history": [
+      {
+       "epochGradeDate": 1796911200,
+       "firm": "Koru Capital",
+       "toGrade": "Buy",
+       "fromGrade": "Hold",
+       "action": "up",
+       "priceTargetAction": "Raises",
+       "currentPriceTarget": 60.0,
+       "priorPriceTarget": 50.0
+      },
+      {
+       "epochGradeDate": 1796914800,
+       "firm": "Koru Capital",
+       "toGrade": "Buy",
+       "fromGrade": "Hold",
+       "action": "up",
+       "priceTargetAction": "Raises",
+       "currentPriceTarget": 60.0,
+       "priorPriceTarget": 50.0
+      },
+      {
+       "epochGradeDate": 1796306400,
+       "firm": "Toros Securities",
+       "toGrade": "Overweight",
+       "fromGrade": "Overweight",
+       "action": "main",
+       "priceTargetAction": "Lowers",
+       "currentPriceTarget": 55.0,
+       "priorPriceTarget": 58.0
+      },
+      {
+       "epochGradeDate": 1795183200,
+       "firm": "Kuzey Partners",
+       "toGrade": "Underperform",
+       "fromGrade": "",
+       "action": "init",
+       "priceTargetAction": "Announces",
+       "currentPriceTarget": 40.0,
+       "priorPriceTarget": 0.0
+      },
+      {
+       "epochGradeDate": 1793628000,
+       "firm": "Doğu Research",
+       "toGrade": "Neutral",
+       "fromGrade": "Neutral",
+       "action": "reit",
+       "priceTargetAction": "Maintains",
+       "currentPriceTarget": 52.0,
+       "priorPriceTarget": 52.0
+      },
+      {
+       "epochGradeDate": 1792072800,
+       "firm": "Bilinmez Bank",
+       "toGrade": "Moonshot",
+       "fromGrade": "Buy",
+       "action": "main",
+       "priceTargetAction": "Raises",
+       "currentPriceTarget": 70.0,
+       "priorPriceTarget": 65.0
+      },
+      {
+       "epochGradeDate": 1788271200,
+       "firm": "Hata Securities",
+       "toGrade": "Buy",
+       "fromGrade": "Buy",
+       "action": "main",
+       "priceTargetAction": "Raises",
+       "currentPriceTarget": 900.0,
+       "priorPriceTarget": 60.0
+      },
+      {
+       "epochGradeDate": 1717423200,
+       "firm": "Eski Capital",
+       "toGrade": "Sell",
+       "fromGrade": "Hold",
+       "action": "down",
+       "priceTargetAction": "Lowers",
+       "currentPriceTarget": 30.0,
+       "priorPriceTarget": 35.0
+      },
+      {
+       "epochGradeDate": "bad",
+       "firm": "",
+       "toGrade": "Buy"
+      }
+     ],
+     "maxAge": 86400
+    },
+    "financialData": {
+     "maxAge": 86400,
+     "currentPrice": {
+      "raw": 48.5,
+      "fmt": "48.50"
+     },
+     "targetHighPrice": {
+      "raw": 60.0,
+      "fmt": "60.00"
+     },
+     "targetLowPrice": {
+      "raw": 40.0,
+      "fmt": "40.00"
+     },
+     "targetMeanPrice": {
+      "raw": 53.2,
+      "fmt": "53.20"
+     },
+     "targetMedianPrice": {
+      "raw": 54.0,
+      "fmt": "54.00"
+     },
+     "recommendationMean": {
+      "raw": 2.1,
+      "fmt": "2.10"
+     },
+     "recommendationKey": "buy",
+     "numberOfAnalystOpinions": {
+      "raw": 11,
+      "fmt": "11",
+      "longFmt": "11"
+     },
+     "financialCurrency": "USD"
+    }
+   }
+  ],
+  "error": null
+ }
+}

@@ -5,29 +5,25 @@ import "./search.css";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SearchResult } from "@/lib/company/company";
 import { Icon } from "@/components/ui/icon";
-import { useApi } from "@/lib/api/react";
-import { errorMessage } from "@/lib/api/types";
-import { MIN_QUERY, opensPalette, opensSearch, pageRows, rowsOf, TYPING_PAUSE_MS } from "./search-logic";
+import { opensPalette, opensSearch, type SearchRow } from "./search-logic";
+import { searchStatus, useSearch } from "./use-search";
+
+const KIND_LABEL: Readonly<Record<SearchRow["kind"], string>> = { page: "Sayfa", company: "Şirket", market: "Fiyat", disclosure: "Duyuru" };
 
 /** The Ctrl+K palette and cmdk come over the wire only the first time it opens. */
 const CommandPalette = dynamic(() => import("./command-palette"), { ssr: false });
 
 /**
- * One search for the whole app: a company by ticker or name (Turkish letters meet: "turk hava", "ISIK"), a
- * disclosure by its words. Opens with the button or "/" (Ctrl+K opens the palette); Enter jumps to the first result, the arrows
+ * One search for the whole app: a company by ticker or name (Turkish letters meet: "turk hava", "ISIK"), a price
+ * page (a US share, a coin, a currency) and a disclosure by its words. Opens with the button or "/" (Ctrl+K opens the palette); Enter jumps to the first result, the arrows
  * move between results, Escape closes.
  */
 export function SearchBox() {
-  const api = useApi();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  const [result, setResult] = useState<SearchResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
   // null until the first Ctrl+K: the palette is not even loaded before.
   const [palette, setPalette] = useState<boolean | null>(null);
 
@@ -53,31 +49,8 @@ export function SearchBox() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  useEffect(() => {
-    const query = q.trim();
-    if (query.length < MIN_QUERY) return;
-    let alive = true;
-    const timer = setTimeout(() => {
-      setPending(true);
-      api
-        .search(query)
-        .then((r) => {
-          if (alive) {
-            setResult(r);
-            setError(null);
-          }
-        })
-        .catch((e: unknown) => alive && setError(errorMessage(e)))
-        .finally(() => alive && setPending(false));
-    }, TYPING_PAUSE_MS);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [q, api]);
-
-  const typed = q.trim().length >= MIN_QUERY;
-  const rows = typed ? [...pageRows(q), ...rowsOf(result)] : [];
+  const search = useSearch(q);
+  const rows = search.rows;
   const go = (to: string) => {
     close();
     router.push(to);
@@ -99,7 +72,7 @@ export function SearchBox() {
 
   return (
     <>
-      <button type="button" className="sr-trigger" onClick={open} aria-label="Ara: şirket ya da duyuru (/)" aria-keyshortcuts="/">
+      <button type="button" className="sr-trigger" onClick={open} aria-label="Ara: şirket, fiyat ya da duyuru (/)" aria-keyshortcuts="/">
         <Icon name="search" />
         <span className="sr-trigger-text">Ara</span>
         <kbd aria-hidden className="sr-kbd">/</kbd>
@@ -113,14 +86,14 @@ export function SearchBox() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onInputKey}
-            placeholder="Şirket ya da duyuru ara: THYAO, Türk Hava, temettü…"
+            placeholder="Şirket, fiyat ya da duyuru ara: THYAO, Apple, bitcoin…"
             className="sr-input"
             autoComplete="off"
             maxLength={60}
           />
         </label>
         <div role="status" aria-live="polite" className="sr-status">
-          {!typed ? "En az iki harf yaz." : pending ? "Arıyorum…" : error ? error : rows.length === 0 ? "Bu aramaya uyan bir şey bulamadım." : `${rows.length} sonuç`}
+          {searchStatus(search) ?? "En az iki harf yaz."}
         </div>
         {rows.length ? (
           <ul className="sr-list">
@@ -136,7 +109,7 @@ export function SearchBox() {
                     go(r.to);
                   }}
                 >
-                  <span className="sr-kind">{r.kind === "page" ? "Sayfa" : r.kind === "company" ? "Şirket" : "Duyuru"}</span>
+                  <span className="sr-kind">{KIND_LABEL[r.kind]}</span>
                   <span className="sr-title">{r.title}</span>
                   <span className="sr-sub">{r.sub}</span>
                 </a>

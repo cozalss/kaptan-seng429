@@ -1,0 +1,194 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Piyasalar · the list page: the tabs are links under one ink rule; a closed market's status line, controls and
+   column heads sit on the recessed tone. The gauges are in gauges.css, the controls in toolbar.css.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* ── The tabs: links under one ink rule; the current one carries a heavier underline ── */
+.mk-tabs {
+  margin-top: clamp(var(--space-6), 1rem + 2vw, var(--space-10));
+  border-bottom: 2px solid var(--ink);
+}
+.mk-tabs ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+.mk-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: var(--space-3_5);
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color var(--dur-quick) var(--ease-ink);
+}
+.mk-tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-3_5);
+  bottom: -2px;
+  height: 4px;
+  background: var(--ink);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform var(--dur-base) var(--ease-out-expo);
+}
+.mk-tab:hover {
+  color: var(--ink);
+}
+.mk-tab[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.mk-tab[aria-current="page"]::after {
+  transform: scaleY(1);
+}
+.mk-tab:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+.mk-tab__short {
+  display: none;
+}
+@media (max-width: 399px) {
+  .mk-tab {
+    padding-inline: var(--space-2_5);
+  }
+  .mk-tab::after {
+    inset-inline: var(--space-2_5);
+  }
+  /* The full name stays for screen readers (the short one is aria-hidden). */
+  .mk-tab__long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mk-tab__short {
+    display: inline;
+  }
+  .mk-tab[data-star] .mk-tab__short {
+    font-size: 18px;
+  }
+}
+@media (max-width: 359px) {
+  .mk-tab {
+    padding-inline: var(--space-1_5);
+    font-size: 14px;
+  }
+  .mk-tab::after {
+    inset-inline: var(--space-1_5);
+  }
+}
+
+/* ── The bar under the tabs: the market's state on the left, the controls on the right ── */
+.mk-section[data-tone="closed"] .mk-bar,
+.mk-section[data-tone="closed"] .mk-tools,
+.mk-section[data-tone="closed"] .mk-count,
+.mk-section[data-tone="closed"] .mk-head {
+  background: var(--sunk);
+  box-shadow: 0 0 0 100vmax var(--sunk);
+  clip-path: inset(0 -100vmax);
+}
+.mk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding-block: var(--space-3);
+}
+.mk-bar__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 44px;
+}
+.mk-stale {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.mk-retry {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+
+.mk-count {
+  padding-bottom: var(--space-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.mk-reorder {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+
+/* ── İzlediklerim: one group per market, each with its own time ── */
+.mk-group + .mk-group {
+  margin-top: var(--space-10);
+}
+.mk-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding-bottom: var(--space-2);
+}
+.mk-group__head h2 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.mk-foot {
+  margin-top: var(--space-6);
+  max-width: 64ch;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ── Loading: the same rows, drawn as rules ── */
+.mk-skel-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 120px 80px;
+  align-items: center;
+  gap: var(--space-3);
+  height: 60px;
+  border-bottom: 1.5px solid var(--hairline);
+}
+@media (max-width: 639px) {
+  .mk-skel-row {
+    grid-template-columns: 36px minmax(0, 1fr) 72px;
+    height: 64px;
+  }
+  .mk-skel-row > :last-child {
+    display: none;
+  }
+}

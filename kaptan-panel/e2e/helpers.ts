@@ -59,7 +59,7 @@ export function mainNav(page: Page) {
 }
 
 /** Navigate with the top bar (client-side, so the in-tab mock state and its timers keep running). */
-export async function go(page: Page, label: "Ana sayfa" | "Param" | "Okunanlar" | "Geçmiş", url: RegExp) {
+export async function go(page: Page, label: "Ana sayfa" | "Param" | "Piyasalar" | "Okunanlar" | "Geçmiş", url: RegExp) {
   await mainNav(page).getByRole("link", { name: new RegExp(`^${label}( \\d+ okunmamış duyuru)?$`) }).click();
   await expect(page).toHaveURL(url);
 }
@@ -146,5 +146,38 @@ export async function seedMock(page: Page, seed: MockSeed) {
       }
     },
     ["kaptan-mock-state", "kaptan-mock-fresh", status, Boolean(fresh), STATE_VERSION] as const,
+  );
+}
+
+/** What a browser test may put into Piyasalar's test double before the first load (src/lib/api/mock/markets.ts). */
+export interface MarketsSeed {
+  /** Old prices (40 minutes behind) marked as not refreshed. */
+  stale?: boolean;
+  /** The lists, the strip and the heat map fail. */
+  failing?: boolean;
+  /** The non-BIST stars (BIST stars are the companies you watch). */
+  watch?: { segment: "abd" | "kripto" | "doviz" | "endeks"; code: string }[];
+  /** Watch no company either: İzlediklerim starts empty. */
+  noCompanies?: boolean;
+  /** Move the test double's clock forward (6 h: the evening after the close; 6 days: the next Sunday). */
+  aheadMs?: number;
+}
+
+/** Start Piyasalar's test double in a chosen state. Test double only: the real backend reads real markets. */
+export async function seedMarkets(page: Page, seed: MarketsSeed) {
+  const { noCompanies, aheadMs, ...markets } = seed;
+  await page.addInitScript(
+    ([marketsKey, stateKey, slice, empty, ahead, version]) => {
+      try {
+        window.localStorage.setItem(marketsKey, JSON.stringify(slice));
+        if ((empty || ahead) && !window.localStorage.getItem(stateKey)) {
+          const state = { v: version, startedAtReal: Date.now() - ahead };
+          window.localStorage.setItem(stateKey, JSON.stringify(empty ? { ...state, watchlist: [] } : state));
+        }
+      } catch {
+        // Storage blocked: the double starts in its default state.
+      }
+    },
+    ["kaptan-mock-markets", "kaptan-mock-state", markets, Boolean(noCompanies), aheadMs ?? 0, STATE_VERSION] as const,
   );
 }

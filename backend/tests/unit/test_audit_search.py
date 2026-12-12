@@ -84,6 +84,9 @@ SYNTHETIC: list[dict[str, Any]] = [
     _entry("holding.added", "user:sahip", {"company": "İZMİR ENERJİ A.Ş."}, 38),
     _entry("holding.sold", "user:sahip", {"ticker": "ORNEK", "company": "ÖRNEK ENERJİ A.Ş.", "qty": 40}, 39),
     _entry("holding.sold", "user:sahip", {}, 40),
+    _entry("market_watch.added", "user:sahip", {"segment": "abd", "code": "ORNK"}, 41),
+    _entry("market_watch.removed", "user:sahip", {"segment": "kripto", "code": "ORN"}, 42),
+    _entry("market_watch.added", "user:sahip", {}, 43),
 ]
 
 QUERIES = [
@@ -198,6 +201,9 @@ def test_the_records_a_running_system_writes_all_have_a_sentence() -> None:
         ("limits.changed", "user:sahip", {}, "Yeni sınır geçerli oldu."),
         ("audit.verify_failed", "system:nightly_verify", {}, "KAPtan kayıtlarda bir bozulma buldu."),
         ("system.bootstrap", "system:scheduler", {}, "KAPtan çalışmaya başladı."),
+        ("market_watch.added", "user:sahip", {"segment": "abd", "code": "ORNK"}, "İzlediklerine ekledin: ORNK."),
+        ("market_watch.removed", "user:sahip", {"segment": "kripto", "code": "ORN"}, "İzlediklerinden çıkardın: ORN."),
+        ("market_watch.added", "user:sahip", {}, "İzlediklerine ekledin: bir sembol."),
     ]  # fmt: skip
     for action, actor, payload, sentence in cases:
         assert audit_sentence(_entry(action, actor, payload), iss) == sentence, action

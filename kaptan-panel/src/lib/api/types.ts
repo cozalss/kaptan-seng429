@@ -37,6 +37,8 @@ import type { AlertHistoryItem, PriceAlert, PriceAlertInput } from "@/lib/domain
 import type { BackupList } from "@/lib/domain/restore";
 import type { LearningReport, LearningSettingsInput } from "@/lib/domain/learning";
 import type { MonthBasket } from "@/lib/domain/basket";
+import type { ChartRange, MarketChart, MarketHeatmap, MarketList, MarketListSegment, MarketOverview, MarketQuote, MarketSearch, MarketSegment, MarketSparklines, MarketWatchList } from "@/lib/domain/markets";
+import type { OpinionSegment, OpinionsFeed, OpinionsQuery, StockOpinions } from "@/lib/domain/opinions";
 import type { WeeklySummary } from "@/lib/domain/weekly";
 import type { AlertPrefs, BackupStatus, PasswordChanged, PauseInput, Preferences } from "@/lib/domain/preferences";
 import type { Company, DisclosureReading, Period, SearchResult, WatchItem } from "@/lib/company/company";
@@ -213,6 +215,30 @@ export interface KaptanApi {
   marketStrip(): Promise<MarketStrip>;
   /** GET /me/month-basket: this month's 10 stocks of the monthly "momentum + calm" rule, new / kept / left. */
   monthBasket(): Promise<MonthBasket>;
+
+  // Piyasalar: read-only prices (BIST, US, crypto, FX and gold); each price carries its own market time
+  /** GET /markets/overview: the header strip (BIST 100, S&P 500, Nasdaq 100, Bitcoin, Dolar, Gram altın). */
+  marketsOverview(): Promise<MarketOverview>;
+  /** GET /markets/list?segment=: one tab; sorting and filtering happen in the panel. `stale` = older prices shown. */
+  marketsList(segment: MarketListSegment): Promise<MarketList>;
+  /** GET /markets/sparklines?ids=: today's (or the last day's) closes for at most 40 "segment:code" ids. */
+  marketsSparklines(ids: readonly string[]): Promise<MarketSparklines>;
+  /** GET /markets/quote/{segment}/{code}: one instrument; 404 "Bu sembolü bulamadım." for an unknown one. */
+  marketsQuote(segment: MarketSegment, code: string): Promise<MarketQuote>;
+  /** GET /markets/chart/{segment}/{code}?range=: the line for 1G 1H 1A 3A 1Y 5Y, with KAP marks for BIST shares. */
+  marketsChart(segment: MarketSegment, code: string, range: ChartRange): Promise<MarketChart>;
+  /** GET /markets/heatmap: BIST shares by sector, sized by market value, coloured by today's move. */
+  marketsHeatmap(): Promise<MarketHeatmap>;
+  /** GET /markets/search?q= (1–40 characters): any symbol, BIST first; at most 12. */
+  marketsSearch(q: string): Promise<MarketSearch>;
+  /** PUT /markets/watch/{segment}/{code}: star (BIST through the company watch list; at most 50). Returns the list. */
+  marketsWatch(segment: MarketSegment, code: string): Promise<MarketWatchList>;
+  /** DELETE /markets/watch/{segment}/{code}: un-star. Returns the list. */
+  marketsUnwatch(segment: MarketSegment, code: string): Promise<MarketWatchList>;
+  /** GET /markets/opinions?market=&change=&limit=: what brokerage houses said lately, newest first ("Kurumlar ne diyor?"). */
+  opinionsFeed(query: OpinionsQuery): Promise<OpinionsFeed>;
+  /** GET /markets/opinions/{segment}/{code}: one share's institution opinions and each source's count; empty lists when none. */
+  opinionsFor(segment: OpinionSegment, code: string): Promise<StockOpinions>;
 
   /** GET /system/status: is KAPtan actually working (the shell's one line, and Ayarlar · Sistem). */
   systemStatus(): Promise<SystemStatus>;

@@ -5,6 +5,8 @@ import { Company, DisclosureReading, SearchResult, WatchItem } from "@/lib/compa
 import { Compare, ReadingState } from "@/lib/domain/reading";
 import { Calendar, MarketStrip } from "@/lib/domain/agenda";
 import { MonthBasket } from "@/lib/domain/basket";
+import { MarketChart, MarketHeatmap, MarketList, MarketOverview, MarketQuote, MarketSearch, MarketSparklines, MarketWatchList } from "@/lib/domain/markets";
+import { OpinionsFeed, StockOpinions } from "@/lib/domain/opinions";
 import { Digest } from "@/lib/domain/digest";
 import { SignalItem, SignalList } from "@/lib/domain/signal";
 import { AlertSettings, SystemStatus } from "@/lib/domain/system";
@@ -230,6 +232,17 @@ export function createHttpApi(): KaptanApi {
     digest: (day) => request(Digest, `/me/digest${qs({ day })}`),
     marketStrip: () => request(MarketStrip, "/market/strip"),
     monthBasket: () => request(MonthBasket, "/me/month-basket"),
+    marketsOverview: () => request(MarketOverview, "/markets/overview"),
+    marketsList: (segment) => request(MarketList, `/markets/list${qs({ segment })}`),
+    marketsSparklines: (ids) => request(MarketSparklines, `/markets/sparklines${qs({ ids: ids.join(",") })}`),
+    marketsQuote: (segment, code) => request(MarketQuote, `/markets/quote/${segment}/${id(code)}`),
+    marketsChart: (segment, code, range) => request(MarketChart, `/markets/chart/${segment}/${id(code)}${qs({ range })}`),
+    marketsHeatmap: () => request(MarketHeatmap, "/markets/heatmap"),
+    marketsSearch: (q) => request(MarketSearch, `/markets/search${qs({ q })}`),
+    marketsWatch: (segment, code) => request(MarketWatchList, `/markets/watch/${segment}/${id(code)}`, { method: "PUT" }),
+    marketsUnwatch: (segment, code) => request(MarketWatchList, `/markets/watch/${segment}/${id(code)}`, { method: "DELETE" }),
+    opinionsFeed: ({ market, change, limit }) => request(OpinionsFeed, `/markets/opinions${qs({ market, change, limit })}`),
+    opinionsFor: (segment, code) => request(StockOpinions, `/markets/opinions/${segment}/${id(code)}`),
     systemStatus: () => request(SystemStatus, "/system/status"),
     alertSettings: () => request(AlertSettings, "/me/alerts"),
     testAlerts: () => request(AlertSettings, "/me/alerts/test", post()),

@@ -1,0 +1,262 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Piyasalar's shared pieces: the disc, the price with its tick, the change chip, the market's time, the star,
+   KAPtan's marks, the measure badges and the waterline sparkline. Ink on paper; gain and loss only on figures;
+   a price is drawn against its waterline (yesterday's close), the app's own horizon.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* The disc: no logos (no third-party images), two letters in ink on a recessed coin. An index is a seal in ink. */
+.mk-disc {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-feature-settings: "case";
+}
+.mk-disc[data-kind="endeks"] {
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
+.mk-disc[data-kind="sign"] {
+  background: var(--panel);
+  font-size: 15px;
+}
+.mk-disc[data-kind="kripto"] {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 0 0 4px var(--panel), inset 0 0 0 5px var(--rule-soft);
+}
+
+/* A price: tabular, and on a change a short tint behind it that fades by itself (never under reduced motion). */
+.mk-price {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mk-tint {
+  position: absolute;
+  inset: -3px -6px;
+  z-index: -1;
+  border-radius: 2px;
+  opacity: 0;
+  pointer-events: none;
+  animation: mk-tick 900ms var(--ease-ink) both;
+}
+.mk-tint[data-dir="up"] {
+  background: color-mix(in oklab, var(--gain) 16%, transparent);
+}
+.mk-tint[data-dir="down"] {
+  background: color-mix(in oklab, var(--loss) 16%, transparent);
+}
+@keyframes mk-tick {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-tint {
+    display: none;
+  }
+}
+
+/* The change chip: near-square (only discs are round), the sign always written, a 6% wash of its own ink. */
+.mk-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 7.25ch;
+  height: 28px;
+  padding: 0 7px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color var(--dur-quick) var(--ease-ink), border-color var(--dur-quick) var(--ease-ink);
+}
+.mk-chip[data-sign="up"] {
+  color: var(--gain);
+  border-color: var(--gain);
+  background: color-mix(in oklab, var(--gain) 6%, transparent);
+}
+.mk-chip[data-sign="down"] {
+  color: var(--loss);
+  border-color: var(--loss);
+  background: color-mix(in oklab, var(--loss) 6%, transparent);
+}
+
+/* The market's time: a dot (filled open, half before/after, hollow closed; it never pulses) and the words. */
+.mk-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mk-lamp {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink-soft);
+}
+.mk-lamp[data-tone="open"] {
+  background: var(--gain);
+  box-shadow: none;
+}
+.mk-lamp[data-tone="edge"] {
+  background: linear-gradient(90deg, var(--gain) 0 50%, transparent 50% 100%);
+  box-shadow: inset 0 0 0 1.5px var(--gain);
+}
+/* A price under a minute old in a market that trades now (crypto, US, FX): one still ring around the dot. */
+.mk-lamp[data-live="true"] {
+  margin-inline: 4px 3px;
+  box-shadow: 0 0 0 2.5px var(--paper), 0 0 0 4px color-mix(in oklab, var(--gain) 45%, transparent);
+}
+.mk-time time {
+  color: var(--ink);
+}
+
+/* KAPtan's one mark on a row: words, never an icon alone. */
+.mk-mark {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.mk-mark[data-kind="pending"] {
+  color: var(--brand);
+}
+.mk-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.mk-marks .mk-mark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-2_5);
+  border: 1.5px solid var(--rule-soft);
+  border-radius: 2px;
+}
+.mk-marks .mk-mark[data-kind="pending"] {
+  border-color: var(--brand);
+}
+
+/* A measure on a share (tedbir, brüt takas…): printed on engraved lines, the panel's sign for "restricted". */
+.mk-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 var(--space-1_5);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  background: var(--panel) var(--hatch);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mk-badge-span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* The star: a 44px target; filled in brand ink when watched. */
+.mk-star {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-soft);
+  transition: color var(--dur-quick) var(--ease-ink), background-color var(--dur-quick) var(--ease-ink), transform var(--dur-instant) var(--ease-ink);
+}
+.mk-star svg {
+  transition: transform var(--dur-base) var(--ease-out-expo);
+}
+.mk-star[aria-pressed="true"] {
+  color: var(--brand);
+}
+.mk-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-star:hover {
+    background: var(--wash-tint);
+    color: var(--ink);
+  }
+}
+.mk-star:active svg {
+  transform: scale(0.86);
+}
+.mk-star:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+
+/* The sparkline: the day's line against yesterday's close, washed indigo above it and claret below it. */
+.mk-spark {
+  display: block;
+  width: 96px;
+  height: 28px;
+  overflow: visible;
+}
+.mk-spark__line {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mk-spark__up {
+  fill: color-mix(in oklab, var(--hatch-up) 24%, transparent);
+}
+.mk-spark__down {
+  fill: color-mix(in oklab, var(--hatch-down) 24%, transparent);
+}
+.mk-spark__water {
+  stroke: var(--rule-soft);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (forced-colors: active) {
+  .mk-chip,
+  .mk-badge,
+  .mk-disc {
+    border: 1px solid CanvasText;
+  }
+  .mk-lamp {
+    forced-color-adjust: none;
+  }
+}

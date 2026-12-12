@@ -1,0 +1,45 @@
+{
+ "spark": {
+  "result": [
+   {
+    "symbol": "KRGUS",
+    "response": [
+     {
+      "meta": {
+       "symbol": "KRGUS"
+      },
+      "timestamp": [
+       1793653200,
+       1795122000,
+       1795208400,
+       1796245200,
+       1796331600,
+       1796850000,
+       1796936400
+      ],
+      "indicators": {
+       "quote": [
+        {
+         "close": [
+          45.0,
+          46.0,
+          null,
+          47.0,
+          47.5,
+          49.0,
+          50.0
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "symbol": "ZZNONE",
+    "response": []
+   }
+  ],
+  "error": null
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "name": {
+   "type": "string"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9-]{1,10}$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "market_cap": {
+      "type": "number"
+     },
+     "change_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "code",
+     "name",
+     "market_cap",
+     "change_pct"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "name",
+  "items"
+ ],
+ "additionalProperties": false
+}

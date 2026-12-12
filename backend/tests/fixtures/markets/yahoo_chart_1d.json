@@ -1,0 +1,143 @@
+{
+ "chart": {
+  "result": [
+   {
+    "meta": {
+     "currency": "TRY",
+     "symbol": "THYAO.IS",
+     "exchangeName": "IST",
+     "isCMEFuture": false,
+     "fullExchangeName": "Istanbul",
+     "instrumentType": "EQUITY",
+     "firstTradeDate": 957940200,
+     "regularMarketTime": 1797001798,
+     "hasPrePostMarketData": false,
+     "gmtoffset": 10800,
+     "timezone": "TRT",
+     "exchangeTimezoneName": "Europe/Istanbul",
+     "regularMarketPrice": 334.0,
+     "regularMarketChangePercent": 6.369,
+     "fulldayPrice": 334.0,
+     "fulldayChange": 20.0,
+     "fulldayChangePercent": 6.369,
+     "fiftyTwoWeekHigh": 355.5,
+     "fiftyTwoWeekLow": 242.2,
+     "regularMarketDayHigh": 334.0,
+     "regularMarketDayLow": 315.5,
+     "regularMarketVolume": 46986641,
+     "longName": "Türk Hava Yollari Anonim Ortakligi",
+     "shortName": "TURK HAVA YOLLARI",
+     "chartPreviousClose": 314.0,
+     "previousClose": 314.0,
+     "scale": 3,
+     "priceHint": 2,
+     "dataGranularity": "5m",
+     "range": "1d"
+    },
+    "timestamp": [
+     1796997300,
+     1796997600,
+     1796997900,
+     1796998200,
+     1796998500,
+     1796998800,
+     1796999100,
+     1796999400,
+     1796999700,
+     1797000000,
+     1797000300,
+     1797000600,
+     1797000900,
+     1797001200
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "open": [
+        330.5,
+        330.5,
+        331.0,
+        331.0,
+        332.25,
+        332.5,
+        332.25,
+        333.0,
+        333.0,
+        333.0,
+        332.5,
+        333.0,
+        334.0,
+        334.0
+       ],
+       "volume": [
+        278687,
+        238730,
+        123931,
+        780792,
+        1044502,
+        363572,
+        603291,
+        758439,
+        517845,
+        361053,
+        598108,
+        885267,
+        430186,
+        0
+       ],
+       "low": [
+        330.25,
+        330.25,
+        331.0,
+        331.0,
+        332.0,
+        332.0,
+        332.0,
+        332.75,
+        332.75,
+        332.5,
+        332.25,
+        333.0,
+        333.25,
+        334.0
+       ],
+       "close": [
+        330.25,
+        331.0,
+        331.0,
+        332.25,
+        332.75,
+        332.25,
+        333.0,
+        333.25,
+        333.0,
+        332.5,
+        333.0,
+        334.0,
+        333.75,
+        334.0
+       ],
+       "high": [
+        330.75,
+        331.25,
+        331.25,
+        332.25,
+        333.25,
+        332.75,
+        333.75,
+        333.75,
+        333.5,
+        333.25,
+        333.25,
+        334.0,
+        334.0,
+        334.0
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "results": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "segment": {
+      "type": "string",
+      "enum": [
+       "bist",
+       "abd",
+       "kripto",
+       "doviz",
+       "endeks"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9-]{1,10}$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "exchange_tr": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "segment",
+     "code",
+     "name",
+     "exchange_tr"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "results"
+ ],
+ "additionalProperties": false
+}

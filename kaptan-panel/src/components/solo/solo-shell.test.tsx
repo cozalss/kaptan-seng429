@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("SoloShell", () => {
-  it("shows the four screens and marks the current one", () => {
+  it("shows the five screens and marks the current one", () => {
     nav.pathname = "/oneri/prop-1";
     render(
       <SoloShell user={{ uid: "sen", name: "Deniz Su" }}>
@@ -31,7 +31,7 @@ describe("SoloShell", () => {
       </SoloShell>,
     );
     const links = within(screen.getByRole("navigation", { name: "Ana gezinme" })).getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Ana sayfa", "Param", "Okunanlar", "Geçmiş"]);
+    expect(links.map((a) => a.textContent)).toEqual(["Ana sayfa", "Param", "Piyasalar", "Okunanlar", "Geçmiş"]);
     expect(links[0]).toHaveAttribute("aria-current", "page");
     expect(links[1]).not.toHaveAttribute("aria-current");
   });

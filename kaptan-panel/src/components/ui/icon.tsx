@@ -1,5 +1,7 @@
 import {
+  ArrowDownUp,
   CalendarDays,
+  ChartSpline,
   ChevronDown,
   History,
   Keyboard,
@@ -9,6 +11,7 @@ import {
   Newspaper,
   Search,
   Settings,
+  Star,
   UserRound,
   Wallet,
   type LucideIcon,
@@ -16,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * The panel's only icon set: twelve line icons, drawn in ink at a 1.5px stroke so they sit beside the
+ * The panel's only icon set: fifteen line icons, drawn in ink at a 1.5px stroke so they sit beside the
  * engraved boat and the Bodoni headlines instead of looking like a stock kit. Always decoration next to
  * a word (aria-hidden); a word is never replaced by an icon. Named imports only, so the rest of the
  * set never reaches the bundle.
@@ -29,9 +32,12 @@ const ICONS = {
   help: LifeBuoy,
   suggestions: ListChecks,
   logout: LogOut,
+  markets: ChartSpline,
   news: Newspaper,
   search: Search,
   settings: Settings,
+  sort: ArrowDownUp,
+  star: Star,
   person: UserRound,
   wallet: Wallet,
 } as const satisfies Record<string, LucideIcon>;

@@ -1,0 +1,702 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   "Kurumlar ne diyor?": institution opinions read as a ledger. No cards: ink rules, hairlines and type scale carry
+   the structure, as on Piyasalar's price page. A row's left column holds the share and the day; the right column the
+   sentence, the label's meaning and the three prices. Old rows go quiet in colour (contrast stays ≥ 7:1), never in
+   opacity. Nothing is coloured like a buy or a sell: only a change's arrow wears the gain/loss inks.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.op-screen {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-16);
+  min-width: 0;
+}
+
+/* Piyasalar › Kurumlar ne diyor? */
+.op-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.op-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.op-crumbs li + li::before {
+  content: "›" / "";
+}
+.op-crumbs a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline);
+  text-underline-offset: 4px;
+}
+.op-crumbs [aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.op-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .op-grid {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    align-items: start;
+  }
+}
+.op-main {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.op-side {
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .op-side {
+    position: sticky;
+    top: calc(72px + var(--space-6));
+  }
+}
+
+/* ── The controls ─────────────────────────────────────────────────────────── */
+.op-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.op-seg {
+  display: inline-flex;
+  gap: var(--space-0_5);
+  padding: 3px;
+  background: var(--sunk);
+  border: 1.5px solid var(--rule-soft);
+}
+.op-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-quick) var(--ease-ink),
+    color var(--dur-quick) var(--ease-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .op-seg button:hover:not([aria-pressed="true"]) {
+    background: var(--wash-tint);
+    color: var(--ink);
+  }
+}
+.op-seg button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.op-seg button:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 1px;
+}
+.op-seg-n {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.op-seg button[aria-pressed="true"] .op-seg-n {
+  color: var(--ink-soft);
+}
+
+.op-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 14rem;
+  max-width: 20rem;
+}
+.op-filter-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.op-filter input {
+  width: 100%;
+  height: 44px;
+  padding: 0 44px 0 40px;
+  border: 1.5px solid var(--rule-ui);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 15px;
+}
+.op-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+.op-filter input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.op-filter input:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 1px;
+}
+.op-filter-clear {
+  position: absolute;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 20px;
+  line-height: 1;
+}
+.op-filter-clear:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+/* A phone: each control takes its own row; the change filter's three words share it evenly. */
+@media (max-width: 639px) {
+  .op-seg {
+    display: flex;
+    width: 100%;
+  }
+  .op-seg button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 var(--space-1_5);
+  }
+  .op-filter {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+@media (max-width: 379px) {
+  .op-seg--change button {
+    font-size: 13px;
+    gap: var(--space-1);
+  }
+}
+
+/* ── The line over the list ───────────────────────────────────────────────── */
+.op-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 2px solid var(--ink);
+  font-size: 0.875rem;
+}
+.op-count {
+  font-weight: 600;
+  color: var(--ink);
+}
+.op-updated {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.op-stale,
+.op-quiet {
+  max-width: 60ch;
+  padding-block: var(--space-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.op-link-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.op-link-button:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.op-nomatch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-6);
+  color: var(--ink-soft);
+}
+
+/* ── A row ────────────────────────────────────────────────────────────────── */
+.op-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.op-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-8);
+  padding-block: var(--space-5);
+  border-bottom: 1px solid var(--hairline);
+}
+@media (min-width: 640px) {
+  .op-row:not([data-bare]) {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+  }
+}
+.op-stub {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+/* On a phone the share and the day share one line. */
+@media (max-width: 639px) {
+  .op-stub {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+  }
+  .op-when {
+    justify-items: end;
+    text-align: right;
+  }
+}
+.op-share {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+.op-code {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-block: calc(-1 * var(--space-2_5));
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .op-code:hover {
+    text-decoration-color: currentColor;
+  }
+}
+.op-code:focus-visible,
+.op-source:focus-visible,
+.op-more:focus-visible,
+.op-crumbs a:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.op-name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-when {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.op-change {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.op-change[data-change="up"] {
+  color: var(--gain);
+}
+.op-change[data-change="down"] {
+  color: var(--loss);
+}
+
+.op-body {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+}
+.op-summary {
+  max-width: 62ch;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.op-gloss {
+  max-width: 62ch;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.op-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* The three prices: a small engraved table, the figures aligned. */
+.op-figline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-8);
+  margin-top: var(--space-1);
+}
+.op-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-7);
+}
+.op-figs > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.op-figs dt {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+.op-figs dd {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 379px) {
+  .op-figs {
+    column-gap: var(--space-5);
+  }
+  .op-figs dd {
+    font-size: 0.9375rem;
+  }
+}
+.op-distance {
+  padding-bottom: 1px;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+.op-age {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 62ch;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.op-age::before {
+  content: "" / "";
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  translate: 0 1px;
+  border: 1px solid var(--ink-soft);
+  background: repeating-linear-gradient(135deg, var(--ink-soft) 0 1px, transparent 1px 4px);
+}
+.op-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.op-source,
+.op-more {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.op-foot .op-source {
+  margin-block: calc(-1 * var(--space-2));
+}
+
+/* An opinion over a year old: quieter ink, a hatched stub. */
+.op-row[data-old] .op-summary,
+.op-row[data-old] .op-figs dd,
+.op-row[data-old] .op-label,
+.op-row[data-old] .op-code {
+  color: var(--muted);
+}
+.op-row[data-old] .op-summary {
+  font-weight: 400;
+}
+
+/* ── Nasıl okumalı? (the ledger margin) ───────────────────────────────────── */
+.op-explain {
+  display: grid;
+  gap: var(--space-4);
+  border-top: 2px solid var(--ink);
+  padding-top: var(--space-4);
+}
+@media (min-width: 1024px) {
+  .op-explain {
+    border-top: 0;
+    padding-top: var(--space-1);
+    border-left: 2px solid var(--ink);
+    padding-left: var(--space-7);
+  }
+}
+.op-explain-title {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.op-explain-sub {
+  margin-top: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.op-terms,
+.op-glossary {
+  display: grid;
+  gap: var(--space-3);
+}
+.op-terms dt,
+.op-glossary dt {
+  font-weight: 700;
+  color: var(--ink);
+}
+.op-terms dd,
+.op-glossary dd,
+.op-explain-notes p {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.op-terms > div {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--brand);
+}
+.op-glossary {
+  gap: var(--space-2);
+}
+.op-glossary > div {
+  display: grid;
+  gap: 1px;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.op-glossary dt {
+  font-size: 0.9375rem;
+}
+.op-explain-notes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ── The block on a share's price page ────────────────────────────────────── */
+.op-block {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  min-width: 0;
+  border-top: 2px solid var(--ink);
+  padding-top: var(--space-4);
+}
+.op-block > * {
+  max-width: 100%;
+}
+.op-block-lead {
+  max-width: 62ch;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.op-block-sub {
+  margin-top: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.op-list--block {
+  width: 100%;
+  border-top: 1px solid var(--ink);
+}
+.op-list--block .op-row {
+  padding-block: var(--space-4);
+}
+.op-target-note {
+  max-width: 62ch;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* One source's count: a sentence, the split, the ruler, the source. */
+.op-cons-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6) var(--space-10);
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .op-cons-list {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+}
+.op-cons {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.op-cons-counts {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--ink);
+}
+.op-cons-targets {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.op-cons-src {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.op-split {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+.op-split span {
+  flex-basis: 0;
+  min-width: 4px;
+}
+.op-split [data-k="positive"] {
+  background: var(--ink);
+}
+.op-split [data-k="neutral"] {
+  background: repeating-linear-gradient(135deg, var(--ink-soft) 0 1.5px, transparent 1.5px 4px);
+  box-shadow: inset 0 0 0 1px var(--ink-soft);
+}
+.op-split [data-k="negative"] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.op-ruler {
+  position: relative;
+  height: 34px;
+  margin-top: var(--space-1);
+}
+.op-ruler::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  border-top: 1px solid var(--hairline);
+}
+.op-ruler-span {
+  position: absolute;
+  top: 20px;
+  height: 5px;
+  background: color-mix(in oklab, var(--ink) 28%, transparent);
+  border-inline: 2px solid var(--ink);
+}
+.op-ruler-mid {
+  position: absolute;
+  top: 15px;
+  width: 2px;
+  height: 15px;
+  translate: -1px 0;
+  background: var(--ink);
+}
+.op-ruler-today {
+  position: absolute;
+  top: 17px;
+  width: 11px;
+  height: 11px;
+  translate: -5.5px 0;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--brand);
+}
+.op-ruler-word {
+  position: absolute;
+  bottom: 13px;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand);
+  white-space: nowrap;
+}
+.op-ruler-word[data-edge="end"] {
+  left: auto;
+  right: -4px;
+  translate: none;
+}
+.op-ruler-word[data-edge="start"] {
+  left: -4px;
+  translate: none;
+}
+
+/* On a share's own page the row has no share column: the day and the change share one line. */
+.op-row[data-bare] .op-stub {
+  display: block;
+}
+.op-row[data-bare] .op-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  text-align: left;
+}

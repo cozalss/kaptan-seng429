@@ -100,6 +100,11 @@ def actor_parts(actor: str | None) -> tuple[str, str]:
     return (SYSTEM, SYSTEM_PARTS.get(actor[7:], ""))
 
 
+def _watched_code(entry: Entry) -> str:
+    """The symbol a markets-page star was about (AAPL, BTC), or a plain word when the record has none."""
+    return _str(entry["payload"].get("code")) or "bir sembol"
+
+
 def audit_company(entry: Entry, issuers: Issuers) -> str:
     """The company a record is about, as a reader says it ("Örnek Enerji"), or the bare ticker."""
     payload = entry["payload"]
@@ -317,6 +322,8 @@ PHRASES: Final[dict[str, Phrase]] = {
     "backup.requested": lambda _e, _x: "Hemen yedek alınmasını istedin.",
     "watchlist.added": lambda _e, what: f"{_upper_first(what)} şirketini izleme listene ekledin.",
     "watchlist.removed": lambda _e, what: f"{_upper_first(what)} şirketini izleme listenden çıkardın.",
+    "market_watch.added": lambda e, _x: f"İzlediklerine ekledin: {_watched_code(e)}.",
+    "market_watch.removed": lambda e, _x: f"İzlediklerinden çıkardın: {_watched_code(e)}.",
     "kill_switch.wait_waived": lambda _e, _x: "Yeniden başlatma için beklemedin; bu da kayda geçti.",
     "suggestion.held": lambda _e, what: f"{what} için “Tut” dedin.",
     "suggestion.skipped": lambda _e, what: f"{what} önerisini geçtin.",

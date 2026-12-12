@@ -1,0 +1,64 @@
+{
+ "quoteSummary": {
+  "result": [
+   {
+    "recommendationTrend": {
+     "trend": [
+      {
+       "period": "0m",
+       "strongBuy": 1,
+       "buy": 3,
+       "hold": 1,
+       "sell": 0,
+       "strongSell": 0
+      },
+      {
+       "period": "-1m",
+       "strongBuy": 1,
+       "buy": 1,
+       "hold": 1,
+       "sell": 0,
+       "strongSell": 0
+      }
+     ],
+     "maxAge": 86400
+    },
+    "financialData": {
+     "maxAge": 86400,
+     "currentPrice": {
+      "raw": 33.48,
+      "fmt": "33.48"
+     },
+     "targetHighPrice": {
+      "raw": 48.0,
+      "fmt": "48.00"
+     },
+     "targetLowPrice": {
+      "raw": 40.0,
+      "fmt": "40.00"
+     },
+     "targetMeanPrice": {
+      "raw": 45.1,
+      "fmt": "45.10"
+     },
+     "targetMedianPrice": {
+      "raw": 45.0,
+      "fmt": "45.00"
+     },
+     "recommendationMean": {
+      "raw": 2.1,
+      "fmt": "2.10"
+     },
+     "recommendationKey": "buy",
+     "numberOfAnalystOpinions": {
+      "raw": 5,
+      "fmt": "5",
+      "longFmt": "5"
+     },
+     "financialCurrency": "USD"
+    }
+   }
+  ],
+  "error": null
+ }
+}
