@@ -122,7 +122,9 @@ function Crumbs({ q }: { q: MarketQuote }) {
 
 function Detail({ q, failing, onRetry }: { q: MarketQuote; failing: boolean; onRetry: () => void }) {
   const nowMs = useNow(30_000) ?? currentTimeMs();
-  const [range, setRange] = useState<ChartRange>(() => defaultRange(q, currentTimeMs()));
+  // Until a range is picked, the default follows the server's clock: the first render may still read the browser's.
+  const [picked, setPicked] = useState<ChartRange | null>(null);
+  const range = picked ?? defaultRange(q, nowMs);
   const share = q.segment === "bist";
   return (
     <div className="md-screen">
@@ -132,7 +134,7 @@ function Detail({ q, failing, onRetry }: { q: MarketQuote; failing: boolean; onR
         <section className="md-main" aria-label="Fiyat">
           <PriceHead q={q} nowMs={nowMs} failing={failing} onRetry={onRetry} />
           <RangeLine key={range} q={q} range={range} />
-          <RangeTabs value={range} onChange={setRange} />
+          <RangeTabs value={range} onChange={setPicked} />
         </section>
         <aside className="md-side" aria-label={share ? "KAPtan" : "Hakkında"}>
           {share ? <KaptanBlock q={q} nowMs={nowMs} /> : <AboutBlock q={q} />}

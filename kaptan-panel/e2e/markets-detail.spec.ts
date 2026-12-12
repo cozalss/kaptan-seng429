@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { IS_API } from "./backend";
 import { loginApi, seedMock, trackErrors } from "./helpers";
 
 /** One instrument's price page (/piyasalar/[segment]/[kod]) on the test double: BIST, US, crypto, FX; chart and pins. */
@@ -10,6 +11,9 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
+
+/** A coin outside the watch list: the double's made-up FRZN; the backend only knows its catalog's coins. */
+const UNWATCHED_COIN = IS_API ? "ETH" : "FRZN";
 
 const slider = (page: Page) => page.getByRole("slider", { name: /^Fiyat çizgisi/ });
 
@@ -89,7 +93,7 @@ test.describe("Piyasalar · one instrument", () => {
   });
 
   test("the star adds to and takes off the watch list, and the page remembers", async ({ page }) => {
-    await open(page, "/piyasalar/kripto/FRZN");
+    await open(page, `/piyasalar/kripto/${UNWATCHED_COIN}`);
     const star = page.getByRole("button", { name: /^(İzlemeye al|İzliyorsun)$/ });
     const before = await star.getAttribute("aria-pressed");
     await star.click();

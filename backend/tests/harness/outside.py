@@ -23,6 +23,7 @@ import httpx
 
 from kaptan.alerts import channels
 from kaptan.markets import net as markets_net
+from kaptan.markets.sessions import NEW_YORK, NYSE_EARLY_CLOSE, NYSE_HOLIDAYS, US_CLOSE, US_EARLY_CLOSE, US_OPEN
 from kaptan.telegram import botapi, service
 from kaptan.telegram.runner import poll_once
 
@@ -116,8 +117,11 @@ def install(outside: Outside, *, pool: Callable[[], Any], clock: Callable[[], da
 
 
 # ── Piyasalar (kaptan.markets): Yahoo, Binance and gold-api answered in-process ──────────────────────────────────
-#: Symbols starting with this are unknown to the fake providers (a mistyped symbol → 404 `not_found`).
-UNKNOWN_PREFIX: Final = "ZZ"
+#: Symbols starting with these are unknown to the fake providers (a mistyped symbol → 404 `not_found`); "YOK" is
+#: Turkish for "there is none", the panel's test double's unknown code (YOKBU) too.
+UNKNOWN_PREFIXES: Final = ("ZZ", "YOK")
+#: How far back the fake looks for the last New York session (a long weekend plus a holiday fits).
+US_LOOKBACK_DAYS: Final = 10
 FAKE_FX: Final = {"TRY=X": 51.15, "EURTRY=X": 55.16, "GBPTRY=X": 66.10, "GC=F": 3743.7}
 FAKE_POINTS: Final = 40
 FAKE_STEP_S: Final = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1wk": 604800, "1w": 604800}
@@ -161,6 +165,18 @@ def _yahoo_row(symbol: str, at: datetime) -> dict[str, Any]:
     }
 
 
+def us_last_trade(now: datetime) -> datetime:
+    """`now` while New York trades, else the last regular close: Yahoo's `regularMarketTime` outside the session."""
+    local = now.astimezone(NEW_YORK)
+    day = local.date()
+    for _ in range(US_LOOKBACK_DAYS):
+        if day.weekday() < 5 and day not in NYSE_HOLIDAYS and datetime.combine(day, US_OPEN, NEW_YORK) <= local:
+            close = datetime.combine(day, US_EARLY_CLOSE if day in NYSE_EARLY_CLOSE else US_CLOSE, NEW_YORK)
+            return min(local, close).astimezone(now.tzinfo)
+        day -= timedelta(days=1)
+    return now
+
+
 def _closes(symbol: str, n: int) -> list[float]:
     price = fake_level(symbol)
     return [round(price * (1 + ((i * 7 + zlib.crc32(symbol.encode())) % 11 - 5) / 400), 4) for i in range(n)]
@@ -174,10 +190,16 @@ class FakeMarkets:
     calls: list[str] = field(default_factory=list)
 
     def _known(self, symbols: list[str]) -> list[str]:
-        return [s for s in symbols if s and not s.startswith(UNKNOWN_PREFIX)]
+        return [s for s in symbols if s and not s.startswith(UNKNOWN_PREFIXES)]
 
     def _quote_time(self, symbol: str) -> datetime:
-        return self.clock() - timedelta(minutes=15 if symbol.endswith(".IS") else 0)
+        """BIST 15 minutes late, FX and futures now, a US share or index at its last regular trade (as Yahoo)."""
+        now = self.clock()
+        if symbol.endswith(".IS"):
+            return now - timedelta(minutes=15)
+        if "=" in symbol:
+            return now
+        return us_last_trade(now)
 
     def yahoo(self, request: httpx.Request) -> httpx.Response:
         path, params = request.url.path, request.url.params
@@ -206,7 +228,7 @@ class FakeMarkets:
         return {"symbol": symbol, "response": [body]}
 
     def _chart(self, symbol: str, interval: str) -> httpx.Response:
-        if symbol.startswith(UNKNOWN_PREFIX):
+        if symbol.startswith(UNKNOWN_PREFIXES):
             return httpx.Response(404, json={"chart": {"result": None, "error": {"code": "Not Found"}}})
         step = FAKE_STEP_S.get(interval, 300)
         end = int(self.clock().timestamp())
@@ -291,7 +313,7 @@ class FakeOpinions:
         if "/v10/finance/quoteSummary/" in path:
             symbol = path.rsplit("/", 1)[-1]
             self.calls.append(f"yahoo:{symbol}")
-            if symbol.startswith(UNKNOWN_PREFIX):
+            if symbol.startswith(UNKNOWN_PREFIXES):
                 return httpx.Response(404, json={"quoteSummary": {"result": None, "error": {"code": "Not Found"}}})
             name = "y_summary_bist.json" if symbol.endswith(".IS") else "y_summary_us.json"
             return httpx.Response(200, json=json.loads(_opinion_page(name)))
