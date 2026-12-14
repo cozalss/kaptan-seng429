@@ -82,7 +82,9 @@ def build_live_provider(
     store: KVStore | None = None,
     http: httpx.AsyncClient | None = None,
     models: ModelsConfig | None = None,
+    use_cache: bool = True,
 ) -> LiveProvider:
+    """`use_cache=False`: no response cache at all (kaptan.simulation: a simulation neither reads nor fills it)."""
     models = models or default_models()
     kv: KVStore = store or (RedisStore(redis) if redis is not None else MemoryStore())
     http = http or httpx.AsyncClient(limits=HTTP_LIMITS, headers={"User-Agent": "kaptan-backend/0.1"})
@@ -121,5 +123,5 @@ def build_live_provider(
         providers=providers,
         guard=GuardProvider(guard_client, models.guard),
         budget=budget,
-        cache=ResponseCache(kv, ttl_s=settings.llm_cache_ttl_s),
+        cache=ResponseCache(kv, ttl_s=settings.llm_cache_ttl_s) if use_cache else None,
     )

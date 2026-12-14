@@ -11,7 +11,7 @@ export function detailsMeta(card: ApprovalCard, explain: Explain | null): string
 }
 
 /** The steps of a run in words: the internal names of the pipeline stay off the screen. */
-const STEP_WORDS: Readonly<Record<NodeName, string>> = {
+export const STEP_WORDS: Readonly<Record<NodeName, string>> = {
   route: "Haberin yönü belirlendi",
   pre_gate: "Ön eleme",
   guard: "Metin güvenlik kontrolü",
@@ -75,7 +75,7 @@ export function Details({ card, explain }: { card: ApprovalCard; explain: Explai
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+export function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
       <h3 className="mb-2 text-[16px] leading-6 font-semibold text-ink">{title}</h3>
@@ -84,7 +84,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ ok, code, text, aside }: { ok: boolean; code: string; text: string; aside: string }) {
+export function Row({ ok, code, text, aside }: { ok: boolean; code: string; text: string; aside: string }) {
   return (
     <li className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-2.5 py-2.5 text-dense">
       <span aria-label={ok ? "geçti" : "geçmedi"} className={cn("pt-px font-semibold", ok ? "text-gain" : "text-north")}>

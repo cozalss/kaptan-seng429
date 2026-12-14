@@ -47,6 +47,7 @@ from kaptan.api.routers import (
     risk,
     runs,
     signals,
+    simulation,
     sse,
     telegram,
     tickets,
@@ -95,6 +96,7 @@ ROUTERS: Final = (
     basket.router,  # /me/month-basket: the monthly MLV list (faktor-stratejileri.md)
     markets.router,  # /markets/*: Piyasalar (BIST, ABD, kripto, döviz & altın), the in-memory market hub
     opinions.router,  # /markets/opinions*: Kurumlar ne diyor? (houses' published opinions, database only)
+    simulation.router,  # /simulation/*: a typed-in notice through the real graph, nothing recorded (unlisted page)
 )
 
 

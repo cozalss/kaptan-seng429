@@ -62,6 +62,7 @@ Tek uygulama, tek kullanıcı. Üstte menü yok; altta ya da yanda sekmeler yok,
 | `/gecmis` · **Geçmiş** | Olan her şey, okunabilir bir zaman çizelgesinde. Üstte "Kayıtlar sağlam mı?" kontrolü. |
 | `/ayarlar` · **Ayarlar** | Limitlerin, parolan, çıkış ve "KAPtan nasıl çalışır". |
 | `/login` | Tek parola. Giriş sonrası ana sayfaya gidersin. |
+| `/simulation` · **Simülasyon** (menüde yok) | Sunum için: bir KAP bildirimi yaz ya da hazır örnek seç, gerçek ajanların, kuralların ve risk kapısının onu adım adım nasıl karara bağladığını izle. Hiçbir şey kaydedilmez. |
 | `/` | Tanıtım sayfası. |
 
 KAPtan'da durdurma düğmesi ve kendiliğinden devreye giren bir fren yoktur. Karar her zaman senindir; ne zaman
@@ -304,6 +305,13 @@ Bilgisayarında Docker Desktop kurulu ve açık olmalı. Terminal bilmen gerekme
 
 Yedekten dönmek için `geri-yukle.ps1`, güncellemek için `baslat.cmd -Guncelle`. Hepsi, ne paraya mal olduğu ve sık
 sorunlar [`docs/ops/RUNBOOK.md`](docs/ops/RUNBOOK.md) içinde.
+
+### Simülasyon (sunum için)
+
+Giriş yaptıktan sonra `http://localhost:3100/simulation`. Bildirim gerçek grafikten, gerçek modelden ve kurallardan
+geçer; veritabanına, onay kuyruğuna, Geçmiş'e hiçbir şey yazılmaz, emir ve bildirim oluşmaz. Model çağrıları gerçektir
+ve günlük kotadan düşer. Sayfanın üstündeki hazırlık satırı model anahtarını, hisse evrenini ve geçmiş arşivi gösterir.
+Veri hazırlığı, anahtarlar ve sınırlamalar: [`docs/ops/SIMULASYON.md`](docs/ops/SIMULASYON.md).
 
 ### Geliştirici için
 

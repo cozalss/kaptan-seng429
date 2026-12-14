@@ -57,6 +57,7 @@ KAPtan'ın yazılı belgeleri burada. KAPtan bir kişi içindir ve yalnızca tek
 |---|---|
 | [`ops/RUNBOOK.md`](ops/RUNBOOK.md) | Başlat/durdur, Postgres yedeği ve geri yükleme, durdurmadan sonra yeniden başlatma, denetim zinciri doğrulama, anahtar döndürme, sık sorunlar |
 | [`ops/SOPS-AGE.md`](ops/SOPS-AGE.md) | Sırların SOPS + age ile şifrelenmesi |
+| [`ops/SIMULASYON.md`](ops/SIMULASYON.md) | Simülasyon ekranı (`/simulation`): yalıtım, çalıştırma, veri hazırlığı, anahtarlar, sınırlamalar |
 | [`../docker-compose.yml`](../docker-compose.yml) | Bütün sistem tek komutla (yerel, demo günü) |
 | [`../backend/docker-compose.prod.yml`](../backend/docker-compose.prod.yml) · [`../backend/prod.env.example`](../backend/prod.env.example) | Üretim biçimli yığın ve her ortam değişkeni |
 

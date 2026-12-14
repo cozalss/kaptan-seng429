@@ -287,6 +287,31 @@ Panelin "KAPtan gerçekten çalışıyor mu?" sorusu. Şemalar `src/lib/domain/s
   `gain_try` = dönem sonu değer − dönem başı değer − dışarıdan giren/çıkan para; `realized_try` defterden ortalama maliyetle yeniden
   hesaplanır; `unrealized_try` yalnızca içinde bulunulan dönemde.
 
+### 3.7 Simülasyon (menüde yok: `/simulation`)
+
+Sunum ve deneme için: elle yazılan ya da hazır örnekten gelen bir KAP bildirimi **gerçek** ajan grafiğinden, gerçek
+modelden ve kural motorundan geçer, ama **hiçbir şey kaydedilmez**. Şemalar `src/lib/domain/simulation.ts`, arka uç
+`kaptan.simulation` ve `api/routers/simulation.py`. Oturum gerekir (yoksa `401`).
+
+| Yöntem | Yol | İstek | Yanıt |
+|---|---|---|---|
+| GET | `/simulation/options` | — | `SimulationOptions` = `{subjects[{subject, route}]}`: gerçek akışın ajanlara verdiği KAP konuları ve okunacakları yol (`E1`–`E4`, `llm`) |
+| GET | `/simulation/readiness` | — | `SimulationReadiness` = `{model, universe_day, eligible, warming_up, past_disclosures, event_returns, ready}`. Salt okunur (READ ONLY işlem). `model`: bir model anahtarı tanımlı; `eligible`: en son evren gününde uygun hisse (0 ise E3/E4 bildirimleri R03'te durur); `warming_up`: son 2 saatte başlamış, bitmemiş bir ilk hazırlık var; `past_disclosures`: bugünden önceki KAP bildirimleri (benzer geçmiş olayların arşivi); `event_returns`: hesaplanmış olay getirileri (gece işi); `ready` = `model` ve `eligible > 0`. Yalnızca bilgi verir, hiçbir kuralı değiştirmez. `503 db_down` |
+| POST | `/simulation/run` | `SimulationInput` = `{ticker (3–6 harf/rakam), company_name 2–120, subject (options'takilerden), title 3–200, text 20–12000}` | `application/x-ndjson`: her satır bir `SimulationEvent`, olduğu sırada: `{type:"accepted", run_id:"sim-…", received_at, at_ms:0}` → her biten grafik düğümü için `{type:"step", at_ms, step}` → `{type:"result", at_ms, explain: Explain}`; ya da `{type:"error", detail}` (Türkçe cümle, hiçbir şey yazılmadı). `422` geçersiz gövde / bilinmeyen konu, `409 busy` (aynı anda tek simülasyon), `503 no_model` |
+
+- **Yalıtım**: veritabanı bağlantısı yalnızca bu simülasyonun ve her işlemi `READ ONLY` (Postgres yazmayı reddeder);
+  `persist_live`, denetim defteri, tahmin kaydı, gün sayaçları ve model kullanım kaydı hiç çağrılmaz; `ops.agent_feed`
+  satırı yok, SSE yayını yok. Grafik durumu bellekte yeni bir checkpointer'da; onay `interrupt()`'ında durur, devam
+  ettirilmez: `trading.approvals`'a kart, emir ya da fiş düşmez. Explain `run.mode = "demo"`, `run_id` `sim-…`,
+  bildirim numarası hiçbir KAP bildiriminin almadığı bir değer.
+- **Model**: yanıt önbelleği olmayan ayrı bir sağlayıcı (paylaşılan önbelleği ne okur ne doldurur; her adım gerçek
+  çağrı). Sağlayıcıların günlük istek sayaçları bilerek paylaşılır: simülasyon gerçek kotadan düşer.
+- **Zaman çizelgesi**: `at_ms` sunucunun düğüm bittiğinde ölçtüğü gerçek süre; gecikme ve token modelin bildirdiği.
+  Hiçbir süre ya da sonuç uydurulmaz. Panel `record` adımını "Simülasyon sonucu oluşturuldu" diye yazar (Geçmiş'e
+  yazılmaz).
+- **Test kopyası (mock)**: konuları listeler, `readiness` "model yok, evren yok" der; `simulate` `501 not_implemented`
+  döner (ajan ve model yok, sonuç uydurulmaz).
+
 ## 4. Canlı olaylar (SSE)
 
 `POST /sse/ticket` → `GET /api/v1/stream/{feed|desk}?ticket=…&last_event_id=…` (EventSource). Her olay `event:` +

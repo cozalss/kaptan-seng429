@@ -21,6 +21,7 @@ import { WeeklySummary } from "@/lib/domain/weekly";
 import { BackupStatus, PasswordChanged, Preferences } from "@/lib/domain/preferences";
 import { BookResetOut, BrokerFee, MoneyBook, PreviousBook } from "@/lib/solo/money";
 import { HoldResult, Overview } from "@/lib/solo/overview";
+import { SimulationEvent, SimulationOptions, SimulationReadiness } from "@/lib/domain/simulation";
 import { ApiError, unreachableError, type KaptanApi } from "../types";
 import { repairDeep } from "./mojibake";
 
@@ -136,6 +137,61 @@ async function download(path: string): Promise<{ filename: string; blob: Blob }>
   return { filename: named?.[1] ?? "kayitlarim.csv", blob: await res.blob() };
 }
 
+/**
+ * An NDJSON stream from the API (POST /simulation/run): the same sign-in, refresh and error envelope as
+ * `request`, then each line is parsed with `schema` and handed to `onLine` the moment it arrives.
+ */
+async function streamLines<T extends z.ZodType>(schema: T, path: string, init: RequestInit, onLine: (line: z.infer<T>) => void, retried = false): Promise<void> {
+  if (accessToken === null && !retried) retried = !(await refresh());
+  const headers = new Headers(init.headers);
+  const sentToken = accessToken;
+  if (sentToken) headers.set("Authorization", `Bearer ${sentToken}`);
+  if (init.body) headers.set("Content-Type", "application/json");
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: "include", cache: "no-store" });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw unreachableError();
+  }
+  if (res.status === 401 && !retried) {
+    const renewed = accessToken !== null && accessToken !== sentToken;
+    if (renewed || (await refresh())) return streamLines(schema, path, init, onLine, true);
+  }
+  if (!res.ok || !res.body) {
+    const detail = await res.json().catch(() => null);
+    if (isProxyFailure(res, detail)) throw unreachableError();
+    const fallback: Record<number, string> = { 401: "Oturumunun süresi doldu. Yeniden giriş yap.", 409: "Kayıt bu arada değişti.", 422: "Girdi geçersiz.", 429: "Çok fazla istek. Biraz sonra yeniden dene." };
+    throw new ApiError(res.status, typeof detail?.code === "string" ? detail.code : "http", typeof detail?.detail === "string" ? detail.detail : (fallback[res.status] ?? "Sunucu hatası."));
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  const emit = (raw: string) => {
+    if (!raw.trim()) return;
+    let json: unknown;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      throw new ApiError(502, "schema", "Sunucu yanıtı beklenen biçimde değil.");
+    }
+    const parsed = schema.safeParse(repairDeep(json));
+    if (!parsed.success) throw new ApiError(502, "schema", "Sunucu yanıtı beklenen biçimde değil.");
+    onLine(parsed.data);
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let cut = buffer.indexOf("\n");
+    while (cut >= 0) {
+      emit(buffer.slice(0, cut));
+      buffer = buffer.slice(cut + 1);
+      cut = buffer.indexOf("\n");
+    }
+  }
+  emit(buffer);
+}
+
 export function createHttpApi(): KaptanApi {
   const id = encodeURIComponent;
   return {
@@ -170,6 +226,9 @@ export function createHttpApi(): KaptanApi {
     listApprovals: (status = "pending") => request(z.array(ApprovalCard), `/approvals${qs({ status })}`),
     decideApproval: (pid, d) => request(ApprovalCard, `/approvals/${id(pid)}/decision`, post(d)),
     explain: (runId) => request(Explain, `/runs/${id(runId)}/explain`),
+    simulationOptions: () => request(SimulationOptions, "/simulation/options"),
+    simulationReadiness: () => request(SimulationReadiness, "/simulation/readiness"),
+    simulate: (input, onEvent, signal) => streamLines(SimulationEvent, "/simulation/run", { ...post(input), signal }, onEvent),
     listNotes: (pid) => request(z.array(ProposalNote), `/approvals/${id(pid)}/notes`),
     addNote: (pid, body) => request(ProposalNote, `/approvals/${id(pid)}/notes`, post({ body })),
     listTickets: () => request(z.array(OrderTicket), "/tickets"),

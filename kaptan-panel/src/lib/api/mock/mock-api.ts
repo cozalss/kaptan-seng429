@@ -26,6 +26,20 @@ import { createTelegram } from "./telegram";
 import { executeApproved, startLiveTicker } from "./scenarios";
 import * as sel from "./selectors";
 
+/** The backend's kaptan.simulation.run.SUBJECTS with their route (subject_map.v1). */
+const SIMULATION_SUBJECTS: ReadonlyArray<readonly [string, string]> = [
+  ["Payların Geri Alınmasına İlişkin Bildirim", "E1"],
+  ["Pay Geri Alımına İlişkin Bildirim", "E1"],
+  ["Geri Alınan Paylara İlişkin Bildirim", "E1"],
+  ["Pay Alım Satım Bildirimi", "E2"],
+  ["Yeni İş İlişkisi", "E3"],
+  ["İhale Süreci / Sonucu", "E3"],
+  ["Finansal Rapor", "E4"],
+  ["Özel Durum Açıklaması (Genel)", "llm"],
+  ["Haber ve Söylentilere İlişkin Açıklama", "llm"],
+  ["Sermaye Artırımı - Azaltımı İşlemlerine İlişkin Bildirim", "llm"],
+];
+
 export interface MockApiOptions {
   /** The signed-in person (default: the mock's one person); null = signed out → 401. */
   user?: Actor | null;
@@ -89,6 +103,23 @@ export function createMockApi(opts: MockApiOptions = {}): KaptanApi {
       const e = sel.explainFor(db.snapshot, runId);
       if (!e) throw new ApiError(404, "not_found", "Koşu bulunamadı.");
       return ok(e, 260);
+    },
+
+    // The test double has no agent graph and no model: it lists the subjects but never makes a run up.
+    async simulationOptions() {
+      me();
+      return ok({ subjects: SIMULATION_SUBJECTS.map(([subject, route]) => ({ subject, route })) });
+    },
+
+    // No model and no universe here: the readiness line says so instead of pretending the copy could run one.
+    async simulationReadiness() {
+      me();
+      return ok({ model: false, universe_day: null, eligible: 0, warming_up: false, past_disclosures: 0, event_returns: 0, ready: false });
+    },
+
+    async simulate() {
+      me();
+      throw new ApiError(501, "not_implemented", "Simülasyon gerçek arka uçla çalışır: bu test kopyasında ajanlar ve model yok.");
     },
 
     async listApprovals(status = "pending") {
