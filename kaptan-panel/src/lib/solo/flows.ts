@@ -35,12 +35,19 @@ export interface HorizonPoint extends EquityPoint {
   put_in: number;
 }
 
+/** Every closed day (all but the last point, which may be today's live total) carries its own `put_in`. */
+function closesCarryPutIn(series: readonly EquityPoint[]): boolean {
+  return series.length > 0 && series.slice(0, -1).every((p) => p.put_in !== undefined);
+}
+
 /**
- * Each day with the money put in by then. Without the movements (the call failed) every day is
- * measured against today's figure, as before. The last day always agrees with `capitalStart`,
- * which is the figure the rest of the screen states.
+ * Each day with the money put in by then. The backend's own figure per close wins: it knows when a
+ * correction or an undo took effect, which the movement list (amounts in force now) cannot say.
+ * Without it, the movements; without those (the call failed) every day is measured against today's
+ * figure. The last day always agrees with `capitalStart`, the figure the rest of the screen states.
  */
 export function horizonPoints(series: readonly EquityPoint[], movements: readonly MoneyMovement[] | null, capitalStart: number): HorizonPoint[] {
+  if (closesCarryPutIn(series)) return series.map((p) => ({ ...p, put_in: p.put_in ?? capitalStart }));
   if (!movements || series.length === 0) return series.map((p) => ({ ...p, put_in: capitalStart }));
   const last = series[series.length - 1] as EquityPoint;
   const drift = capitalStart - putInAt(movements, last.date);

@@ -12,8 +12,12 @@ from kaptan.domain.schemas._base import IsoDate, IsoDateTime, KModel
 
 
 class EquityPoint(KModel):
+    """A daily close. `put_in`: the money put in as the ledger stood at that close, so `equity − put_in` is the
+    day's gain and a deposit, a withdrawal or a fixed movement is never read as one."""
+
     date: IsoDate
     equity: float
+    put_in: float
 
 
 class Allocation(KModel):

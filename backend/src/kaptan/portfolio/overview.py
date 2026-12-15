@@ -5,7 +5,8 @@
 - cash: the book's cash; equity_now: cash + holdings at their last known price (`kaptan.risk.book`);
   pnl_abs / pnl_pct: equity_now against capital_start (0 % while nothing is put in);
 - prices_as_of: the oldest "known at" time among the prices used (null when no holding has a stored price);
-- equity_series: the daily closes of the person's book (`/portfolio/pnl`, strategy kaptan:v1.1-fwd);
+- equity_series: the daily closes of the person's book (`/portfolio/pnl`, strategy kaptan:v1.1-fwd), each with the
+  money put in as the ledger stood at that close (`put_in`): the home draws `equity − put_in`, never the raw total;
 - allocations: the holdings per ticker at their last price, weight of equity, with their price time;
 - open_suggestions: the pending approval cards (`/approvals`): buy -> "al", sell -> "sat"; `confidence` is the
   card's skeptic size multiplier (1, 0.75, 0.5, 0.25). "tut" (hold) is in the contract for the panel; no
@@ -15,6 +16,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from psycopg import AsyncConnection
@@ -22,8 +24,10 @@ from psycopg import AsyncConnection
 from kaptan.api.errors import ApiError
 from kaptan.approvals.reads import list_cards
 from kaptan.audit.writer import AuditDraft, append
+from kaptan.portfolio import ledger
 from kaptan.portfolio.pnl import LIVE_STRATEGY, list_pnl
 from kaptan.portfolio.positions import list_positions
+from kaptan.prices.calendar import close_known_at
 from kaptan.risk.book import own_book
 
 
@@ -48,6 +52,20 @@ def _allocations(positions: list[dict[str, Any]], equity: float) -> list[dict[st
             }
         )
     return sorted(out, key=lambda a: -a["amount"])
+
+
+def _series(points: list[dict[str, Any]], steps: list[tuple[datetime, Decimal]]) -> list[dict[str, Any]]:
+    """Each close with the money put in as that close knew it (`pnl_eod` marks the book at `close_known_at`).
+    `equity − put_in` is then that day's gain: a deposit, a withdrawal, a corrected or an undone movement moves both
+    by the same lira on the same day, so none draws a step on the home's line. `points` come oldest first."""
+    out, put_in, i = [], Decimal(0), 0
+    for p in points:
+        close = close_known_at(p["d"])
+        while i < len(steps) and steps[i][0] <= close:
+            put_in += steps[i][1]
+            i += 1
+        out.append({"date": p["d"], "equity": float(p["equity"]), "put_in": float(put_in)})
+    return out
 
 
 def _suggestions(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -97,7 +115,7 @@ async def me_overview(conn: AsyncConnection[Any], *, now: datetime) -> dict[str,
         "pnl_abs": pnl_abs,
         "pnl_pct": round(pnl_abs / put_in, 6) if put_in > 0 else 0.0,
         "prices_as_of": min(times) if times else None,
-        "equity_series": [{"date": p["d"], "equity": float(p["equity"])} for p in series],
+        "equity_series": _series(series, await ledger.capital_steps(conn)),
         "allocations": allocations,
         "open_suggestions": _suggestions(await list_cards(conn, now=now)),
     }

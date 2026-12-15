@@ -22,7 +22,7 @@ async def test_overview_on_the_demo_day(client: httpx.AsyncClient) -> None:
     status = (await client.get("/api/v1/risk/status", headers=bearer(token))).json()
     assert body["equity_now"] == status["equity"]
     assert body["pnl_abs"] == pytest.approx(body["equity_now"] - body["capital_start"])
-    assert body["equity_series"] and all(set(p) == {"date", "equity"} for p in body["equity_series"])
+    assert body["equity_series"] and all(set(p) == {"date", "equity", "put_in"} for p in body["equity_series"])
     pending = (await client.get("/api/v1/approvals", headers=bearer(token))).json()
     assert [s["id"] for s in body["open_suggestions"]] == [c["proposal_id"] for c in pending]
     assert {s["action"] for s in body["open_suggestions"]} <= {"al", "sat"}

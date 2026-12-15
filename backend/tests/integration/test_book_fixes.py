@@ -19,6 +19,7 @@ from kaptan.portfolio import export, fee, fresh_start, money
 from kaptan.portfolio.overview import me_overview
 from kaptan.portfolio.positions import list_positions
 from kaptan.risk.book import own_book
+from kaptan.risk.pnl_eod import run_pnl_eod
 from kaptan.risk.status import risk_status
 from tests.integration.order_support import DECIDE_AT, KRGCL, RISK_OFFICER, approve, desk, empty_book, history, one
 
@@ -70,6 +71,29 @@ async def test_the_starting_money_can_be_corrected_up_and_down_and_it_is_not_a_g
     with pytest.raises(ApiError) as same:
         await money.correct_movement(desk, start, MovementCorrectInput(amount_try=40_000), RISK_OFFICER, now=NOW)
     assert same.value.code == "no_change"
+
+
+async def test_each_close_carries_the_money_put_in_as_the_ledger_knew_it_that_day(desk: DictConn) -> None:
+    """A start typed as 1 000 and corrected to 1 000 000 days later, plus a withdrawal undone the same day: the old
+    closes were taken with 1 000 put in, so each point carries that day's figure and no fix reads as a gain or a loss
+    (the home draws equity − put_in)."""
+    await empty_book(desk)
+    friday = NOW - timedelta(days=3)
+    book = await money.add_money(desk, MoneyInput(kind="start", amount_try=1_000), RISK_OFFICER, now=friday)
+    assert book.body is not None
+    await run_pnl_eod(desk, friday.date())
+    await money.correct_movement(
+        desk, _id(book.body, "start"), MovementCorrectInput(amount_try=1_000_000), RISK_OFFICER, now=NOW
+    )
+    out = await money.add_money(desk, MoneyInput(kind="withdrawal", amount_try=55_555), RISK_OFFICER, now=NOW)
+    assert out.body is not None
+    await money.undo_movement(desk, _id(out.body, "withdrawal"), RISK_OFFICER, now=NOW + timedelta(minutes=1))
+    await run_pnl_eod(desk, NOW.date())
+    overview = await me_overview(desk, now=NOW + timedelta(days=1))
+    assert overview["equity_series"] == [
+        {"date": friday.date(), "equity": 1_000.0, "put_in": 1_000.0},
+        {"date": NOW.date(), "equity": 1_000_000.0, "put_in": 1_000_000.0},
+    ]
 
 
 async def test_a_correction_may_not_push_free_cash_below_zero(desk: DictConn) -> None:

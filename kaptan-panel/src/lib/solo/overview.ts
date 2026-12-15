@@ -8,7 +8,11 @@ import { z } from "zod";
 export const SuggestionAction = z.enum(["al", "tut", "sat"]);
 export type SuggestionAction = z.infer<typeof SuggestionAction>;
 
-export const EquityPoint = z.object({ date: z.string().min(10), equity: z.number() });
+/**
+ * A daily close. `put_in`: the money put in as the backend's ledger stood at that close, so a
+ * deposit, a withdrawal or a fixed movement is never read as a gain (absent: older backend, mock).
+ */
+export const EquityPoint = z.object({ date: z.string().min(10), equity: z.number(), put_in: z.number().optional() });
 export type EquityPoint = z.infer<typeof EquityPoint>;
 
 export const Allocation = z.object({

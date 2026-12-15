@@ -125,7 +125,8 @@ export function SoloLoginScreen({ next }: { next: string | null }) {
     <div data-solo className="scene text-ink">
       <header className="u-page flex h-[72px] shrink-0 items-center justify-between gap-4">
         <Wordmark className="solo-wordmark h-10 w-auto" />
-        <a href="/" className="inline-flex min-h-11 items-center gap-1.5 text-dense font-medium text-ink underline decoration-rule-ui underline-offset-4 hover:decoration-ink">
+        {/* Not "/": on a person's own install "/" opens the tool (proxy.ts), which is this very screen. */}
+        <a href="/index.html" className="inline-flex min-h-11 items-center gap-1.5 text-dense font-medium text-ink underline decoration-rule-ui underline-offset-4 hover:decoration-ink">
           Tanıtım sayfası
         </a>
       </header>

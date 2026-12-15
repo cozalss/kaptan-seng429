@@ -96,4 +96,18 @@ describe("homeSeries", () => {
     expect(line.map((p) => p.equity)).toEqual([105_000, 105_400, 105_400]);
     expect(line.map((p) => p.date)).toEqual(["2026-11-09", "2026-11-10", "2026-11-11"]);
   });
+
+  it("trusts each close's own put_in: a start corrected from 1.000 to 1.000.000 is not a fall", () => {
+    // The live book: the start typed as 1.000, corrected weeks later; a withdrawal made and undone.
+    const closes = [
+      { date: "2026-11-23", equity: 1_000, put_in: 1_000 },
+      { date: "2026-12-11", equity: 1_000, put_in: 1_000 },
+      { date: "2026-12-14", equity: 1_000_000, put_in: 1_000_000 },
+    ];
+    const start = { ...mv("start", 1_000_000, "2026-11-21T19:36:39.000Z"), status: "corrected" as const, original_amount_try: 1_000, changed_at: "2026-12-12T10:34:03.000Z" };
+    const undone = { ...mv("withdrawal", 55_555, "2026-12-12T10:41:49.000Z"), status: "undone" as const, changed_at: "2026-12-14T09:41:28.000Z" };
+    // Today a buy cost 693 ₺ (price and commission): the only move on the line.
+    const line = homeSeries(closes, [undone, start], "2026-12-15", 999_307, 1_000_000);
+    expect(line.map((p) => p.equity)).toEqual([1_000_000, 1_000_000, 1_000_000, 999_307]);
+  });
 });

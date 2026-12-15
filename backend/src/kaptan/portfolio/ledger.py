@@ -57,6 +57,11 @@ SELECT flow_try, equity_before FROM trading.book_ledger
    AND occurred_at <= %(until)s AND (%(after)s::timestamptz IS NULL OR occurred_at > %(after)s)
  ORDER BY occurred_at, id
 """
+CAPITAL_STEPS_SQL: Final = """
+SELECT greatest(occurred_at, recorded_at) AS at, capital_delta FROM trading.book_ledger
+ WHERE capital_delta <> 0 AND book_no = (SELECT max(no) FROM trading.book_epochs)
+ ORDER BY 1, id
+"""
 TRADES_SQL: Final = """
 SELECT count(*) AS n FROM trading.book_ledger
  WHERE kind IN ('buy', 'sell') AND occurred_at >= %s AND occurred_at < %s
@@ -172,6 +177,13 @@ async def flows(conn: AsyncConnection[Any], after: datetime | None, until: datet
         Flow(Decimal(r["flow_try"]), None if r["equity_before"] is None else Decimal(r["equity_before"]))
         for r in await _rows(conn, FLOWS_SQL, {"after": after, "until": until})
     ]
+
+
+async def capital_steps(conn: AsyncConnection[Any]) -> list[tuple[datetime, Decimal]]:
+    """Every change to the money put in, oldest first, at the moment it was both in force and known (a row recorded
+    after its date, such as a holding entered with a past purchase day, counts from when it was recorded: a close
+    taken before that never saw it)."""
+    return [(r["at"], Decimal(r["capital_delta"])) for r in await _rows(conn, CAPITAL_STEPS_SQL, ())]
 
 
 async def trades_between(conn: AsyncConnection[Any], start: datetime, end: datetime) -> int:

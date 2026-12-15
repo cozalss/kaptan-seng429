@@ -39,7 +39,9 @@ async def risk_status(conn: AsyncConnection[Any], now: datetime) -> dict[str, An
         quota_rows = await cur.fetchall()
     book = await own_book(conn, now)
     equity, peak = js_round(float(book.equity)), float(js_round(float(book.peak_equity)))
-    daily, drawdown = round(float(book.daily_pnl_pct), 5), round(float(book.drawdown_pct), 5)
+    # 8 places: the panel turns the day's % back into lira (equity − equity / (1 + pct)); at 5 places a 693 ₺ day
+    # on a 1 000 000 ₺ book read as 690 ₺. 1e-8 keeps that to the kuruş on any book under 1 000 000 000 ₺.
+    daily, drawdown = round(float(book.daily_pnl_pct), 8), round(float(book.drawdown_pct), 5)
     return {
         "daily_pnl_pct": daily,
         "drawdown_pct": drawdown,
