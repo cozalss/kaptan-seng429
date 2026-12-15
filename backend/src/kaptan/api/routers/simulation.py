@@ -28,6 +28,7 @@ from kaptan.agents.tools import NoTools
 from kaptan.api.deps import CurrentUser, SettingsDep
 from kaptan.api.errors import ApiError
 from kaptan.domain.schemas._base import KModel, Ticker
+from kaptan.simulation.check import NOT_A_NOTICE, issuer_name, looks_like_a_notice, unknown_ticker_sentence
 from kaptan.simulation.readiness import read_readiness
 from kaptan.simulation.run import SUBJECTS, Notice, SimDeps, simulate, subject_options
 
@@ -107,11 +108,30 @@ async def readiness(request: Request, user: CurrentUser, settings: SettingsDep) 
         raise ApiError(503, "db_down", DB_DOWN) from exc
 
 
+async def _checked(request: Request, body: SimulationIn) -> Notice:
+    """The front door (kaptan.simulation.check): a known company, a text that reads like a notice; no model call yet."""
+    from psycopg import Error as PgError
+    from psycopg_pool import PoolTimeout
+
+    if not looks_like_a_notice(body.text):
+        raise ApiError(422, "not_a_notice", NOT_A_NOTICE)
+    try:
+        async with request.app.state.pool.connection(timeout=3.0) as conn:
+            name = await issuer_name(conn, body.ticker)
+    except (PgError, PoolTimeout, OSError) as exc:
+        raise ApiError(503, "db_down", DB_DOWN) from exc
+    if name is None:
+        raise ApiError(422, "unknown_ticker", unknown_ticker_sentence(body.ticker))
+    return Notice(body.ticker, name, body.subject, body.title, body.text)
+
+
 @router.post("/simulation/run")
-async def run(body: SimulationIn, user: CurrentUser, settings: SettingsDep, deps: SimDepsDep) -> StreamingResponse:
+async def run(
+    request: Request, body: SimulationIn, user: CurrentUser, settings: SettingsDep, deps: SimDepsDep
+) -> StreamingResponse:
     if _lock.locked():
         raise ApiError(409, "busy", BUSY)
-    notice = Notice(body.ticker, body.company_name, body.subject, body.title, body.text)
+    notice = await _checked(request, body)
     now = datetime.now(UTC)
 
     async def lines() -> AsyncIterator[str]:

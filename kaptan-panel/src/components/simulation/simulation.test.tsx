@@ -8,7 +8,9 @@ import { mockApi, renderWithApi } from "@/components/solo/money.test-utils";
 import { SimulationScreen, reduce } from "./simulation-screen";
 import { applyEvent, EMPTY_LOG, outcomeWords, stageViews, type RunLog } from "./stages";
 import { readinessFacts } from "./readiness";
+import { looksLikeANotice } from "./notice-form";
 import { RuleChain } from "./rule-chain";
+import { SAMPLES } from "./samples";
 import { Timeline } from "./timeline";
 import { waterfallBars } from "./waterfall";
 
@@ -183,6 +185,28 @@ describe("stages", () => {
     expect(screen.getByText("kararı verdi").closest("p")).toHaveTextContent("EDGE.edge_cost kararı verdi");
     expect(screen.getByText("-0,9×")).toBeInTheDocument();
     expect(screen.getByText("≥ 1,5×")).toBeInTheDocument();
+  });
+
+  it("a text the Reader could not read as such a notice says so, never 'Beklemede'", async () => {
+    const explain = await e3(mockApi({ fresh: false }));
+    const lost: Explain = {
+      ...explain,
+      run: { ...explain.run, outcome: "HOLD" },
+      approval: null,
+      reader: { ...explain.reader!, status: "abstain", abstain: { reason: "out_of_scope", detail_tr: "Pay geri alımı ile ilgili olgusal bilgi yok." } },
+    };
+    const words = outcomeWords(lost);
+    expect(words.title).toBe("Bildirim anlaşılmadı");
+    expect(words.why[0]).toBe("Pay geri alımı ile ilgili olgusal bilgi yok.");
+    const by = Object.fromEntries(stageViews(logOf(eventsOf(lost))).map((v) => [v.key, v]));
+    expect(by.llm?.status).toBe("stopped");
+    expect(by.rules?.status).toBe("done");
+  });
+
+  it("the form refuses text that is not a notice before anything is sent", () => {
+    expect(looksLikeANotice("fenerbahçe şampiyon olucak mı bu arada sa")).toBe(false);
+    expect(looksLikeANotice(SAMPLES.find((s) => s.id === "sozlesme")!.input.text)).toBe(true);
+    expect(SAMPLES.every((s) => looksLikeANotice(s.input.text))).toBe(true);
   });
 
   it("a stream that closes without a result or an error is a cut connection, not a finished run", () => {

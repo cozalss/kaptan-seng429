@@ -81,6 +81,18 @@ export function applyEvent(log: RunLog, e: SimulationEvent): RunLog {
 
 const ANALYST_EVENTS = new Set(["E1", "E2", "E3", "E4"]);
 
+/** The Reader's reasons that mean "this text is not such a notice", not "a figure is missing". */
+const NOT_UNDERSTOOD = new Set(["out_of_scope", "suspected_injection", "insufficient_text"]);
+
+/**
+ * The Reader read the text and found no notice of this kind in it (typed nonsense, another subject, an order to the
+ * model): its own sentence, or null. Then the run did not wait for anything: it had nothing to decide on.
+ */
+export function notUnderstood(e: Explain): string | null {
+  const a = e.reader?.status === "abstain" ? e.reader.abstain : null;
+  return a && NOT_UNDERSTOOD.has(a.reason) && e.run.outcome !== "PROPOSE" ? a.detail_tr : null;
+}
+
 /** Did this stage end the run on a "no"? Read from the finished document only. */
 function stoppedHere(key: StageKey, e: Explain): string | null {
   if (key === "screened") {
@@ -88,7 +100,9 @@ function stoppedHere(key: StageKey, e: Explain): string | null {
     if (e.guard?.quarantined) return "Metinde gizli talimat bulundu: karantinaya alındı, hiçbir ajana gitmedi.";
   }
   if (key === "llm" && e.classifier && !ANALYST_EVENTS.has(e.classifier.event_type)) return "Para kararı gerektiren bir tür değil: ajanlara gitmedi.";
-  if (key === "rules" && e.run.outcome !== "PROPOSE" && e.rule_decision) return e.rule_decision.outcome === "HOLD" ? "Kurallar karar veremedi: beklemede." : "Kurallar işlem önermedi.";
+  if (key === "llm" && notUnderstood(e)) return "Okuyucu metinde bu konuya ait bir bilgi bulamadı.";
+  // A text the Reader could not read as a notice already stopped at the analysts; the rules only wrote that down.
+  if (key === "rules" && e.run.outcome !== "PROPOSE" && e.rule_decision && !notUnderstood(e)) return e.rule_decision.outcome === "HOLD" ? "Kurallar karar veremedi: beklemede." : "Kurallar işlem önermedi.";
   return null;
 }
 
@@ -136,6 +150,11 @@ export function stageViews(log: RunLog): StageView[] {
 export function outcomeWords(e: Explain): { title: string; tone: "gain" | "loss" | "neutral" | "north"; why: string[] } {
   const outcome: RunOutcome | null = e.run.outcome;
   const failed = e.rule_decision?.trace.filter((t) => !t.passed).map((t) => t.detail_tr) ?? [];
+  const lost = notUnderstood(e);
+  if (lost) {
+    const doubt = e.skeptic?.strongest_counterargument_tr;
+    return { title: "Bildirim anlaşılmadı", tone: "north", why: [lost, ...(doubt ? [doubt] : []), "Okunacak bir olay olmadığı için hiçbir işlem önerilmedi."] };
+  }
   switch (outcome) {
     case "PROPOSE": {
       const card = e.approval;

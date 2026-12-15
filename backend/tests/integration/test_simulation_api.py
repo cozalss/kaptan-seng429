@@ -74,6 +74,40 @@ async def test_an_unknown_subject_is_refused(sim_client: httpx.AsyncClient) -> N
     assert res.status_code == 422
 
 
+class _Counting(ReplayProvider):
+    """A replay provider that counts what it was asked: the front door must refuse before any call."""
+
+    calls = 0
+
+    async def complete(self, *args: Any, **kwargs: Any) -> Any:
+        type(self).calls += 1
+        return await super().complete(*args, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("change", "code", "says"),
+    [
+        ({"ticker": "TTG", "company_name": "tt"}, "unknown_ticker", "TTG diye bir BIST şirketi yok"),
+        ({"text": "fenerbahçe şampiyon olucak mı bu arada sa"}, "not_a_notice", "KAP bildirimine benzemiyor"),
+    ],
+)
+async def test_nonsense_is_refused_before_a_model_is_called(
+    seeded: SeedResult, migrated: Settings, change: dict[str, str], code: str, says: str
+) -> None:
+    app = create_test_app(migrated)
+    app.dependency_overrides[settings_dep] = lambda: migrated
+    app.dependency_overrides[simulation_deps] = lambda: SimDeps(provider=_Counting(), tools=ReplayToolbox())
+    _Counting.calls = 0
+    async with LifespanManager(app) as manager:
+        transport = httpx.ASGITransport(app=manager.app)
+        async with httpx.AsyncClient(transport=transport, base_url="https://testserver") as http:
+            auth = {"Authorization": f"Bearer {(await login(http))['access_token']}"}
+            res = await http.post("/api/v1/simulation/run", json={**BODY, **change}, headers=auth)
+    assert res.status_code == 422, res.text
+    assert res.json()["code"] == code and says in res.json()["detail"]
+    assert _Counting.calls == 0
+
+
 async def test_the_run_streams_back_and_nothing_is_written(sim_client: httpx.AsyncClient, migrated: Settings) -> None:
     auth = {"Authorization": f"Bearer {(await login(sim_client))['access_token']}"}
     options = (await sim_client.get("/api/v1/simulation/options", headers=auth)).json()

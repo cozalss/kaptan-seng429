@@ -13,6 +13,14 @@ const LIMITS = { company: [2, 120], title: [3, 200], text: [20, 12_000] } as con
 
 export const EMPTY_INPUT: SimulationInput = { ticker: "", company_name: "", subject: "", title: "", text: "" };
 
+/** The backend's front door (kaptan.simulation.check.looks_like_a_notice): enough different words and a figure. */
+const MIN_WORDS = 12;
+const MIN_DISTINCT_WORDS = 8;
+export function looksLikeANotice(text: string): boolean {
+  const words = (text.match(/[\p{L}]{2,}/gu) ?? []).map((w) => w.toLocaleLowerCase("tr-TR"));
+  return words.length >= MIN_WORDS && new Set(words).size >= MIN_DISTINCT_WORDS && /\d/.test(text);
+}
+
 /** What is wrong with the notice, field by field, in the words the backend uses; empty = ready to send. */
 export function problems(v: SimulationInput, subjects: readonly SimulationSubject[]): Partial<Record<keyof SimulationInput, string>> {
   const out: Partial<Record<keyof SimulationInput, string>> = {};
@@ -23,6 +31,7 @@ export function problems(v: SimulationInput, subjects: readonly SimulationSubjec
   if (len(v.title) < LIMITS.title[0] || len(v.title) > LIMITS.title[1]) out.title = "Kısa bir başlık yaz.";
   if (len(v.text) < LIMITS.text[0]) out.text = "Metin en az 20 harf olmalı.";
   else if (len(v.text) > LIMITS.text[1]) out.text = "Metin en çok 12.000 harf olabilir.";
+  else if (!looksLikeANotice(v.text)) out.text = "Bu bir KAP bildirimine benzemiyor: birkaç cümle yaz ve bir tutar, tarih ya da oran ekle.";
   return out;
 }
 
