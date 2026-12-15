@@ -14,6 +14,7 @@ import { ReadinessLine } from "./readiness";
 import { SimulationResult } from "./result";
 import { applyEvent, EMPTY_LOG, fmtElapsed, stageViews, type RunLog } from "./stages";
 import { Timeline } from "./timeline";
+import { Waterfall, waterfallBars } from "./waterfall";
 
 type Phase = "idle" | "running" | "done" | "failed";
 
@@ -107,6 +108,7 @@ export function SimulationScreen() {
   };
 
   const stages = useMemo(() => stageViews(state.log), [state.log]);
+  const bars = useMemo(() => waterfallBars(state.log.steps), [state.log.steps]);
   const doneCount = stages.filter((s) => s.status !== "queued" && s.status !== "unreached").length;
   const live = running ? `Çalışıyor · ${fmtElapsed(clientMs)} · ${doneCount} / ${stages.length} aşama` : state.phase === "done" ? "Tamamlandı" : state.phase === "failed" ? "Durdu" : "Başlamadı";
 
@@ -149,11 +151,9 @@ export function SimulationScreen() {
 
         <section className="sim-card" aria-labelledby="sim-2" aria-busy={running || undefined}>
           <SectionHead no={2} id="sim-2" title="İşleyiş" aside={<span className="sim-live tabular-nums" role="status">{live}</span>} />
-          {state.phase === "idle" ? (
-            <p className="sim-quiet">Simülasyonu başlattığında her aşama, sunucuda gerçekten tamamlandığı anda burada işaretlenir. Süreler sunucunun ölçtüğü gerçek sürelerdir.</p>
-          ) : (
-            <Timeline stages={stages} receivedAt={state.log.receivedAt} runId={state.log.runId} />
-          )}
+          {state.phase === "idle" ? <p className="sim-quiet sim-quiet-lead">Bildirimin geçeceği yol bu. Başlattığında her ajan, sunucuda gerçekten bittiği anda yanar; süreler sunucunun ölçtüğü gerçek sürelerdir.</p> : null}
+          <Timeline stages={stages} receivedAt={state.log.receivedAt} runId={state.log.runId} />
+          <Waterfall bars={bars} totalMs={state.log.doneAtMs ?? clientMs} />
         </section>
       </div>
 

@@ -17,15 +17,15 @@ export const SAMPLES: readonly Sample[] = [
   {
     id: "sozlesme",
     label: "Yeni iş sözleşmesi",
-    shows: "Bütün ajanlar çalışır; kurallar ve para sınırları karar verir.",
+    shows: "Bütün ajanlar çalışır; kurallar tek tek değerlendirilir, son sözü geçmiş getiriler söyler.",
     input: {
       ticker: "ASELS",
       company_name: "ASELSAN ELEKTRONİK SANAYİ VE TİCARET A.Ş.",
       subject: "Yeni İş İlişkisi",
-      title: "Yurt içi müşteri ile sözleşme imzalanması",
+      title: "Yurt dışı müşteri ile sözleşme imzalanması",
       text:
-        "Şirketimiz ile yurt içi bir kamu kurumu arasında, haberleşme sistemleri tedarikine ilişkin toplam 125.000.000 USD tutarında bir satış sözleşmesi imzalanmıştır.\n\n" +
-        "Sözleşme kapsamındaki teslimatların 2027-2029 yıllarında gerçekleştirilmesi planlanmaktadır. Sözleşme bağlayıcı niteliktedir ve ilişkili taraf işlemi değildir.",
+        "Şirketimiz ile yurt dışında yerleşik bir müşteri arasında, hava savunma sistemleri tedarikine ilişkin toplam 1.200.000.000 USD tutarında bir satış sözleşmesi imzalanmıştır.\n\n" +
+        "Sözleşme kapsamındaki teslimatların 2027 yılı içinde tamamlanması planlanmaktadır. Sözleşme bağlayıcı niteliktedir ve ilişkili taraf işlemi değildir.",
     },
   },
   {
@@ -38,8 +38,8 @@ export const SAMPLES: readonly Sample[] = [
       subject: "Payların Geri Alınmasına İlişkin Bildirim",
       title: "Pay geri alım işlemi",
       text:
-        "Yönetim Kurulumuzun aldığı karar çerçevesinde başlatılan pay geri alım programı kapsamında, Borsa İstanbul'da 1.250.000 TL nominal değerli pay, ortalama 298,40 TL fiyattan geri alınmıştır.\n\n" +
-        "Bu işlemle birlikte program kapsamında geri alınan payların toplam nominal değeri 3.750.000 TL'ye, sermayeye oranı %0,27'ye ulaşmıştır.",
+        "Yönetim Kurulumuzun aldığı karar çerçevesinde başlatılan pay geri alım programı kapsamında, Borsa İstanbul'da 6.900.000 TL nominal değerli pay, ortalama 298,40 TL fiyattan geri alınmıştır.\n\n" +
+        "Bu işlemle birlikte program kapsamında geri alınan payların toplam nominal değeri 9.400.000 TL'ye, sermayeye oranı %0,68'e ulaşmıştır.",
     },
   },
   {

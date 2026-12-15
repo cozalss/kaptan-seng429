@@ -4,6 +4,7 @@ import { fmtInt, fmtLatency, fmtPct, fmtTry } from "@/lib/format";
 import { TYPE_LABEL, TYPES, type TypeFilter } from "@/components/disclosures/filters";
 import { Disclosure } from "@/components/proposal/disclosure";
 import { Block, Row, STEP_WORDS } from "@/components/proposal/details";
+import { RuleChain } from "./rule-chain";
 import { fmtElapsed, outcomeWords } from "./stages";
 
 const DIRECTION: Readonly<Record<string, string>> = { positive: "olumlu", negative: "olumsuz", neutral: "nötr", unknown: "belirsiz" };
@@ -36,6 +37,7 @@ export function SimulationResult({ explain, doneAtMs }: { explain: Explain; done
             ))}
           </ul>
         ) : null}
+        {e.rule_decision ? <RuleChain trace={e.rule_decision.trace} /> : null}
         <dl className="sim-decision-facts">
           <div>
             <dt>İnsan onayı</dt>

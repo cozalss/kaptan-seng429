@@ -8,7 +8,9 @@ import { mockApi, renderWithApi } from "@/components/solo/money.test-utils";
 import { SimulationScreen, reduce } from "./simulation-screen";
 import { applyEvent, EMPTY_LOG, outcomeWords, stageViews, type RunLog } from "./stages";
 import { readinessFacts } from "./readiness";
+import { RuleChain } from "./rule-chain";
 import { Timeline } from "./timeline";
+import { waterfallBars } from "./waterfall";
 
 /** A real run document of the test double: the one behind a buy suggestion. */
 async function e3(api: KaptanApi): Promise<Explain> {
@@ -140,6 +142,47 @@ describe("stages", () => {
   it("before the result a stage without a report is queued, never guessed as running", () => {
     const log = logOf([{ type: "accepted", at_ms: 0, run_id: "sim-1", received_at: "2026-12-14T09:30:00.000Z" }]);
     expect(new Set(stageViews(log).map((v) => v.status))).toEqual(new Set(["queued"]));
+  });
+
+  it("while the run goes on, the stage reported last is still going: three analysts may still be at work", async () => {
+    const explain = await e3(mockApi({ fresh: false }));
+    const node = (name: string) => ({ ...explain.trace.nodes[0]!, node: name as never, model_id: null, latency_ms: 0, note_tr: null, status: "done" as const });
+    const log = logOf([
+      { type: "accepted", at_ms: 0, run_id: "sim-1", received_at: "2026-12-14T09:30:00.000Z" },
+      { type: "step", at_ms: 1, step: node("route") },
+      { type: "step", at_ms: 2, step: node("pre_gate") },
+      { type: "step", at_ms: 3, step: { ...node("classifier"), status: "skipped" as never } },
+    ]);
+    const by = Object.fromEntries(stageViews(log).map((v) => [v.key, v.status]));
+    expect(by).toMatchObject({ received: "done", screened: "done", llm: "active", facts: "queued" });
+    render(<Timeline stages={stageViews(log)} receivedAt={null} runId={null} />);
+    const llm = within(screen.getByText("LLM analizi").closest("li") as HTMLElement);
+    expect(llm.getByText("Sürüyor")).toBeInTheDocument();
+    // The fan-out is drawn before it reports, side by side, each awaited.
+    expect(llm.getByText("aynı anda")).toBeInTheDocument();
+    expect(llm.getAllByText("bekleniyor")).toHaveLength(4);
+  });
+
+  it("draws each model call on the time strip from the latency the model reported to when the server saw it end", () => {
+    const step = { node: "reader", status: "done", latency_ms: 2_000, tokens_in: 1, tokens_out: 1, model_id: "gemini", prompt_version: null, cached: false, parallel_group: null, note_tr: null } as never;
+    const skipped = { ...(step as object), node: "classifier", status: "skipped" } as never;
+    const code = { ...(step as object), node: "merge", model_id: null } as never;
+    expect(waterfallBars([{ step, atMs: 2_500 }, { step: skipped, atMs: 3 }, { step: code, atMs: 2_600 }])).toEqual([{ key: "reader-0", label: "Okuyucu", model: "gemini", startMs: 500, endMs: 2_500 }]);
+  });
+
+  it("the rule chain ticks every passed rule and opens the one that decided, seen against sought", () => {
+    render(
+      <RuleChain
+        trace={[
+          { rule: "E3.materiality", passed: true, observed: "%23,8", threshold: "≥ %5 yıllık gelir", detail_tr: "Yıllık gelirin %23,8'i." },
+          { rule: "EDGE.edge_cost", passed: false, observed: "-0,9×", threshold: "≥ 1,5×", detail_tr: "Avantaj maliyeti karşılamıyor." },
+        ]}
+      />,
+    );
+    expect(screen.getByText("1 / 2 geçti")).toBeInTheDocument();
+    expect(screen.getByText("kararı verdi").closest("p")).toHaveTextContent("EDGE.edge_cost kararı verdi");
+    expect(screen.getByText("-0,9×")).toBeInTheDocument();
+    expect(screen.getByText("≥ 1,5×")).toBeInTheDocument();
   });
 
   it("a stream that closes without a result or an error is a cut connection, not a finished run", () => {

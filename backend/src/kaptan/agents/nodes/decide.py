@@ -102,6 +102,8 @@ def rule_input(
         related_party=reader.get("related_party"),
         renewal=reader.get("is_renewal_or_extension"),
         reader_amount_try=m.get("reader_amount"),
+        # E3 `amount` is in the notice's currency unless the Reader found a TL figure (merge.reader_amount).
+        reader_amount_currency=None if reader.get("amount_try_stated") else reader.get("currency"),
         amount_in_text=m.get("amount_in_text"),
         e4_sue=e4.get("e4_sue"),
         e4_cfo_quality=e4.get("e4_cfo_quality"),

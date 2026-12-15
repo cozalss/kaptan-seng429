@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from kaptan.rules.format import accusative, fmt_dec, fmt_pct, fmt_signed_pct, fmt_try
+from kaptan.rules.format import accusative, fmt_dec, fmt_int, fmt_pct, fmt_signed_pct, fmt_try
 from kaptan.rules.params import BINDING_STATUSES, E2_ROLES, RuleParams
 
 
@@ -51,6 +51,8 @@ class RuleInput:
     related_party: bool | None = None
     renewal: bool | None = None
     reader_amount_try: float | None = None
+    #: The currency the Reader's figure is in (an E3 contract may be in USD/EUR); None = TL.
+    reader_amount_currency: str | None = None
     amount_in_text: bool | None = None
     # E4
     e4_sue: float | None = None
@@ -198,7 +200,15 @@ def e3_not_renewal(x: RuleInput, p: RuleParams) -> Check:
 
 def e3_amount_in_text(x: RuleInput, p: RuleParams) -> Check:
     ok = bool(x.amount_in_text)
-    observed = fmt_try(x.reader_amount_try) if x.reader_amount_try is not None else None
+    observed = None
+    if x.reader_amount_try is not None:
+        currency = (x.reader_amount_currency or "TRY").upper()
+        # R14 compares the figure with the text in the text's own currency, so that is the unit it is shown in.
+        observed = (
+            fmt_try(x.reader_amount_try)
+            if currency in ("TRY", "TL")
+            else f"{fmt_int(round(x.reader_amount_try))} {currency}"
+        )
     detail = (
         "Okuyucu tutarı metindeki tutarla eşleşti (R14)." if ok else "Okuyucu tutarı metinde bulunamadı (R14): ret."
     )

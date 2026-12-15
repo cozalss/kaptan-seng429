@@ -152,6 +152,8 @@ def test_not_an_event() -> None:
         ({"related_party": True}, "E3.not_related_party", "ilişkili taraf"),
         ({"renewal": True}, "E3.not_renewal", "yenileme"),
         ({"amount_in_text": False}, "E3.amount_in_text", "432.000.000 TL"),
+        # A contract in dollars is checked against the text in dollars: the line names the notice's own currency.
+        ({"amount_in_text": False, "reader_amount_currency": "USD"}, "E3.amount_in_text", "432.000.000 USD"),
     ],
 )
 def test_e3_rules_stop_at_the_first_failure(change: dict[str, object], failing_rule: str, observed: str) -> None:

@@ -1,14 +1,16 @@
-import { NODE_LABELS } from "@/lib/domain";
+import { NODE_LABELS, type NodeName } from "@/lib/domain";
+import type { SimulationStep } from "@/lib/domain/simulation";
 import { fmtDateTime, fmtInt, fmtLatency } from "@/lib/format";
 import { STEP_WORDS } from "@/components/proposal/details";
 import { cn } from "@/lib/utils";
-import { fmtElapsed, type StageStatus, type StageView } from "./stages";
+import { fmtElapsed, GHOSTS, LANES, type StageStatus, type StageView } from "./stages";
 
 /** The step words of the proposal page, except `record`: a simulation writes nothing to Geçmiş. */
-const SIM_STEP_WORDS: Readonly<Record<keyof typeof STEP_WORDS, string>> = { ...STEP_WORDS, record: "Simülasyon sonucu oluşturuldu" };
+const SIM_STEP_WORDS: Readonly<Record<NodeName, string>> = { ...STEP_WORDS, record: "Simülasyon sonucu oluşturuldu" };
 
-const STATUS_WORDS:Readonly<Record<StageStatus, string>> = {
+const STATUS_WORDS: Readonly<Record<StageStatus, string>> = {
   queued: "Sırada",
+  active: "Sürüyor",
   done: "Tamam",
   stopped: "Burada durdu",
   failed: "Tamamlanamadı",
@@ -19,6 +21,7 @@ const STATUS_WORDS:Readonly<Record<StageStatus, string>> = {
 
 const GLYPH: Readonly<Record<StageStatus, string>> = {
   queued: "",
+  active: "",
   done: "✓",
   stopped: "■",
   failed: "✗",
@@ -27,9 +30,31 @@ const GLYPH: Readonly<Record<StageStatus, string>> = {
   unreached: "",
 };
 
+const KIND_WORDS = { llm: "model", code: "kod", human: "insan" } as const;
+
+/** A node on the map: what it reported, or that it has not (yet). */
+type AgentState = "done" | "failed" | "waiting" | "skipped" | "pending" | "awaited" | "notrun";
+
+function agentState(step: SimulationStep | undefined, stage: StageStatus): AgentState {
+  if (step) return step.status === "failed" ? "failed" : step.status === "waiting" ? "waiting" : step.status === "skipped" ? "skipped" : "done";
+  if (stage === "active") return "awaited";
+  return stage === "queued" ? "pending" : "notrun";
+}
+
+const AGENT_WORDS: Readonly<Record<AgentState, string>> = {
+  done: "tamam",
+  failed: "tamamlanamadı",
+  waiting: "bekliyor",
+  skipped: "gerekmedi",
+  pending: "sırada",
+  awaited: "bekleniyor",
+  notrun: "çalışmadı",
+};
+
 /**
- * Step 2, "İşleyiş": the seven stages in order, each with the real graph nodes that ran in it, their model and the
- * latency the model reported; on the right, when the stage finished (real ms since the server started the run).
+ * Step 2, "İşleyiş": the seven stages in order, and in each the graph's real nodes drawn as a small map. Every node of
+ * the main road is drawn from the start and fills in when the server reports it (the analysts that ran at the same
+ * time side by side); on the right of a stage, when it finished (real ms since the server started the run).
  */
 export function Timeline({ stages, receivedAt, runId }: { stages: readonly StageView[]; receivedAt: string | null; runId: string | null }) {
   return (
@@ -55,23 +80,7 @@ export function Timeline({ stages, receivedAt, runId }: { stages: readonly Stage
               <p className="sim-stage-what">{s.what}</p>
             ) : null}
             {s.note ? <p className={cn("sim-stage-note", (s.status === "stopped" || s.status === "failed") && "sim-stage-note-stop")}>{s.note}</p> : null}
-            {s.steps.length ? (
-              <ul className="sim-nodes" aria-label={`${s.title}: adımlar`}>
-                {s.steps.map((n, k) => (
-                  <li key={`${n.node}-${k}`} className="sim-node">
-                    <span aria-label={n.status === "done" ? "tamam" : n.status === "failed" ? "tamamlanamadı" : "bekliyor"} className={cn("sim-node-glyph", n.status === "failed" && "text-north", n.status === "done" && "text-gain")}>
-                      {n.status === "done" ? "✓" : n.status === "failed" ? "✗" : "…"}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="text-ink">{SIM_STEP_WORDS[n.node]}</span>
-                      <span className="text-muted"> · {NODE_LABELS[n.node].kind === "llm" ? "model" : NODE_LABELS[n.node].kind === "human" ? "insan" : "kod"}</span>
-                      {n.note_tr && s.note !== n.note_tr ? <span className="text-ink-soft"> — {n.note_tr}</span> : null}
-                      <NodeMeta model={n.model_id} latency={n.latency_ms} tokens={n.tokens_in + n.tokens_out} parallel={n.parallel_group !== null} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <AgentLanes stage={s} />
           </div>
         </li>
       ))}
@@ -79,7 +88,55 @@ export function Timeline({ stages, receivedAt, runId }: { stages: readonly Stage
   );
 }
 
-function NodeMeta({ model, latency, tokens, parallel }: { model: string | null; latency: number | null; tokens: number; parallel: boolean }) {
-  const parts = [model, model && latency !== null ? fmtLatency(latency) : null, tokens > 0 ? `${fmtInt(tokens)} token` : null, parallel ? "paralel" : null].filter(Boolean);
-  return parts.length ? <span className="block text-muted tabular-nums">{parts.join(" · ")}</span> : null;
+/** The stage's nodes in road order; a lane of several is the fan-out that ran at the same time. */
+function AgentLanes({ stage }: { stage: StageView }) {
+  const last = (node: NodeName) => [...stage.steps].reverse().find((n) => n.node === node);
+  const lanes = LANES[stage.key]
+    .map((lane) => lane.filter((node) => GHOSTS.has(node) || last(node)))
+    .filter((lane) => lane.length > 0);
+  if (!lanes.length) return null;
+  return (
+    <ul className="sim-lanes" aria-label={`${stage.title}: adımlar`}>
+      {lanes.map((lane, k) =>
+        lane.length > 1 ? (
+          <li key={k} className="sim-lane-group">
+            <span className="sim-lane-group-label">aynı anda</span>
+            <ul className="sim-lane-stack">
+              {lane.map((node) => (
+                <Agent key={node} node={node} step={last(node)} stage={stage} />
+              ))}
+            </ul>
+          </li>
+        ) : (
+          <Agent key={k} node={lane[0] as NodeName} step={last(lane[0] as NodeName)} stage={stage} />
+        ),
+      )}
+    </ul>
+  );
+}
+
+function Agent({ node, step, stage }: { node: NodeName; step: SimulationStep | undefined; stage: StageView }) {
+  const state = agentState(step, stage.status);
+  const kind = NODE_LABELS[node].kind;
+  return (
+    <li className="sim-agent" data-state={state} data-kind={kind}>
+      <span className="sim-agent-head">
+        <span aria-hidden className="sim-agent-dot" />
+        <span className="sim-agent-name">{NODE_LABELS[node].tr}</span>
+        <span className="sim-agent-kind">{KIND_WORDS[kind]}</span>
+      </span>
+      {/* Before anything ran the stage already says "Sırada": the card only names the agent. */}
+      <span className={cn("sim-agent-line", state === "pending" && "sr-only")}>
+        {step ? SIM_STEP_WORDS[node] : AGENT_WORDS[state]}
+        {step ? <span className="sr-only"> ({AGENT_WORDS[state]})</span> : null}
+      </span>
+      {step?.note_tr && stage.note !== step.note_tr ? <span className="sim-agent-note">{step.note_tr}</span> : null}
+      {step ? <AgentMeta model={step.model_id} latency={step.latency_ms} tokens={step.tokens_in + step.tokens_out} /> : null}
+    </li>
+  );
+}
+
+function AgentMeta({ model, latency, tokens }: { model: string | null; latency: number | null; tokens: number }) {
+  const parts = [model, model && latency !== null ? fmtLatency(latency) : null, tokens > 0 ? `${fmtInt(tokens)} token` : null].filter(Boolean);
+  return parts.length ? <span className="sim-agent-meta tabular-nums">{parts.join(" · ")}</span> : null;
 }

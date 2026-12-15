@@ -341,24 +341,367 @@
 .sim-stage-note-stop {
   font-weight: 600;
 }
-.sim-nodes {
-  display: grid;
-  margin-top: var(--space-2);
-  border-top: 1px solid var(--hairline);
+/* The stage the server reported last while the run goes on: its mark breathes in brand ink. */
+.sim-stage[data-status="active"] .sim-stage-mark {
+  border-color: var(--brand);
+  color: var(--brand);
+  animation: sim-breathe 1.6s ease-in-out infinite;
+}
+.sim-stage[data-status="active"] .sim-stage-state {
+  color: var(--brand);
+}
+.sim-stage[data-status="active"]:not(:last-child)::before {
+  border-left-color: var(--brand);
+  border-left-style: dashed;
+}
+@keyframes sim-breathe {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 18%, transparent);
+  }
+}
+
+/* ── the agent map: a stage's nodes as small cards on the road, the fan-out stacked in a bracket ── */
+.sim-lanes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-2_5);
   list-style: none;
 }
-.sim-node {
+/* The road between two steps: a short arrow drawn before every step but the first. */
+.sim-lanes > li + li {
+  position: relative;
+}
+.sim-lanes > li + li::before {
+  content: "";
+  position: absolute;
+  top: 1.35rem;
+  left: calc(-1 * var(--space-5) + 4px);
+  width: calc(var(--space-5) - 8px);
+  border-top: 2px solid var(--hairline);
+}
+.sim-lanes > li + li::after {
+  content: "";
+  position: absolute;
+  top: calc(1.35rem - 4px);
+  left: -8px;
+  border-block: 5px solid transparent;
+  border-inline-start: 6px solid var(--hairline);
+}
+.sim-stage[data-status="done"] .sim-lanes > li + li::before,
+.sim-stage[data-status="stopped"] .sim-lanes > li + li::before,
+.sim-stage[data-status="active"] .sim-lanes > li + li::before {
+  border-top-color: var(--rule-ui);
+}
+
+/* The fan-out starts a row of its own and so does the step after it: an arrow from the row's edge says nothing. */
+.sim-lanes > .sim-lane-group::before,
+.sim-lanes > .sim-lane-group::after,
+.sim-lanes > .sim-lane-group + li::before,
+.sim-lanes > .sim-lane-group + li::after {
+  display: none;
+}
+.sim-lane-group {
+  /* The fan-out takes its own row: its agents stand side by side, the way they ran. */
+  flex: 1 1 100%;
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: var(--space-2_5);
-  padding-block: var(--space-2);
-  border-bottom: 1px solid var(--hairline);
+  gap: var(--space-1);
+  padding: var(--space-1_5) var(--space-2) var(--space-2);
+  border: 1px dashed var(--rule-ui);
+  border-radius: 10px;
+}
+.sim-lane-group-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--muted);
+}
+.sim-lane-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
+  list-style: none;
+}
+.sim-lane-stack .sim-agent {
+  max-width: none;
+}
+
+.sim-agent {
+  --agent-ink: var(--muted);
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 9.5rem;
+  max-width: 16rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-inline-start: 3px solid var(--agent-ink);
+  border-radius: 8px;
+  background: var(--panel);
   font-size: var(--text-dense);
-  line-height: var(--text-dense--line-height);
+  line-height: 1.35;
+  transition: border-color var(--dur-base) var(--ease-out-expo), background-color var(--dur-base) var(--ease-out-expo), opacity var(--dur-base) var(--ease-out-expo);
+}
+.sim-agent[data-state="pending"],
+.sim-agent[data-state="awaited"] {
+  border-style: dashed;
+  background: transparent;
+}
+.sim-agent[data-state="awaited"] {
+  --agent-ink: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+}
+.sim-agent[data-state="awaited"] .sim-agent-dot {
+  animation: sim-pulse 1.2s ease-in-out infinite;
+}
+.sim-agent[data-state="done"] {
+  --agent-ink: var(--gain);
+  background: var(--sunk);
+  animation: sim-lit 900ms var(--ease-out-expo);
+}
+.sim-agent[data-state="skipped"],
+.sim-agent[data-state="notrun"] {
+  opacity: 0.55;
+  border-style: dashed;
+  background: transparent;
+}
+.sim-agent[data-state="failed"] {
+  --agent-ink: var(--north);
+  background: var(--north-tint);
+}
+.sim-agent[data-state="waiting"] {
+  --agent-ink: var(--ochre);
+  background: var(--ochre-tint);
+}
+@keyframes sim-lit {
+  from {
+    background: color-mix(in srgb, var(--gain) 28%, var(--panel));
+    transform: translateY(2px);
+  }
+}
+@keyframes sim-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.sim-agent-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1_5);
+}
+.sim-agent-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--agent-ink);
+}
+.sim-agent-name {
+  font-weight: 650;
+  color: var(--ink);
+}
+.sim-agent[data-state="pending"] .sim-agent-name,
+.sim-agent[data-state="notrun"] .sim-agent-name {
+  color: var(--ink-soft);
+  font-weight: 550;
+}
+.sim-agent-kind {
+  margin-inline-start: auto;
+  padding: 0 var(--space-1_5);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.sim-agent[data-kind="llm"] .sim-agent-kind {
+  border-color: color-mix(in srgb, var(--brand) 55%, transparent);
+  color: var(--brand);
+}
+.sim-agent-line {
+  color: var(--ink-soft);
+}
+.sim-agent-note {
+  color: var(--ink);
+}
+.sim-agent-meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.sim-quiet-lead {
+  margin-bottom: var(--space-4);
+}
+
+/* ── the time strip: the model calls on one axis ── */
+.sim-wf {
+  display: grid;
+  gap: var(--space-2_5);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--hairline);
   animation: fade-in var(--dur-base) var(--ease-out-expo);
 }
-.sim-node-glyph {
+.sim-wf-title {
+  font-size: 1rem;
   font-weight: 600;
+  color: var(--ink);
+}
+.sim-wf-sub {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-dense);
+  font-weight: 400;
+  color: var(--muted);
+}
+.sim-wf-rows,
+.sim-wf-axis {
+  display: grid;
+  list-style: none;
+}
+.sim-wf-rows {
+  gap: var(--space-1_5);
+}
+.sim-wf-row,
+.sim-wf-axis {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.sim-wf-row {
+  display: grid;
+  align-items: center;
+}
+.sim-wf-label {
+  font-size: var(--text-dense);
+  font-weight: 600;
+  color: var(--ink);
+  text-align: end;
+}
+.sim-wf-track {
+  position: relative;
+  height: 1.5rem;
+  border-radius: 6px;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--hairline) calc(10% - 1px) 10%), var(--sunk);
+}
+.sim-wf-bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--brand);
+  transform-origin: left center;
+  animation: sim-grow 700ms var(--ease-out-expo);
+}
+.sim-wf-bar-time {
+  padding-inline: var(--space-1_5);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--panel);
+}
+@keyframes sim-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.sim-wf-ticks {
+  position: relative;
+  height: 1rem;
+}
+.sim-wf-tick {
+  position: absolute;
+  translate: -50% 0;
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+.sim-wf-tick:first-child {
+  translate: 0 0;
+}
+
+/* ── the rule chain in the decision ── */
+.sim-chain {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-soft);
+}
+.sim-chain-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sim-chain-sub {
+  margin-inline-start: var(--space-2);
+  font-weight: 400;
+}
+.sim-chain-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1_5);
+  list-style: none;
+}
+.sim-chain-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  animation: fade-in var(--dur-base) var(--ease-out-expo) both;
+}
+.sim-chain-link[data-passed="true"] .sim-chain-glyph {
+  color: var(--gain);
+}
+.sim-chain-link[data-passed="false"] {
+  border-color: var(--north);
+  background: var(--north-tint);
+  color: var(--ink);
+  font-weight: 650;
+}
+.sim-chain-link[data-passed="false"] .sim-chain-glyph {
+  color: var(--north);
+}
+.sim-chain-glyph {
+  font-weight: 700;
+}
+.sim-chain-stop {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--north);
+  background: var(--sunk);
+}
+.sim-chain-stop-rule {
+  font-size: var(--text-dense);
+  color: var(--muted);
+}
+.sim-chain-vs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+}
+.sim-chain-vs dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sim-chain-vs dd {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.sim-chain-vs div:first-child dd {
+  color: var(--north);
 }
 
 /* ── 3 · the result ── */
@@ -453,10 +796,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sim-node {
+  .sim-agent,
+  .sim-agent-dot,
+  .sim-wf,
+  .sim-wf-bar,
+  .sim-chain-link,
+  .sim-stage[data-status="active"] .sim-stage-mark {
     animation: none;
   }
-  .sim-stage-mark {
+  .sim-stage-mark,
+  .sim-agent {
     transition: none;
   }
 }

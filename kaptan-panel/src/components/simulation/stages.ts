@@ -25,7 +25,24 @@ export const STAGES: readonly StageDef[] = [
   { key: "human", title: "İnsan onayı", what: "Bir öneri çıkarsa gerçek sistemde senin onayına düşer.", nodes: ["approval"] },
 ];
 
-export type StageStatus = "queued" | "done" | "stopped" | "failed" | "waiting" | "skipped" | "unreached";
+/**
+ * How a stage's nodes are drawn, in the graph's order (backend agents/graph.py): each inner list is one step of the
+ * road; a list of several ran at the same time (the analysts' fan-out). Nodes in GHOSTS are drawn before they report,
+ * so the whole map is visible from the start; the others appear only if the road went through them.
+ */
+export const LANES: Readonly<Record<StageKey, readonly (readonly NodeName[])[]>> = {
+  received: [["route"]],
+  screened: [["pre_gate"], ["guard"]],
+  llm: [["classifier"], ["reader", "materiality", "evidence"], ["skeptic"]],
+  facts: [["merge"]],
+  rules: [["rule_engine"], ["compliance"], ["risk_gate"], ["filter_action"]],
+  decision: [["request_approval"], ["record"]],
+  human: [["approval"]],
+};
+export const GHOSTS: ReadonlySet<NodeName> = new Set<NodeName>(["route", "pre_gate", "guard", "classifier", "reader", "materiality", "evidence", "skeptic", "merge", "rule_engine", "compliance", "risk_gate", "record", "approval"]);
+
+/** `active`: the stage the server reported last while the run is still going; more of its nodes may still report. */
+export type StageStatus = "queued" | "active" | "done" | "stopped" | "failed" | "waiting" | "skipped" | "unreached";
 
 export interface StageView extends StageDef {
   status: StageStatus;
@@ -82,7 +99,10 @@ function stoppedHere(key: StageKey, e: Explain): string | null {
  */
 export function stageViews(log: RunLog): StageView[] {
   const e = log.explain;
-  return STAGES.map((def) => {
+  const going = !e && !log.error;
+  // The furthest stage the server has reported from: while the run goes on, its other nodes may still report.
+  const front = going ? Math.max(-1, ...STAGES.map((d, i) => (log.steps.some((s) => d.nodes.includes(s.step.node)) ? i : -1))) : -1;
+  return STAGES.map((def, index) => {
     const own = log.steps.filter((s) => def.nodes.includes(s.step.node));
     const steps = own.map((s) => s.step);
     const atMs = own.length ? Math.max(...own.map((s) => s.atMs)) : null;
@@ -93,7 +113,7 @@ export function stageViews(log: RunLog): StageView[] {
       status = "failed";
       note = failed.note_tr ?? "Bir adım tamamlanamadı.";
     } else if (steps.some((s) => s.status === "waiting")) status = "waiting";
-    else if (steps.length) status = "done";
+    else if (steps.length) status = index === front ? "active" : "done";
     else status = e ? "skipped" : log.error ? "unreached" : "queued";
     if (e && def.key === "decision") {
       status = "done";
