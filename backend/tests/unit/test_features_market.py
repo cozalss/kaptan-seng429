@@ -94,6 +94,22 @@ def test_e2_reader_only_and_unknown_cases() -> None:
     assert insider_features([priced], SELF, PUB, None).net_value_try is None  # no price anywhere → unknown
 
 
+def test_e2_a_price_far_from_the_market_price_values_nothing() -> None:
+    rows = [("2026-10-14", "50000", "0", "1", "50001")]
+    near = insider(SELF, PUB, rows, price_low_try="40", price_high_try="42")
+    assert insider_features([near], SELF, PUB, None, D("43.10")).net_value_try == D(2_050_000)
+    assert insider_features([near], SELF, PUB, None, None).net_value_try == D(2_050_000)  # no market price: as read
+    misread = insider(SELF, PUB, rows, price_low_try="1250", price_high_try="1250")  # "1.250" for 1,25 TL
+    f = insider_features([misread], SELF, PUB, None, D("1.27"))
+    assert (f.net_nominal, f.avg_price, f.net_value_try) == (D(50_000), D(1250), None)
+    low = insider(SELF, PUB, rows, price_low_try="4", price_high_try="4")
+    assert insider_features([low], SELF, PUB, None, D("43.10")).net_value_try is None
+    kw: dict[str, Any] = {"ticker": T, "disclosure_index": SELF, "published_at": PUB, "available_at": PUB}
+    e2 = live_features(MergeInputs((misread,)), event_type="E2", reader=None, paid_in_capital=None,
+                       free_float_mcap=D(2_000_000_000), last_price=D("1.27"), **kw)  # fmt: skip
+    assert e2["insider_net_buy_value_try"] is None and e2["insider_buy_to_ff_mcap"] is None
+
+
 def test_cluster_counts_distinct_positive_holders() -> None:
     assert cluster([]) == 0
 

@@ -32,6 +32,8 @@ Conn = AsyncConnection[Any]
 E1_SESSIONS: Final = 10  # 06 §13 events.E1.lookback_sessions
 SALE_SESSIONS: Final = 20  # 06 §13 events.E1.exclude_if_sale_within_sessions
 CLUSTER_DAYS: Final = 30  # 06 §13 events.E2.strong.cluster_days
+#: An insider's price further than this factor from the last close is a misread number (`_near_market`).
+MAX_PRICE_GAP: Final = Decimal(2)
 SALE_MARKERS: Final = tuple(norm_key(s) for s in ("Elden Çıkarılması", "Elden Çıkarma", "satış", "satışı"))
 
 NOTICES_SQL: Final = """
@@ -239,11 +241,20 @@ def _reader_net(reader: Mapping[str, Any] | None) -> tuple[Decimal | None, Decim
     return sign * qty, sign * value
 
 
+def _near_market(price: Decimal | None, market_price: Decimal | None) -> bool:
+    """A filing's price against the last close. A trade happened near the market: a price half or double the close
+    is a misread number, not a trade, and must not value a buy. Without a market price nothing can be said."""
+    if price is None or market_price is None or market_price <= 0:
+        return True
+    return market_price / MAX_PRICE_GAP <= price <= market_price * MAX_PRICE_GAP
+
+
 def insider_features(
     notices: Sequence[Notice],
     current: int,
     as_of: datetime,
     reader: Mapping[str, Any] | None,
+    market_price: Decimal | None = None,
 ) -> InsiderFeatures:
     this = next((n for n in notices if n.index == current), None)
     own = _filing(this) if this is not None else None
@@ -254,6 +265,8 @@ def insider_features(
     else:
         net_nominal, net_value = _reader_net(reader)
         price = None if not net_nominal or net_value is None else net_value / net_nominal
+    if not _near_market(price, market_price):
+        net_value = None
     since = as_of - timedelta(days=CLUSTER_DAYS)
     filings = [
         f

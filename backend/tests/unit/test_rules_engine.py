@@ -246,6 +246,12 @@ def test_e2_paths() -> None:
     assert exec_ok.trace[1].detail_tr == "Alıcı yönetici."
     off_market = decide(replace(E2, insider_open_market=False))
     assert off_market.trace[-1].observed == "borsa dışı"
+    # 2026-12-14 kararı: a form that does not say where the trade was made is taken as an exchange trade.
+    unsaid = decide(replace(E2, insider_open_market=None))
+    assert unsaid.outcome == "PROPOSE"
+    assert (unsaid.trace[0].rule, unsaid.trace[0].passed) == ("E2.open_market", True)
+    assert unsaid.trace[0].observed == "borsa dışı denmemiş"
+    assert unsaid.trace[0].detail_tr == "Metin borsa dışı demiyor: borsada alım sayıldı."
     fund = decide(replace(E2, insider_role="investment_fund"))
     assert fund.trace[-1].detail_tr == "Fonların eşik bildirimleri E2 değildir."
     other = decide(replace(E2, insider_role="unknown"))

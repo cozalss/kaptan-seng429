@@ -266,6 +266,67 @@ def test_a_range_written_high_to_low_is_not_a_price() -> None:
     assert form.price_low_try is None and form.price_high_try is None
 
 
+# Real sentences from live attachments (Nov–Dec 2026) that left the price empty, so the buy was valued at 0 TL.
+@pytest.mark.parametrize(
+    ("sentence", "low", "high"),
+    [
+        ("ile ilgili olarak ortalama 10,4944 TL fiyattan 243.488 adet hisse alış işlemi", "10.4944", "10.4944"),
+        ("ile ilgili olarak 4,52 ortalama fiyattan 1.063.864 nominal tutarlı alış işlemi", "4.52", "4.52"),
+        ("tarihinde ortalama 7,98- TL fiyatından toplam 125.317- TL nominal değerli", "7.98", "7.98"),
+        ("ile ilgili olarak 222 TL fiyat aralığından 996 TL toplam nominal tutarlı", "222", "222"),
+        ("ile ilgili olarak 1,54 TL fiyat ile toplam 17.358.548 adet pay", "1.54", "1.54"),
+        ("ile ilgili olarak 29.73 TL fiyat ortalamasından 2.393.752 TL değeri olan", "29.73", "29.73"),
+        ("ile ilgili olarak 6,00 TL fiyatla 200.000 TL toplam nominal tutarlı", "6.00", "6.00"),
+        ("04.12.2026 tarihinde BINHO payları ile ilgili olarak 185 TL fiyattan toplam 100.000 adet", "185", "185"),
+        ("ile ilgili olarak 10.72 TL-10.85 TL fiyat aralığından toplam 463.263 nominal", "10.72", "10.85"),
+        ("ile ilgili olarak 22,12 TL – 22.60 TL fiyat aralığından toplam 170.107 adet", "22.12", "22.60"),
+        ("ile ilgili olarak 187,30 TL - 192 TL fiyat aralığından toplam 30.000 adet", "187.30", "192"),
+        ("ile ilgili olarak 12,8804 - 13 TL fiyat aralığından 176.444 TL toplam nominal", "12.8804", "13"),
+        ("ile ilgili olarak 29.10 ve 29.80 TL fiyat aralığından 2.368.500 TL değeri olan", "29.10", "29.80"),
+        ("ile ilgili olarak 1.250,50 TL fiyattan 1.000 adet pay", "1250.50", "1250.50"),
+    ],
+)
+def test_a_price_is_read_however_the_filer_wrote_it(sentence: str, low: str, high: str) -> None:
+    form = parse_form(sentence)
+    assert [form.price_low_try, form.price_high_try] == [Decimal(low), Decimal(high)]
+
+
+def test_several_prices_in_one_form_give_the_span_that_holds_them_all() -> None:
+    form = parse_form(
+        "10.72 TL-10.85 TL fiyat aralığından toplam 463.263 nominal tutarlı alış,\n"
+        "10.74 TL-11.40 TL fiyat aralığından toplam 2.136.737 nominal tutarlı alış"
+    )
+    assert [form.price_low_try, form.price_high_try] == [Decimal("10.72"), Decimal("11.40")]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "ile ilgili olarak 1.250 TL fiyattan 1.000 adet pay",  # 1250 TL or 1,25 TL: cannot be told apart
+        "31.12.2026 ortalama fiyat üzerinden hesaplanmıştır",  # a date is not a price
+        "01/12/2026 - 10,50 TL fiyattan alım yapıldı 0 TL fiyattan",  # a zero price is no price
+        "toplam 243.488 adet hisse alış işlemi gerçekleştirilmiştir",
+        "toplam 1.250.000 TL fiyat farkı oluşmuştur",  # an amount beside the word, not a price per share
+        "%5 fiyat farkı ile 100.000 adet pay",  # a percentage
+        "10,5 TL fiyattan alım yapılmış, 300 TL fiyattan satış emri verilmiştir",  # too far apart to be one span
+    ],
+)
+def test_a_price_that_cannot_be_told_for_sure_stays_unknown(sentence: str) -> None:
+    form = parse_form(sentence)
+    assert form.price_low_try is None and form.price_high_try is None
+
+
+def test_a_single_price_values_the_buy_through_the_table() -> None:
+    # KMPUR 1710766 (14.12.2026): 243.488 nominal at 10,4944 TL is about 2,56 million TL, not 0 TL.
+    text = (
+        "11/12/2026 243.488 0 243.488 173.762.384 174.005.872 35,74 54,35 35,79 54,38\n"
+        "ortalama 10,4944 TL fiyattan 243.488 adet hisse alış işlemi tarafımca gerçekleştirilmiştir."
+    )
+    merged = merge_form({"kind": "insider_trade", "rows": []}, parse_form(text), unreadable=None)
+    assert merged["price_low_try"] == merged["price_high_try"] == Decimal("10.4944")
+    assert merged["rows"][0]["net_nominal_try"] * merged["price_low_try"] > Decimal(2_500_000)
+
+
 # ── merging into the parsed document ─────────────────────────────────────
 def test_merge_fills_rows_and_keeps_the_body_flags() -> None:
     parsed = {"kind": "insider_trade", "rows": [], "status": "attachment_only", "is_correction": False}

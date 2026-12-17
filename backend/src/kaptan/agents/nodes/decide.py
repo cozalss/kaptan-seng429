@@ -260,6 +260,18 @@ def _loss_fraction(p: Mapping[str, Any], sizing: Mapping[str, Any]) -> Decimal:
     return (limit - _dec(stop)) / limit
 
 
+def _band_price(p: Mapping[str, Any], m: Mapping[str, Any], desk: DeskState) -> Decimal:
+    """R09's "son fiyat" (06 R09). A real order into the running session is banded on the live desk's current
+    mark; an auction order, and every recorded run, on the close in the merged features.
+
+    Banding a session order on the previous close rejected any stock that was up on the day: a limit 2 % over the
+    current price is more than 2 % over yesterday's close.
+    """
+    if desk.live and p.get("entry") == "intraday_limit":
+        return desk.last_price  # the live desk's current mark, read after publication
+    return _dec(m.get("last_price") or desk.last_price)
+
+
 def gate_inputs(state: KaptanState, ctx: RunContext, qty: int | None = None) -> tuple[GateOrder, GateContext]:
     p, m, desk = state["proposal"] or {}, state.get("merged") or {}, ctx.desk
     sizing = ctx.tools.sizing(ctx.disclosure.fingerprint) or {}
@@ -284,7 +296,7 @@ def gate_inputs(state: KaptanState, ctx: RunContext, qty: int | None = None) -> 
     compliance = (state.get("compliance") or {}).get("decision", "pass")
     gctx = GateContext(
         equity_try=desk.equity_try,
-        last_price=desk.last_price if desk.live else _dec(m.get("last_price") or desk.last_price),
+        last_price=_band_price(p, m, desk),
         adv20_try=desk.adv20_try,
         cash_free_try=desk.equity_try if desk.cash_free_try is None else desk.cash_free_try,
         upper_limit=_dec(m["upper_limit"]) if m.get("upper_limit") else None,

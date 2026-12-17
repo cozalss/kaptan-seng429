@@ -29,7 +29,16 @@ _CELL: Final = re.compile(r"^(?:[-–—]|%?\(?-?\d[\d.,]*\)?%?)$")
 _EMPTY: Final = frozenset({"-", "–", "—"})
 _TR_NUMBER: Final = re.compile(r"^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$")
 _EN_NUMBER: Final = re.compile(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
-_PRICE: Final = re.compile(r"(\d[\d.]*,\d+)\s*(?:TL)?\s*[-–—]\s*(\d[\d.]*,\d+)\s*TL\s+fiyat", re.I)
+#: A price as filers write it: "10,4944", "10.72", "1.250,50", "222". Never the tail of a date or a longer number.
+_PRICE_NUM: Final = r"(?<![\d.,/%])\d[\d.]*(?:,\d+)?"
+_PRICE_TAIL: Final = r"\s*-?\s*(?:TL)?\s*(?:ağırlıklı\s+)?(?:ortalama\s+)?fiyat"
+_PRICE_RANGE: Final = re.compile(rf"({_PRICE_NUM})\s*(?:TL)?\s*(?:[-–—]|ve)\s*({_PRICE_NUM}){_PRICE_TAIL}", re.I)
+_PRICE_ONE: Final = re.compile(rf"({_PRICE_NUM}){_PRICE_TAIL}", re.I)
+_AMBIGUOUS_PRICE: Final = re.compile(r"^\d{1,3}\.\d{3}$")  # 1.250: 1250 TL or 1,25 TL
+_POINT_PRICE: Final = re.compile(r"^\d+\.\d+$")
+#: One day's band is ±10 %, so the prices of one form lie close together. Mentions further apart than this are
+#: not one span (a second number that is not this trade's price), and the price stays unknown.
+_MAX_PRICE_SPAN: Final = Decimal("1.5")
 _CORRECTION: Final = re.compile(r"Düzeltme\s+mi\s*\?\s*:?\s*(EVET|HAYIR)", re.I)
 _SUM_TOLERANCE: Final = Decimal(1)  # filers round kuruş in the holding columns
 _PCT_COLUMNS: Final = ("start_capital_pct", "start_vote_pct", "end_capital_pct", "end_vote_pct")
@@ -133,14 +142,36 @@ def _read_row(day: date, cells: list[str]) -> dict[str, Any] | None:
     return None
 
 
+def _price_number(raw: str) -> Decimal | None:
+    """One price cell: Turkish first ("1.250,50", "10,49", "222"), then a point decimal ("10.72").
+
+    Not read: "1.250" (two readings) and "1.250.000" (millions are an amount, never a price per share)."""
+    if _AMBIGUOUS_PRICE.match(raw) or raw.count(".") > 1:
+        return None
+    if _TR_NUMBER.match(raw):
+        return Decimal(raw.replace(".", "").replace(",", "."))
+    return Decimal(raw) if _POINT_PRICE.match(raw) else None
+
+
 def _price(text: str) -> tuple[Decimal | None, Decimal | None]:
-    m = _PRICE.search(re.sub(r"\s+", " ", text))
-    if m is None:
+    """The price span of the form: "X - Y TL fiyat aralığından", or one price ("ortalama X TL fiyattan").
+
+    Several mentions give the span that holds them all. One mention that cannot be read for sure (a date, "1.250",
+    a zero, a range written high to low), or mentions too far apart to be one span, leave the price unknown:
+    the buy is then not valued at all.
+    """
+    flat = re.sub(r"\s+", " ", text)
+    ranges = _PRICE_RANGE.findall(flat)
+    singles = [(one, one) for one in _PRICE_ONE.findall(_PRICE_RANGE.sub(" ", flat))]
+    spans = [(_price_number(low), _price_number(high)) for low, high in (*ranges, *singles)]
+    lows = [low for low, _ in spans if low is not None]
+    highs = [high for _, high in spans if high is not None]
+    if not spans or len(lows) != len(spans) or len(highs) != len(spans):
         return None, None
-    low, high = (_parse_cells([m.group(1), m.group(2)], _TR_NUMBER, ".", ",") or [None, None])[:2]
-    if low is None or high is None or low > high:
+    if any(low <= 0 or low > high for low, high in zip(lows, highs, strict=True)):
         return None, None
-    return low, high
+    low, high = min(lows), max(highs)
+    return (None, None) if high > low * _MAX_PRICE_SPAN else (low, high)
 
 
 def _is_whole(cell: str) -> bool:

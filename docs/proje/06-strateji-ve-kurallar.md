@@ -485,6 +485,8 @@ def r03(p, c, l):
 
 **2026-12-01 kararı:** E1 (pay geri alımı) ve E2 (içeriden açık piyasa alımı) evren dışındaki hisselerde R03 vetosuna takılmaz (ön eleme ve R16 dahil; diğer tüm kurallar, E1.capital_10d, E2.open_market ve R06 avantaj ≥ 2× maliyet aynen geçerli; E3/E4 evren dışında yine REJECT). Neden: kullanıcı riski 2026-12-01'de kabul etti. Kod: `kaptan.risk.universe_exempt`.
 
+**2026-12-14 kararı:** E2.open_market yalnızca metin alımın borsa dışında yapıldığını söylüyorsa (devir, miras, tahsis, rehin, blok satış) keser. Metin alımın nerede yapıldığını söylemiyorsa alım borsada sayılır. Neden: MKK formlarının çoğu yalnızca fiyatı ve tutarı yazar; Okuyucu aynı formu bir "borsada" bir "bilinmiyor" okuyordu (169 E2 okumasının 25'i bilinmiyor). Kullanıcı riski 2026-12-14'te kabul etti; ölçülmedi. Aynı gün kural eşikleri belgelenen aralığın alt ucuna çekildi (`learn.rule_versions`): E1 geri alım %0,25 → %0,10, E2 yönetici alımı 1.000.000 TL → 500.000 TL, E3 yeni iş %10 → %5. Kod: `kaptan.rules.events.e2_open_market`.
+
 ### R04 — Tedbir / N1 sert vetosu + tedbir verisi tazeliği
 ```python
 def r04(p, c, l):

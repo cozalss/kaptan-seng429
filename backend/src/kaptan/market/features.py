@@ -88,6 +88,7 @@ def live_features(
     reader: Mapping[str, Any] | None,
     paid_in_capital: Decimal | None,
     free_float_mcap: Decimal | None,
+    last_price: Decimal | None = None,
 ) -> dict[str, Any]:
     """E1 / E2 / E4 MergedFeatures fields; whatever the data cannot give stays None ("unknown")."""
     if event_type == "E1":
@@ -100,7 +101,7 @@ def live_features(
             "buyback_sale_within_20d": b.sale_within_20d,
         }
     if event_type == "E2":
-        i = notices.insider_features(inputs.notices, disclosure_index, available_at, reader)
+        i = notices.insider_features(inputs.notices, disclosure_index, available_at, reader, last_price)
         ff = None if i.net_value_try is None or not free_float_mcap else i.net_value_try / free_float_mcap
         return {
             "insider_role_class": (reader or {}).get("role"),

@@ -130,7 +130,15 @@ def e1_no_recent_sale(x: RuleInput, p: RuleParams) -> Check:
 
 # ── E2: insider / controlling shareholder buys ───────────────────────────
 def e2_open_market(x: RuleInput, p: RuleParams) -> Check:
-    ok = bool(x.insider_open_market)
+    """Only a trade the text calls off-exchange (transfer, inheritance, allotment, pledge, block sale) fails.
+
+    Kullanıcı kararı 2026-12-14: a form that does not say where the trade was made (`None`) counts as an exchange
+    trade. Most MKK forms name only the price and the amount, and the Reader read the same form both ways.
+    """
+    if x.insider_open_market is None:
+        detail = "Metin borsa dışı demiyor: borsada alım sayıldı."
+        return Check("E2.open_market", True, "borsa dışı denmemiş", "piyasadan", detail)
+    ok = x.insider_open_market
     detail = "Alım borsada yapılmış." if ok else "Alım borsa dışında: E2 değildir."
     return Check("E2.open_market", ok, "borsada alım" if ok else "borsa dışı", "piyasadan", detail)
 

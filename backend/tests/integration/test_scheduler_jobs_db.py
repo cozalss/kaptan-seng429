@@ -86,3 +86,32 @@ async def test_network_jobs_use_the_polite_client(
 
 async def _no_commit() -> None:
     return None
+
+
+async def test_quotes_cover_a_share_whose_card_waits_for_a_decision(
+    pg: DictConn, migrated: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """EBEBK 1710770, 14.12.2026: the card was approved 18 minutes after the run and R09 held it ("fiyat 20
+    dakikadan eski"): nothing had refreshed the price of a share that is neither held nor watched."""
+    from kaptan.prices import intraday
+
+    seen: list[str] = []
+
+    async def fake_refresh(conn: Any, tickers: list[str], now: datetime, *, client: Any) -> dict[str, int]:
+        seen.extend(tickers)
+        return dict.fromkeys(tickers, 1)
+
+    monkeypatch.setattr(intraday, "refresh_quotes", fake_refresh)
+    async with pg.cursor() as cur:
+        await cur.execute("DELETE FROM core.watchlist")
+        await cur.execute(
+            "UPDATE trading.approvals SET status = 'pending' WHERE proposal_id = "
+            "(SELECT proposal_id FROM trading.approvals ORDER BY proposal_id LIMIT 1) RETURNING card->>'ticker' AS t"
+        )
+        row = await cur.fetchone()
+        assert row is not None, "the seed has no approval card to wait on"
+        await cur.execute("UPDATE trading.approvals SET status = 'expired' WHERE card->>'ticker' <> %s", (row["t"],))
+        await cur.execute("DELETE FROM trading.orders WHERE ticker = %s", (row["t"],))
+        await cur.execute("DELETE FROM trading.positions WHERE ticker = %s", (row["t"],))
+    await s.job_quotes(pg, ctx_for(migrated), DAY, NOW)
+    assert row["t"] in seen

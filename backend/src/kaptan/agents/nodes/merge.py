@@ -148,7 +148,8 @@ def live_overrides(
     """What the live tools compute instead of the replay rules (limits, E1/E2/E4 features, FX)."""
     d, reader, event = ctx.disclosure, state.get("reader"), str(state.get("event_type"))
     mi = None if live.price is None else live.price[1]
-    lower, upper = limits_of(Decimal(str(base["last_price"])), inputs.market)
+    last_price = Decimal(str(base["last_price"]))
+    lower, upper = limits_of(last_price, inputs.market)
     out: dict[str, Any] = {"lower_limit": lower, "upper_limit": upper}
     out |= live_features(
         inputs,
@@ -160,6 +161,7 @@ def live_overrides(
         reader=reader,
         paid_in_capital=None if mi is None else mi.paid_in_capital_try,
         free_float_mcap=None if mi is None else mi.free_float_mcap_try,
+        last_price=last_price,
     )
     amount = reader_amount(reader)
     if event != "E3" or reader is None or amount is None:

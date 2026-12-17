@@ -195,3 +195,23 @@ async def test_gate_inputs_carry_regime_applied_from_the_sizer() -> None:
     sized = {**proposal, "multipliers": {**proposal["multipliers"], "regime": 0.5}}
     order, _ = gate_inputs({**state, "proposal": sized}, ctx)
     assert order.regime_applied
+
+
+async def test_a_live_order_into_the_session_is_banded_on_the_price_it_was_sized_with() -> None:
+    """06 R09: "son fiyat" is the price the sizer read, not yesterday's close (EBEBK 1710770, 14.12.2026: a limit
+    2 % over the current price was 2,1 % over the previous close and was rejected)."""
+    from kaptan.agents.nodes.decide import gate_inputs
+
+    ctx = context_for("run-demo-e3-ornek")
+    state = await run_graph(ctx, "e3-band-price")
+    proposal, merged = state["proposal"], state["merged"]
+    assert proposal is not None and merged is not None
+    ref = Decimal(str((ctx.tools.sizing(ctx.disclosure.fingerprint) or {})["ref_price"]))
+    close = ref * Decimal("0.99")  # the stock is up 1 % on the day
+    risen = {**state, "merged": {**merged, "last_price": float(close)}}
+    live = replace(ctx, desk=replace(ctx.desk, live=True))
+    intraday = {**risen, "proposal": {**proposal, "entry": "intraday_limit"}}
+    assert gate_inputs(intraday, live)[1].last_price == ref
+    auction = {**risen, "proposal": {**proposal, "entry": "next_open_auction"}}
+    assert gate_inputs(auction, live)[1].last_price == close  # an auction order is banded on the close
+    assert gate_inputs(intraday, ctx)[1].last_price == close  # a recorded run keeps its recorded price
