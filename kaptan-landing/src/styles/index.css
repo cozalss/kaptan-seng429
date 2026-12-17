@@ -16,4 +16,5 @@
 @import '../components/rules-bench/instruments.css';
 @import '../components/rules-bench/flag.css';
 @import '../components/sticky-cta/sticky-cta.css';
+@import './perf.css';
 @import './print.css';

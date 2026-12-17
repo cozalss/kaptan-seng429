@@ -159,6 +159,43 @@
   content: none;
 }
 
+/* "GitHub": the one boxed control in the running head, a link out to the source code. */
+.nav-link--repo {
+  margin-left: 6px;
+  padding: 0 4px;
+}
+
+.nav-link + .nav-link--repo::before,
+.nav-link--repo::after {
+  content: none;
+}
+
+.nav-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color var(--duration-normal) var(--ease-out-expo),
+    color var(--duration-normal) var(--ease-out-expo);
+}
+
+.nav-repo__icon {
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .nav-link--repo:hover .nav-repo {
+    background: var(--color-sumi);
+    color: var(--color-paper);
+  }
+}
+
 @media (max-width: 767px) {
   .site-header {
     padding: 0 var(--gutter);
@@ -186,6 +223,20 @@
     min-width: 36px;
     margin-left: 0;
     padding: 0 4px;
+  }
+
+  /* Phones: the box keeps its mark and drops the word. */
+  .nav-link--repo {
+    margin-left: 0;
+    padding: 0 2px;
+  }
+
+  .nav-repo {
+    padding: 0 9px;
+  }
+
+  .nav-repo__text {
+    display: none;
   }
 
   /* Phones: logo, İçindekiler and the language switch; Altı adımda stays in the sticky tab. */

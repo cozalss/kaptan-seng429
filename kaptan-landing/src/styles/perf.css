@@ -1,0 +1,18 @@
+/* The light version of the page, for a machine that could not keep up (lib/frame-governor.js sets
+   data-perf="low" on <html>). Only what costs the graphics card every frame is taken away: live
+   blur behind the header and the overlays, and the SVG filters on the course's sea. */
+
+[data-perf='low'] .site-header[data-scrolled='true'] {
+  background-color: var(--color-paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-perf='low'] .overlay__scrim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-perf='low'] .rota__sea g {
+  filter: none;
+}

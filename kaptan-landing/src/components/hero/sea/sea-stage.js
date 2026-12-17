@@ -10,6 +10,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+import { createFrameGovernor, markPerf, startLevel } from '../../../lib/frame-governor.js';
 import { claimGLSlot } from '../../../lib/gl-slot.js';
 import { damp } from '../../../lib/math.js';
 import { createNeedleSpring, bearing } from './sea-spring.js';
@@ -27,6 +28,18 @@ const QUALITY = {
   // compact: 2×2 bloom cells and one fibre direction instead of 3×3 and two (sea-craft.js)
   narrow: { maxDpr: 1.5, budget: 0.75e6, minDpr: 0.75, octaves: 3, compact: true },
 };
+// What the frame governor (lib/frame-governor.js) may take away on a machine that cannot keep up:
+// resolution first (the ink only softens), and at the last step every other frame of the shader.
+const LEVELS = [
+  { scale: 1, every: 1 },
+  { scale: 0.72, every: 1 },
+  { scale: 0.52, every: 1 },
+  { scale: 0.4, every: 2 },
+];
+// The shader is one heavy full-screen pass: it is drawn at most this often, whatever the display's
+// refresh rate (a 240 Hz panel would otherwise shade the sea four times per frame of a 60 Hz one).
+// The boat, the text and the needle still move on every frame.
+const SEA_FRAME_MS = 1000 / 72;
 const STILL = { time: 7.4, progress: 0.12 };
 const REVEAL_S = 2.2;
 const REVEAL_FALLBACK_MS = 4000; // the loader normally opens the stage well before this
@@ -261,7 +274,7 @@ function watch(section, state, win, onVisible) {
 
 /** The WebGL layer: claimed while the hero is on screen, thrown away when another scene takes the slot. */
 function createGL(host, win) {
-  const gl = { renderer: null, pending: null, release: null, failed: false, attempt: null };
+  const gl = { renderer: null, pending: null, release: null, failed: false, attempt: null, scale: 1 };
   const drop = () => {
     if (gl.attempt) gl.attempt.cancelled = true;
     gl.release?.();
@@ -283,8 +296,9 @@ function createGL(host, win) {
     });
     gl.pending = createSeaRenderer(host, narrow ? QUALITY.narrow : QUALITY.wide)
       .then((renderer) => {
-        if (attempt.cancelled) renderer.destroy();
-        else gl.renderer = renderer;
+        if (attempt.cancelled) return renderer.destroy();
+        renderer.setScale(gl.scale);
+        gl.renderer = renderer;
       })
       .catch((error) => {
         gl.failed = true;
@@ -302,6 +316,10 @@ function createGL(host, win) {
     host.classList.add('is-live');
   };
   gl.drop = drop;
+  gl.setScale = (scale) => {
+    gl.scale = scale;
+    gl.renderer?.setScale(scale);
+  };
   return gl;
 }
 
@@ -318,6 +336,17 @@ export function initSeaStage({ section, win = window }) {
   const state = createState();
   const spring = createNeedleSpring();
   const gl = createGL(parts.host, win);
+  const governor = createFrameGovernor({
+    levels: LEVELS.length,
+    start: startLevel(win),
+    onChange: (level) => {
+      gl.setScale(LEVELS[level].scale);
+      markPerf(win, level);
+    },
+  });
+  gl.setScale(LEVELS[governor.level].scale);
+  if (governor.level > 0) markPerf(win, governor.level);
+  let sinceDraw = Infinity;
   let ticking = false;
   // Boat and rose ink themselves on open(); until then their strokes are undrawn.
   if (!reduce.matches) gsap.set(parts.ink, { drawSVG: '0%' });
@@ -353,6 +382,11 @@ export function initSeaStage({ section, win = window }) {
     aimNeedle(state, spring, parts.compass);
     spring.step(dt);
     writeDom(state, parts, spring, win);
+    // Judged only once the sea is drawn and fully in: the shader's compile and the intro are not the steady cost.
+    if (gl.renderer && state.reveal >= 1) governor.sample(deltaMs);
+    sinceDraw += deltaMs;
+    if (sinceDraw < SEA_FRAME_MS * LEVELS[governor.level].every - 1) return;
+    sinceDraw = 0;
     gl.draw(frame());
   };
 

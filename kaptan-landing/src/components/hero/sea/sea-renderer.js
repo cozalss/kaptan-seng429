@@ -75,7 +75,7 @@ export function seaPixelRatio({ width, height, dpr, maxDpr, budget, minDpr }) {
 /**
  * @param {HTMLElement} host   the element the canvas is appended to
  * @param {{ maxDpr: number, budget: number, minDpr: number, octaves: number, compact?: boolean }} quality
- * @returns {Promise<{ canvas: HTMLCanvasElement, resize: () => void,
+ * @returns {Promise<{ canvas: HTMLCanvasElement, resize: () => void, setScale: (scale: number) => void,
  *   render: (frame: { time: number, storm: number, travel: number, reveal: number, dry: number, pointer: {x: number, y: number} }) => void,
  *   destroy: () => void }>}
  */
@@ -103,10 +103,12 @@ export async function createSeaRenderer(host, { maxDpr, budget, minDpr, octaves,
   gl.uniform3fv(at.uIndigo, SEA_COLORS.indigo);
   host.append(canvas);
 
+  // The frame governor's share of the resolution (sea-stage.js): 1 is the full budget.
+  let scale = 1;
   const resize = () => {
     const cssWidth = host.clientWidth || 1;
     const cssHeight = host.clientHeight || 1;
-    const ratio = seaPixelRatio({ width: cssWidth, height: cssHeight, dpr: win.devicePixelRatio, maxDpr, budget, minDpr });
+    const ratio = scale * seaPixelRatio({ width: cssWidth, height: cssHeight, dpr: win.devicePixelRatio, maxDpr, budget, minDpr });
     const width = Math.max(1, Math.round(cssWidth * ratio));
     const height = Math.max(1, Math.round(cssHeight * ratio));
     if (canvas.width !== width || canvas.height !== height) {
@@ -122,6 +124,12 @@ export async function createSeaRenderer(host, { maxDpr, budget, minDpr, octaves,
   return {
     canvas,
     resize,
+    /** Draws at `next` × the usual resolution; the canvas keeps its CSS size, so the ink just softens. */
+    setScale(next) {
+      if (next === scale) return;
+      scale = next;
+      resize();
+    },
     render({ time, storm, travel, reveal, dry, pointer }) {
       gl.uniform1f(at.uTime, time);
       gl.uniform1f(at.uStorm, storm);
