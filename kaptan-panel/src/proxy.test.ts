@@ -40,16 +40,17 @@ describe("proxy (a real build)", () => {
     expect(proxy(req("/benim", cookie)).headers.get("location")).toBe("http://localhost:3100/login?next=%2Fbenim");
   });
 
-  it("never needs a session for the landing", async () => {
+  it("opens sign-in at the bare address of a person's own install: the landing there has no way in", async () => {
     const proxy = await loadProxy("real");
-    expect(proxy(req("/")).headers.get("location")).toBeNull();
+    expect(proxy(req("/")).headers.get("location")).toBe("http://localhost:3100/login");
+    const abroad = proxy(req("/", undefined, { "x-vercel-ip-country": "US", "user-agent": "Mozilla/5.0 Chrome/130" }));
+    expect(abroad.headers.get("location")).toBe("http://localhost:3100/login");
   });
 
-  it("opens the English landing for a visitor from outside Turkey", async () => {
+  it("opens the home at the bare address for a signed-in person", async () => {
     const proxy = await loadProxy("real");
-    const response = proxy(req("/", undefined, { "x-vercel-ip-country": "US", "user-agent": "Mozilla/5.0 Chrome/130" }));
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost:3100/en");
+    expect(proxy(req("/", "kaptan_rt=x")).headers.get("location")).toBe("http://localhost:3100/benim");
+    expect(proxy(req("/", "__Host-kaptan_rt=x")).headers.get("location")).toBe("http://localhost:3100/benim");
   });
 
   it("serves the English landing to everyone, signed in or not, in every build", async () => {
@@ -64,7 +65,7 @@ describe("proxy (a real build)", () => {
   });
 
   it("keeps the Turkish landing for Turkey, and for a visitor who chose Turkish with the switch", async () => {
-    const proxy = await loadProxy("real");
+    const proxy = await loadProxy("site");
     const agent = { "user-agent": "Mozilla/5.0 Chrome/130" };
     expect(proxy(req("/", undefined, { "x-vercel-ip-country": "TR", ...agent })).headers.get("location")).toBeNull();
     expect(proxy(req("/", "kaptan-lang=tr", { "x-vercel-ip-country": "US", ...agent })).headers.get("location")).toBeNull();
@@ -116,5 +117,18 @@ describe("proxy (the public website)", () => {
   it("leaves the landing alone", async () => {
     const proxy = await loadProxy("site");
     expect(proxy(req("/")).headers.get("x-middleware-rewrite")).toBeNull();
+    expect(proxy(req("/")).headers.get("location")).toBeNull();
+  });
+
+  it("opens the English landing for a visitor from outside Turkey", async () => {
+    const proxy = await loadProxy("site");
+    const response = proxy(req("/", undefined, { "x-vercel-ip-country": "US", "user-agent": "Mozilla/5.0 Chrome/130" }));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3100/en");
+  });
+
+  it("keeps the landing at the bare address under the test double too", async () => {
+    const proxy = await loadProxy("double");
+    expect(proxy(req("/")).headers.get("location")).toBeNull();
   });
 });

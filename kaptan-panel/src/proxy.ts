@@ -12,6 +12,9 @@ import { LANG_COOKIE, wantsEnglishLanding } from "@/lib/landing-lang";
  * "/" is the public landing (rewritten to the static /index.html, its CSP in next.config.ts) and its
  * files are excluded by the matcher below, so the landing never needs a session. A visitor from outside
  * Turkey who has not picked a language opens the English landing (/en/) instead (lib/landing-lang.ts).
+ * On a person's own install (a real build) "/" opens the tool instead: the home when signed in, sign-in
+ * otherwise. The landing carries no sign-in link (the public site is a showcase), so there it was a dead
+ * end; it stays readable at /index.html and /en.
  */
 const IS_MOCK = process.env.NEXT_PUBLIC_KAPTAN_TEST_DOUBLE === "1";
 const SITE_ONLY = process.env.NEXT_PUBLIC_KAPTAN_SITE_ONLY === "1";
@@ -25,6 +28,9 @@ export function proxy(request: NextRequest) {
   // The English landing is a static file like the Turkish one: no session, no app policy. (Next folds
   // "/en/" into "/en"; the rewrite in next.config.ts serves both from public/en/index.html.)
   if (LANDING_EN_PATHS.has(pathname)) return NextResponse.next();
+  if (pathname === "/" && !SITE_ONLY && !IS_MOCK) {
+    return NextResponse.redirect(new URL(hasRefreshCookie(request) ? HOME : "/login", request.url));
+  }
   if (pathname === "/") {
     const english = wantsEnglishLanding({
       pathname,
@@ -47,11 +53,15 @@ export function proxy(request: NextRequest) {
   if (SITE_ONLY) return secured(NextResponse.rewrite(new URL(SITE_ONLY_PATH, request.url), { request: { headers } }));
 
   const isPublic = isPublicPath(pathname);
-  const signedIn = IS_MOCK ? decodeSession(request.cookies.get(SESSION_COOKIE)?.value) !== null : REFRESH_COOKIES.some((name) => request.cookies.has(name));
+  const signedIn = IS_MOCK ? decodeSession(request.cookies.get(SESSION_COOKIE)?.value) !== null : hasRefreshCookie(request);
 
   if (!signedIn && !isPublic) return redirectToLogin(request, pathname + search);
   if (signedIn && isPublic && IS_MOCK) return NextResponse.redirect(new URL(HOME, request.url));
   return secured(NextResponse.next({ request: { headers } }));
+}
+
+function hasRefreshCookie(request: NextRequest): boolean {
+  return REFRESH_COOKIES.some((name) => request.cookies.has(name));
 }
 
 function redirectToLogin(request: NextRequest, next: string) {
