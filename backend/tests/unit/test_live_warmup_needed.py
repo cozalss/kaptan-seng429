@@ -30,6 +30,19 @@ def test_missed_market_days_run_it_again() -> None:
     assert w.warmup_reason(NOW, last_attempt=LONG_AGO, has_universe=True, latest_bar=LAST_WEEK) == "missed_sessions"
 
 
+def test_one_fresh_ticker_does_not_hide_missing_universe_prices() -> None:
+    assert (
+        w.warmup_reason(NOW, last_attempt=LONG_AGO, has_universe=True, latest_bar=TUESDAY, has_price_gaps=True)
+        == "missed_sessions"
+    )
+    assert (
+        w.warmup_reason(
+            NOW, last_attempt=NOW - timedelta(minutes=10), has_universe=True, latest_bar=TUESDAY, has_price_gaps=True
+        )
+        is None
+    )
+
+
 def test_the_eod_job_gets_its_grace_right_after_the_close() -> None:
     """19:00: today's bars are known since 18:30, but the EOD job may still be running."""
     evening = datetime(2026, 11, 4, 19, 0, tzinfo=IST)

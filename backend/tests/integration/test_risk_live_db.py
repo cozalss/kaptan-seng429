@@ -14,8 +14,12 @@ from psycopg.types.json import Jsonb
 from kaptan.agents.context import DisclosureInput
 from kaptan.agents.feed_run import desk_for
 from kaptan.db import DictConn
+from kaptan.evidence.sessions import last_known_session
 from kaptan.portfolio import ledger
 from kaptan.portfolio.pnl import LIVE_STRATEGY
+from kaptan.prices.calendar import add_sessions
+from kaptan.prices.models import DailyBar
+from kaptan.prices.store import upsert_bars
 from kaptan.risk.book import own_book
 from kaptan.risk.desk import UNKNOWN_AGE, live_desk, mark_restrictions_refreshed
 
@@ -24,6 +28,34 @@ pytestmark = pytest.mark.integration
 NOW = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)  # Tuesday 12:00 Istanbul, session open
 YESTERDAY = NOW - timedelta(days=1)
 CAPITAL = 1_000_000
+
+
+async def test_live_desk_reads_turnover_when_the_issuer_snapshot_is_stale(pg: DictConn) -> None:
+    await pg.execute("UPDATE core.issuers SET adv20_try=0 WHERE ticker='ORNEK'")
+    last = last_known_session(NOW)
+    await upsert_bars(
+        pg,
+        [
+            DailyBar(
+                ticker="ORNEK",
+                d=add_sessions(last, -i),
+                close=Decimal(50),
+                source="isyatirim",
+                price_basis="raw",
+                turnover_try=Decimal(100_000_000),
+            )
+            for i in range(20)
+        ],
+        NOW,
+    )
+    assert (await desk_for(pg, "ORNEK", live=False, now=NOW)).adv20_try == 0
+    assert (await desk_for(pg, "ORNEK", live=True, now=NOW)).adv20_try == Decimal(100_000_000)
+
+
+async def test_live_desk_does_not_use_old_turnover_without_price_evidence(pg: DictConn) -> None:
+    await pg.execute("UPDATE core.issuers SET adv20_try=100000000 WHERE ticker='ORNEK'")
+    await pg.execute("DELETE FROM core.prices_daily WHERE ticker='ORNEK'")
+    assert (await desk_for(pg, "ORNEK", live=True, now=NOW)).adv20_try == 0
 
 
 async def rows(conn: DictConn, sql: str, params: Any = ()) -> list[dict[str, Any]]:

@@ -138,6 +138,94 @@ async def _no_jobs(name: str, day: date, now: datetime) -> bool:
     return True
 
 
+async def test_catch_up_reuses_history_and_refills_the_missing_tail(pool: AsyncConnectionPool[DictConn]) -> None:
+    windows: list[tuple[date, date]] = []
+    fake = FakeSources()
+
+    async def fetch(t: str, start: date, end: date, sources: tuple[Any, ...]) -> Fetched:
+        windows.append((start, end))
+        return await fake.fetch(t, start, end, sources)
+
+    end = date(2027, 1, 11)
+    start = end - timedelta(days=w.HISTORY_DAYS)
+    async with pool.connection() as conn:
+        await w.warm_prices(conn, fetch, ["WRMA"], start, end, NOW)
+        await w.warm_prices(conn, fetch, ["WRMA"], start, date(2027, 1, 12), NOW)
+        assert windows == [(start, end), (w.refill_start(end), date(2027, 1, 12))]
+        row = await (
+            await conn.execute(
+                "SELECT min(d) AS first, max(d) AS last, count(*) AS n FROM core.prices_daily "
+                "WHERE ticker='WRMA' AND source='isyatirim' AND price_basis='raw'"
+            )
+        ).fetchone()
+        assert row["first"] <= start + timedelta(days=3)
+        assert row["last"] == date(2027, 1, 12) and row["n"] >= w.MIN_SESSIONS
+
+
+async def test_restart_recovers_interrupted_warmup(
+    pool: AsyncConnectionPool[DictConn], migrated: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with pool.connection() as conn:
+        await conn.execute("DELETE FROM ops.job_runs WHERE job = 'live_warmup'")
+        old = await (
+            await conn.execute(
+                "INSERT INTO ops.job_runs(job,slot,trigger,started_at) "
+                "VALUES ('live_warmup','interrupted','manual',now()) RETURNING id"
+            )
+        ).fetchone()
+    calls = []
+
+    async def finish(settings: Settings, days: int, tickers: int) -> int:
+        calls.append(tickers)
+        return 0
+
+    monkeypatch.setattr(w, "_main", finish)
+    assert await w._if_needed(migrated, 5, 300) == 0
+    assert calls == [300]
+    async with pool.connection() as conn:
+        row = await (await conn.execute("SELECT * FROM ops.job_runs WHERE id = %s", (old["id"],))).fetchone()
+        assert row["finished_at"] is not None and row["ok"] is False
+        assert row["error_class"] == "InterruptedError"
+        assert not await (
+            await conn.execute("SELECT 1 FROM ops.job_runs WHERE job='live_warmup' AND finished_at IS NULL")
+        ).fetchone()
+
+
+async def test_failed_warmup_records_its_finish(
+    pool: AsyncConnectionPool[DictConn], migrated: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with pool.connection() as conn:
+        await conn.execute("DELETE FROM ops.job_runs WHERE job = 'live_warmup'")
+
+    async def fail(settings: Settings, days: int, tickers: int) -> int:
+        raise RuntimeError("source failed")
+
+    monkeypatch.setattr(w, "_main", fail)
+    with pytest.raises(RuntimeError, match="source failed"):
+        await w._if_needed(migrated, 5, 300)
+    async with pool.connection() as conn:
+        row = await (
+            await conn.execute("SELECT * FROM ops.job_runs WHERE job='live_warmup' ORDER BY id DESC LIMIT 1")
+        ).fetchone()
+        assert row["finished_at"] is not None and row["ok"] is False
+        assert row["error_class"] == "RuntimeError"
+
+
+async def test_concurrent_warmup_leaves_active_run_alone(
+    pool: AsyncConnectionPool[DictConn], migrated: Settings
+) -> None:
+    from kaptan.ops.leader import LeaderLock
+
+    async with LeaderLock(migrated.database_url.get_secret_value(), "live_warmup") as lock:
+        assert await lock.try_acquire()
+        async with pool.connection() as conn:
+            before = await (await conn.execute("SELECT count(*) AS n FROM ops.job_runs")).fetchone()
+        assert await w._if_needed(migrated, 5, 300) == 0
+        async with pool.connection() as conn:
+            after = await (await conn.execute("SELECT count(*) AS n FROM ops.job_runs")).fetchone()
+        assert before == after
+
+
 async def test_stock_list_failure_is_not_fatal(pool: AsyncConnectionPool[DictConn]) -> None:
     async def broken() -> str:
         raise SourceError("404")

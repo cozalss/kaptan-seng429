@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import "@/lib/api/mock/register";
+import { configure } from "@testing-library/react";
+
+// The app's services may be running alongside jsdom; allow async UI updates time to settle.
+configure({ asyncUtilTimeout: 5_000 });
 
 // jsdom lacks these browser APIs; Radix and cmdk use them for layout only.
 class ResizeObserverStub {

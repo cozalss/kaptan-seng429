@@ -5,7 +5,8 @@ On the worker's start and on every minute sweep (kaptan.agents.feed) `catch_up` 
 ended `window_closed` (arrived after the window) or `expired_unrun` (waited past it: caps, quota, a missing close,
 an interrupted run, a re-run queued too late), published inside the lookback (kaptan.agents.late_window: since the
 previous trading session) that have no proposal. A Tatil modu hold (`paused`) is the person's own choice and is
-not caught up. Each row becomes `deferred` with reason `late_catch` and `late_at` = now; a finished LangGraph thread
+not caught up. Completed strategy passes held by R11 specifically for a delayed KAP arrival also qualify.
+Each row becomes `deferred` with reason `late_catch` and `late_at` = now; a finished LangGraph thread
 of an earlier run is deleted (as kaptan.ops.rerun does), so the run starts fresh. From there it takes the normal
 path (caps, money, pause, pre-gate, every rule); only the entry differs (kaptan.sizing.late_entry) and
 LATE.price_ran (kaptan.rules.late) applies.
@@ -26,7 +27,7 @@ from kaptan.risk.universe_exempt import UNIVERSE_EXEMPT_EVENTS
 log = logging.getLogger("kaptan.agents.late_catch")
 
 #: Feed endings a missed window leaves behind; `paused` (Tatil modu) is the person's own hold.
-MISSED_STATUSES: Final = ("window_closed", "expired_unrun")
+MISSED_STATUSES: Final = ("window_closed", "expired_unrun", "done")
 NOT_CAUGHT_REASONS: Final = ("paused",)
 CKPT_TABLES: Final = ("checkpoint_writes", "checkpoint_blobs", "checkpoints")
 
@@ -35,6 +36,13 @@ SELECT f.disclosure_index
   FROM ops.agent_feed f
   JOIN core.disclosures d ON d.disclosure_index = f.disclosure_index
  WHERE f.status = ANY(%(statuses)s) AND f.late_at IS NULL
+   AND (f.status <> 'done' OR EXISTS (
+        SELECT 1 FROM trading.agent_runs a WHERE a.run_id = f.run_id
+          AND a.run_set = 'live' AND a.status = 'completed' AND a.outcome = 'NO_TRADE'
+          AND a.explain->'rule_decision'->>'outcome' = 'PROPOSE'
+          AND EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(a.explain->'risk_checks', '[]'::jsonb)) c
+                       WHERE c->>'rule_code' = 'R11' AND c->>'outcome' = 'hold'
+                         AND c->>'detail_tr' LIKE 'KAP gecikmesi %%')))
    AND coalesce(f.reason, '') <> ALL(%(not_reasons)s)
    AND d.origin = 'kap' AND d.ingest_source <> 'backfill' AND coalesce(d.reason, '') <> 'CORR'
    AND d.subject_route = ANY(%(routes)s) AND d.primary_ticker IS NOT NULL

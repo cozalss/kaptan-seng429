@@ -8,10 +8,36 @@ import pytest
 
 from kaptan.db import DictConn
 from kaptan.dq import run_dq
-from kaptan.dq.checks import CHECKS
+from kaptan.dq.checks import CHECKS, q_p1
 
 pytestmark = pytest.mark.integration
 DAY = date(2026, 10, 20)
+
+
+@pytest.mark.parametrize(
+    "open_price,high,low,provenance,expected",
+    [
+        (100.4, 100, 90, "yfinance_scaled", True),
+        (89.6, 100, 90, "yfinance_scaled", True),
+        (100.6, 100, 90, "yfinance_scaled", False),
+        (89.4, 100, 90, "yfinance_scaled", False),
+        (100.4, 100, 90, None, False),
+        (95, 94, 90, "yfinance_scaled", False),
+        (95, 100, 96, "yfinance_scaled", False),
+    ],
+)
+async def test_ohlc_check_matches_the_existing_scaled_open_tolerance(
+    pg: DictConn, open_price: float, high: float, low: float, provenance: str | None, expected: bool
+) -> None:
+    await pg.execute("DELETE FROM core.prices_daily")
+    await pg.execute(
+        "INSERT INTO core.prices_daily (ticker,d,open,high,low,close,price_basis,source,open_source) "
+        "VALUES ('TSTAA',%s,%s,%s,%s,95,'raw','isyatirim',%s)",
+        (DAY, open_price, high, low, provenance),
+    )
+    passed, observed = await q_p1(pg, DAY)
+    assert passed is expected
+    assert observed == {"bad_rows": 0 if expected else 1}
 
 
 async def test_every_check_runs_and_is_stored(pg: DictConn) -> None:

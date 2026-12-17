@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 import redis.asyncio as aioredis
+from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
 from kaptan.agents.feed import AgentFeed, FeedConfig
@@ -94,6 +95,39 @@ async def test_a_proposed_notice_is_never_caught_up_again(feed_db: Pool) -> None
         )
         await conn.commit()
         assert idx not in await catch_up(conn, MON_1251)
+
+
+@pytest.mark.parametrize(
+    ("strategy", "risk_detail", "expected"),
+    [
+        ("PROPOSE", "KAP gecikmesi 300 saniyeyi aştı: HOLD.", True),
+        ("PROPOSE", "LLM kotası bitti: HOLD.", False),
+        ("NO_TRADE", "KAP gecikmesi 300 saniyeyi aştı: HOLD.", False),
+    ],
+)
+async def test_only_a_strategy_pass_blocked_by_late_arrival_is_caught_up(
+    feed_db: Pool,  # noqa: F811
+    strategy: str,
+    risk_detail: str,
+    expected: bool,
+) -> None:
+    idx = await missed(feed_db, status="done", reason="NO_TRADE")
+    run_id = f"run-live-{idx}"
+    explain = {
+        "rule_decision": {"outcome": strategy},
+        "risk_checks": [{"rule_code": "R11", "outcome": "hold", "detail_tr": risk_detail}],
+    }
+    async with feed_db.connection() as conn:
+        await conn.execute(
+            "INSERT INTO trading.agent_runs (run_id,disclosure_index,ticker,company_name,event_type,kind,status,"
+            "outcome,mode,run_set,strategy_version,started_at,explain) VALUES "
+            "(%s,%s,'TSTAA','T','E2','no_trade','completed','NO_TRADE','personal','live','v',%s,%s)",
+            (run_id, idx, MON_1251, Jsonb(explain)),
+        )
+        await conn.execute("UPDATE ops.agent_feed SET run_id=%s WHERE disclosure_index=%s", (run_id, idx))
+        await conn.commit()
+        assert (idx in await catch_up(conn, MON_1251)) is expected
+        assert await catch_up(conn, MON_1251) == ()
 
 
 async def test_a_caught_row_runs_past_its_window_and_says_it_is_late(

@@ -12,6 +12,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any, Final
 
 from kaptan.prices.calendar import IST, add_sessions, prev_session
+from kaptan.prices.merge import SLACK
 from kaptan.reference._sql import Conn, fetch_all, fetch_one
 
 Observed = dict[str, Any]
@@ -142,13 +143,18 @@ async def q_k7(conn: Conn, day: date) -> tuple[bool, Observed]:
 # ── prices ───────────────────────────────────────────────────────────────────────────────────────
 OHLC_SQL: Final = """
 SELECT count(*) AS bad FROM core.prices_daily
- WHERE d >= %s AND d <= %s AND (close <= 0 OR (high IS NOT NULL AND high < greatest(close, coalesce(open, close)))
-                                OR (low IS NOT NULL AND low > least(close, coalesce(open, close))))
+ WHERE d >= %s AND d <= %s AND (
+   close <= 0
+   OR (high IS NOT NULL AND (high < close OR
+       open > high * CASE WHEN open_source = 'yfinance_scaled' THEN 1 + %s ELSE 1 END))
+   OR (low IS NOT NULL AND (low > close OR
+       open < low * CASE WHEN open_source = 'yfinance_scaled' THEN 1 - %s ELSE 1 END)))
 """
 
 
 async def q_p1(conn: Conn, day: date) -> tuple[bool, Observed]:
-    bad = int(await _scalar(conn, OHLC_SQL, (day - timedelta(days=400), day)) or 0)
+    """Keep close bounds strict; scaled opens use the same tolerance as their source merger."""
+    bad = int(await _scalar(conn, OHLC_SQL, (day - timedelta(days=400), day, SLACK, SLACK)) or 0)
     return bad == 0, {"bad_rows": bad}
 
 

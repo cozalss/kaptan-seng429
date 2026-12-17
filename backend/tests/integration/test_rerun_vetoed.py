@@ -160,6 +160,7 @@ async def test_failed_chooses_runs_a_failed_agent_or_a_missing_input_stopped(
 ) -> None:
     agent = await _ended(feed_db, "E1", "HOLD", _trace(("HOLD.agent_failed", "evidence")))
     leak = await _ended(feed_db, "E1", "NO_TRADE", _trace(("LEAK.ret5d", "bilinmiyor"), ("EDGE.edge_cost", "1,3×")))
+    missing_edge = await _ended(feed_db, "E2", "HOLD", _trace(("EDGE.edge_cost", "bilinmiyor")))
     r05 = {"risk_checks": [{"rule_code": "R05", "outcome": "reject"}], **_trace(("LEAK.ret5d", "+%1,0"))}
     gate = await _ended(feed_db, "E2", "NO_TRADE", r05)
     edge = await _ended(feed_db, "E1", "NO_TRADE", _trace(("EDGE.edge_cost", "0,4×")))  # a real "no"
@@ -169,8 +170,8 @@ async def test_failed_chooses_runs_a_failed_agent_or_a_missing_input_stopped(
     conn = await connect(migrated.database_url.get_secret_value())
     try:
         picked = {c.index for c in await rerun.vetoed(conn, day, failed=True)}
-        assert {agent, leak, gate} <= picked and not {edge, abstain, e3} & picked
-        assert not {agent, leak, gate} & {c.index for c in await rerun.vetoed(conn, day)}  # R03 mode unchanged
+        assert {agent, leak, missing_edge, gate} <= picked and not {edge, abstain, e3} & picked
+        assert not {agent, leak, missing_edge, gate} & {c.index for c in await rerun.vetoed(conn, day)}
     finally:
         await conn.close()
 
@@ -190,3 +191,32 @@ def test_a_run_whose_entry_window_has_closed_is_not_put_back() -> None:
     row = rerun.Vetoed(1, "run-live-1", "E1", "ABC", evening)
     assert rerun.window_open([row], evening + timedelta(hours=2)) == ([row], [])
     assert rerun.window_open([row], evening + timedelta(days=1)) == ([], [row])
+
+
+async def test_failed_already_caught_runs_keep_their_existing_late_window(
+    feed_db: AsyncConnectionPool[DictConn], migrated: Settings
+) -> None:
+    idx = await _ended(feed_db, "E1", "HOLD", _trace(("EDGE.edge_cost", "bilinmiyor")))
+    published = datetime(2027, 2, 1, 8, 57, tzinfo=IST)
+    caught = datetime(2027, 2, 1, 12, 51, tzinfo=IST)
+    async with feed_db.connection() as conn:
+        await conn.execute(
+            "UPDATE core.disclosures SET published_at=%s, available_at=%s, first_seen_at=%s WHERE disclosure_index=%s",
+            (published, caught, caught, idx),
+        )
+        await conn.execute("UPDATE ops.agent_feed SET late_at=%s WHERE disclosure_index=%s", (caught, idx))
+        await conn.commit()
+    conn = await connect(migrated.database_url.get_secret_value())
+    try:
+        rows = [row for row in await rerun.vetoed(conn, published.date(), failed=True) if row.index == idx]
+        assert len(rows) == 1
+        assert rerun.window_open(rows, caught) == (rows, [])
+        assert rerun.window_open(rows, caught + timedelta(days=1)) == (rows, [])
+        assert rerun.window_open(rows, caught + timedelta(days=2)) == ([], rows)
+        assert rerun.window_open(rows, caught - timedelta(minutes=1)) == ([], rows)
+        await conn.execute("UPDATE ops.agent_feed SET late_at=NULL WHERE disclosure_index=%s", (idx,))
+        await conn.commit()
+        normal = [row for row in await rerun.vetoed(conn, published.date(), failed=True) if row.index == idx]
+        assert rerun.window_open(normal, caught) == ([], normal)
+    finally:
+        await conn.close()

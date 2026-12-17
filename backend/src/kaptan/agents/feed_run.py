@@ -51,11 +51,14 @@ from kaptan.disclosures.counters import day_counters
 from kaptan.domain.schemas._base import iso_ms
 from kaptan.eval.manifest import graph_version
 from kaptan.events.publish import publish
+from kaptan.evidence.sessions import last_known_session
 from kaptan.evidence.toolbox import live_tools
 from kaptan.ingest.attachments import StoredAttachment, with_attachment_text
 from kaptan.learn.calibration import record_prediction
 from kaptan.llm.provider import LLMProvider
 from kaptan.llm.usage import sync_usage
+from kaptan.prices.calendar import next_session
+from kaptan.prices.reads import adv20
 from kaptan.risk.cooldown import cooldown_active
 from kaptan.risk.watch import is_watched
 from kaptan.sizing.plan import SizingPlan
@@ -174,6 +177,8 @@ async def desk_for(
         published_at=d.published_at if d else at,
         available_at=d.available_at if d else at,
     )
+    # Match the live sizer's point-in-time turnover; the issuer snapshot can predate a price backfill.
+    live_adv = await adv20(conn, ticker, next_session(last_known_session(at)))
     return replace(
         desk,
         live=True,
@@ -182,6 +187,7 @@ async def desk_for(
         n_open_positions=real.n_open_positions,
         holds_ticker=real.holds_ticker,
         last_price=real.last_price or desk.last_price,
+        adv20_try=live_adv if live_adv is not None else Decimal(0),
         price_age_s=real.price_age_s,
         restrictions_age_h=real.restrictions_age_h,
         kap_delay_s=real.kap_delay_s,

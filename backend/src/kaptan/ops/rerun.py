@@ -14,11 +14,13 @@ this again chooses nothing (no second card, no second message). Exit codes: 0 do
 
 `--failed` chooses instead the E1/E2 live runs (no approval card) that a fixable failure stopped: a HOLD because
 an agent got no valid model answer (`HOLD.agent_failed`), a missing input (`LEAK.ret5d` unknown: no XU100 / share
-close yet), or an R05 reject (fewer than 5 precedents or an unverified cited ID). A model's abstention or a
+close yet; `EDGE.edge_cost` unknown: missing price or event evidence), or an R05 reject (fewer than 5 precedents
+or an unverified cited ID). A model's abstention or a
 measured "no" (edge, size, insider role…) is not chosen. Such a run that fails the same way again can be chosen again.
 
 A chosen run whose entry window has already closed (kaptan.agents.feed_queue) is not put back: the worker could only
-end it `expired_unrun`, which hides the run it had. It is listed as "window closed" instead.
+end it `expired_unrun`, which hides the run it had. An already caught-up run keeps its existing late flag and uses
+the late lookback instead, just like the feed. This never enables late mode for an on-time run.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from typing import Any, Final
 import redis.asyncio as aioredis
 
 from kaptan.agents.feed_queue import entry_window_open
+from kaptan.agents.late_window import in_lookback
 from kaptan.api.loop import run
 from kaptan.db import connect
 from kaptan.ingest.publish import AGENT_STREAM, AGENT_STREAM_MAXLEN
@@ -43,7 +46,7 @@ from kaptan.text.turkish import IST
 STAGE: Final = "rerun"
 CKPT_TABLES: Final = ("checkpoint_writes", "checkpoint_blobs", "checkpoints")
 CHOOSE_SQL: Final = """
-SELECT f.disclosure_index, f.run_id, d.subject_route, d.primary_ticker, d.published_at
+SELECT f.disclosure_index, f.run_id, d.subject_route, d.primary_ticker, d.published_at, f.late_at
   FROM ops.agent_feed f
   JOIN core.disclosures d ON d.disclosure_index = f.disclosure_index
   JOIN trading.agent_runs a ON a.run_id = f.run_id
@@ -69,7 +72,7 @@ FAILED_CLAUSE: Final = """a.outcome IN ('HOLD', 'NO_TRADE') AND a.run_set = 'liv
    AND d.subject_route = ANY(%(routes)s)
    AND (EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(a.explain->'rule_decision'->'trace', '[]'::jsonb)) t
                  WHERE t->>'rule' = 'HOLD.agent_failed'
-                    OR (t->>'rule' = 'LEAK.ret5d' AND t->>'observed' = 'bilinmiyor'))
+                    OR (t->>'rule' IN ('LEAK.ret5d', 'EDGE.edge_cost') AND t->>'observed' = 'bilinmiyor'))
         OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(a.explain->'risk_checks', '[]'::jsonb)) c
                     WHERE c->>'rule_code' = 'R05' AND c->>'outcome' = 'reject'))"""
 CHOOSE_FAILED_SQL: Final = CHOOSE_SQL.replace(R03_CLAUSE, FAILED_CLAUSE)
@@ -83,6 +86,7 @@ class Vetoed:
     route: str
     ticker: str
     published_at: datetime
+    late_at: datetime | None = None
 
 
 async def _rows(conn: Any, sql: str, params: Any) -> list[dict[str, Any]]:
@@ -111,14 +115,22 @@ async def vetoed(
             str(r["subject_route"]),
             str(r["primary_ticker"]),
             r["published_at"],
+            r["late_at"],
         )
         for r in rows
     ]
 
 
 def window_open(chosen: Sequence[Vetoed], now: datetime) -> tuple[list[Vetoed], list[Vetoed]]:
-    """(still inside their entry window, window already closed)."""
-    open_rows = [v for v in chosen if entry_window_open(v.published_at, now)]
+    """Use the feed's original window, or its already established late lookback."""
+    open_rows: list[Vetoed] = []
+    for v in chosen:
+        if v.late_at is None:
+            allowed = entry_window_open(v.published_at, now)
+        else:
+            allowed = v.late_at <= now and in_lookback(v.published_at, now)
+        if allowed:
+            open_rows.append(v)
     return open_rows, [v for v in chosen if v not in open_rows]
 
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -21,6 +22,29 @@ from tests.unit.agent_fixtures import context_for, diff, disclosure_doc, fixture
 
 DEMO_RUNS = ("run-demo-e3-ornek", "run-demo-redteam-dmogd", "run-demo-r04-tmslj")
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+
+
+@pytest.mark.parametrize(
+    ("live", "reference", "outcome"),
+    [
+        (True, "6.30", "pass"),
+        (False, "6.61", "reject"),
+    ],
+)
+def test_live_price_band_uses_current_mark_after_publication(live: bool, reference: str, outcome: str) -> None:
+    from kaptan.agents.nodes.decide import gate_inputs
+    from kaptan.risk.gate import GateLimits, r09
+
+    ctx = context_for("run-demo-e3-ornek")
+    ctx = replace(ctx, desk=replace(ctx.desk, live=live, last_price=Decimal("6.30")))
+    recorded = fixture_run("run-demo-e3-ornek")["explain"]
+    state = {
+        "proposal": {**recorded["proposal"], "limit_price": 6.42},
+        "merged": {**recorded["merged"], "last_price": 6.61, "upper_limit": None, "lower_limit": None},
+    }
+    order, gate = gate_inputs(state, ctx)
+    assert gate.last_price == Decimal(reference)
+    assert r09(order, gate, GateLimits(), "pre_trade").outcome == outcome
 
 
 async def _explain(ctx: RunContext, thread: str) -> tuple[dict[str, Any], dict[str, Any]]:

@@ -35,6 +35,11 @@ def _dec(value: Any) -> Decimal | None:
     return out if out.is_finite() else None
 
 
+def _price_level(value: Any) -> Decimal | None:
+    number = _dec(value)
+    return number if number is not None and number > 0 else None
+
+
 def chunks(start: date, end: date, days: int = CHUNK_DAYS) -> list[tuple[date, date]]:
     """[start, end] split into inclusive windows of at most `days` days."""
     if end < start:
@@ -72,8 +77,8 @@ def parse_rows(ticker: str, payload: Any) -> list[DailyBar]:
             close=close,
             source="isyatirim",
             price_basis="raw",
-            high=_dec(row.get("HG_MAX")),
-            low=_dec(row.get("HG_MIN")),
+            high=_price_level(row.get("HG_MAX")),
+            low=_price_level(row.get("HG_MIN")),
             turnover_try=_dec(row.get("HG_HACIM")),
             mcap_try=_dec(row.get("PD")),
             free_float_mcap_try=_dec(row.get("HAO_PD")),

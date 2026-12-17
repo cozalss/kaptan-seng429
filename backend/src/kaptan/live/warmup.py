@@ -50,6 +50,7 @@ from kaptan.prices.calendar import (
     prev_session,
     session_close,
 )
+from kaptan.prices.eod import refill_start
 from kaptan.prices.http import SourceError
 from kaptan.prices.ingest import Fetched, Source, store_fetched
 from kaptan.reference.profiles import UPSERT_PROFILE_SQL
@@ -207,10 +208,15 @@ async def warm_prices(
 ) -> PriceReport:
     """İş Yatırım bars per share (XU100: Yahoo), committed per ticker so a stop keeps what was loaded."""
     rep = PriceReport()
+    history = {str(r["ticker"]): r for r in await _rows(conn, HISTORY_SQL, (list(tickers), end + timedelta(days=1)))}
     for i, t in enumerate(tickers, 1):
         sources: tuple[Source, ...] = ("yfinance",) if t == XU100 else ("isyatirim",)
+        known = history.get(t)
+        fetch_start = start
+        if known is not None and int(known["n"]) >= MIN_SESSIONS:
+            fetch_start = max(start, refill_start(known["last_d"]))
         try:
-            report = await store_fetched(conn, await fetch(t, start, end, sources), now)
+            report = await store_fetched(conn, await fetch(t, fetch_start, end, sources), now)
         except SourceError as exc:
             log.warning("prices %s: %s", t, exc)
             rep.failed.append(t)
@@ -321,14 +327,19 @@ async def run_warmup(
 
 
 def warmup_reason(
-    now: datetime, *, last_attempt: datetime | None, has_universe: bool, latest_bar: date | None
+    now: datetime,
+    *,
+    last_attempt: datetime | None,
+    has_universe: bool,
+    latest_bar: date | None,
+    has_price_gaps: bool = False,
 ) -> str | None:
     """Why this start should warm up (None = it should not)."""
     if last_attempt is not None and now - last_attempt < WARMUP_COOLDOWN:
         return None
     if not has_universe or latest_bar is None:
         return "first"
-    return "missed_sessions" if latest_bar < last_closed_session(now - EOD_GRACE) else None
+    return "missed_sessions" if has_price_gaps or latest_bar < last_closed_session(now - EOD_GRACE) else None
 
 
 def catch_up_days(days: int, now: datetime, latest_bar: date | None) -> int:
@@ -391,13 +402,29 @@ async def _main(settings: Settings, days: int, max_tickers: int) -> int:  # prag
 
 
 STATE_SQL: Final = """
-SELECT (SELECT max(started_at) FROM ops.job_runs WHERE job = 'live_warmup') AS last_attempt,
+SELECT (SELECT max(started_at) FROM ops.job_runs WHERE job = 'live_warmup'
+          AND error_class IS DISTINCT FROM 'InterruptedError') AS last_attempt,
        EXISTS (SELECT 1 FROM core.universe_daily) AS has_universe,
-       (SELECT max(d) FROM core.prices_daily) AS latest_bar
+       (SELECT max(d) FROM core.prices_daily) AS latest_bar,
+       EXISTS (SELECT 1 FROM core.universe_daily u
+                WHERE u.d = (SELECT max(d) FROM core.universe_daily) AND u.is_eligible
+                  AND NOT EXISTS (SELECT 1 FROM core.prices_daily p
+                                   WHERE p.ticker = u.ticker AND p.d = %s
+                                     AND p.source = 'isyatirim' AND p.price_basis = 'raw')) AS has_price_gaps
 """
 
 
 async def _if_needed(settings: Settings, days: int, tickers: int) -> int:  # pragma: no cover - network wiring
+    from kaptan.ops.leader import LeaderLock
+
+    async with LeaderLock(settings.database_url.get_secret_value(), "live_warmup") as lock:
+        if not await lock.try_acquire():
+            log.info("warm-up already running")
+            return 0
+        return await _run_if_needed(settings, days, tickers)
+
+
+async def _run_if_needed(settings: Settings, days: int, tickers: int) -> int:
     from psycopg.types.json import Jsonb
 
     from kaptan.db import connect
@@ -406,9 +433,19 @@ async def _if_needed(settings: Settings, days: int, tickers: int) -> int:  # pra
     now = datetime.now(UTC)
     conn = await connect(settings.database_url.get_secret_value(), autocommit=True)
     try:
-        state = (await _rows(conn, STATE_SQL, None))[0]
+        # Holding the session lock proves that unfinished rows belong to a stopped process.
+        await conn.execute(
+            "UPDATE ops.job_runs SET finished_at = %s, ok = FALSE, error_class = 'InterruptedError' "
+            "WHERE job = 'live_warmup' AND finished_at IS NULL",
+            (now,),
+        )
+        state = (await _rows(conn, STATE_SQL, (last_closed_session(now - EOD_GRACE),)))[0]
         reason = warmup_reason(
-            now, last_attempt=state["last_attempt"], has_universe=state["has_universe"], latest_bar=state["latest_bar"]
+            now,
+            last_attempt=state["last_attempt"],
+            has_universe=state["has_universe"],
+            latest_bar=state["latest_bar"],
+            has_price_gaps=state["has_price_gaps"],
         )
         if reason is None:
             log.info("warm-up not needed")
@@ -416,7 +453,13 @@ async def _if_needed(settings: Settings, days: int, tickers: int) -> int:  # pra
         log.info("warm-up starts: %s", reason)
         slot = istanbul_date(now).isoformat()
         run_id = (await _rows(conn, START_SQL, ("live_warmup", slot, "manual", now)))[0]["id"]
-        code = await _main(settings, catch_up_days(days, now, state["latest_bar"]), tickers)
+        try:
+            code = await _main(settings, catch_up_days(days, now, state["latest_bar"]), tickers)
+        except BaseException as exc:
+            await conn.execute(
+                FINISH_SQL, (datetime.now(UTC), False, Jsonb({"reason": reason}), type(exc).__name__, run_id)
+            )
+            raise
         await conn.execute(FINISH_SQL, (datetime.now(UTC), code == 0, Jsonb({"reason": reason}), None, run_id))
         return code
     finally:

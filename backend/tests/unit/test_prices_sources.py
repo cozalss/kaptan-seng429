@@ -50,6 +50,27 @@ def test_isyatirim_parse_rejects_error_payloads_and_skips_bad_rows() -> None:
     assert [(b.d, b.close, b.high, b.capital_try) for b in bars] == [(date(2026, 10, 28), Decimal("300.0"), None, None)]
 
 
+@pytest.mark.parametrize("missing_level", [0, -1])
+def test_isyatirim_nonpositive_high_low_are_unknown_not_prices(missing_level: int) -> None:
+    (bar,) = isyatirim.parse_rows(
+        "TEST",
+        {
+            "ok": True,
+            "value": [
+                {
+                    "HGDG_TARIH": "14-12-2026",
+                    "HG_KAPANIS": 2.42,
+                    "HG_MAX": missing_level,
+                    "HG_MIN": missing_level,
+                    "HG_HACIM": 0,
+                }
+            ],
+        },
+    )
+    assert bar.close == Decimal("2.42") and bar.turnover_try == 0
+    assert bar.high is None and bar.low is None
+
+
 async def test_thyao_raw_rows_and_scaled_open() -> None:
     async with replay_client() as client:
         fetched = await fetch_ticker(client, *THYAO)

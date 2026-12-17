@@ -45,7 +45,8 @@ WITH c AS (
   SELECT DISTINCT ticker FROM core.prices_daily
    WHERE source = 'isyatirim' AND price_basis = 'raw' AND d >= %(recent)s AND d < %(day)s
 )
-SELECT c.ticker, l.d AS last_d, l.close, l.mcap_try, l.free_float_mcap_try, l.capital_try,
+SELECT c.ticker, l.d AS last_d, l.close, l.mcap_try,
+       coalesce(l.free_float_mcap_try, l.mcap_try * ff.fraction) AS free_float_mcap_try, l.capital_try,
        t.turnovers, h.n AS history,
        (SELECT mc.market FROM core.market_changes mc
          WHERE mc.ticker = ANY(core.ticker_codes(c.ticker)) AND mc.available_at < %(as_of)s
@@ -62,6 +63,13 @@ SELECT c.ticker, l.d AS last_d, l.close, l.mcap_try, l.free_float_mcap_try, l.ca
     SELECT d, close, mcap_try, free_float_mcap_try, capital_try FROM core.prices_daily
      WHERE ticker = c.ticker AND source = 'isyatirim' AND price_basis = 'raw' AND d < %(day)s
      ORDER BY d DESC LIMIT 1) l
+  -- A missing daily field does not revoke the last reported share fraction. Revalue that known
+  -- fraction with today's market cap, without reading reports on or after the snapshot day.
+  LEFT JOIN LATERAL (
+    SELECT free_float_mcap_try / mcap_try AS fraction FROM core.prices_daily
+     WHERE ticker = c.ticker AND source = 'isyatirim' AND price_basis = 'raw' AND d < %(day)s
+       AND mcap_try > 0 AND free_float_mcap_try BETWEEN 0 AND mcap_try
+     ORDER BY d DESC LIMIT 1) ff ON TRUE
   CROSS JOIN LATERAL (
     SELECT array_agg(coalesce(turnover_try, close * volume)) AS turnovers FROM core.prices_daily
      WHERE ticker = c.ticker AND source = 'isyatirim' AND price_basis = 'raw'
