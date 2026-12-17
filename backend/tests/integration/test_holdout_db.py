@@ -166,8 +166,12 @@ async def test_evidence_opens_only_for_decisions_after_the_run(pg: DictConn) -> 
 async def test_after_the_run_the_nightly_job_materialises_the_period(pg: DictConn) -> None:
     await _world(pg)
     await _run(pg)
-    day = date(2026, 12, 15)
-    await run_event_returns(pg, day, now=datetime(2026, 12, 15, 20, 0, tzinfo=IST))
+    row = await run_of(pg)
+    assert row is not None
+    # The run is stamped no earlier than the wall clock (run_holdout), so the nightly job that may read the
+    # period is the one after that stamp; a fixed date would turn this test red once the calendar passed it.
+    day = max(date(2026, 12, 15), (row["finished_at"].astimezone(IST) + timedelta(days=1)).date())
+    await run_event_returns(pg, day, now=datetime.combine(day, datetime.min.time().replace(hour=20), IST))
     async with pg.cursor() as cur:
         await cur.execute(
             "SELECT count(DISTINCT r.event_id) AS n FROM core.event_returns r JOIN core.events e USING (event_id)"
