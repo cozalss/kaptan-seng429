@@ -1,10 +1,14 @@
 "use client";
 
+import "./wallet-opening.css";
+
 import { smoothArea, smoothPath } from "@/components/ui/curve";
+import { Banknote, Eye, EyeOff, History, Plus, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useNow } from "@/lib/clock";
-import { fmtFigurePct, fmtSignedFigurePct } from "@/lib/format";
+import { fmtPct, fmtSignedFigurePct } from "@/lib/format";
+import { ADD_MONEY_HASH, MOVEMENTS_HASH } from "@/lib/solo/money-links";
 import { ROUTES } from "@/lib/nav";
 import { istanbulDay } from "@/lib/session-day";
 import type { EquityPoint, Overview } from "@/lib/solo/overview";
@@ -79,10 +83,71 @@ function DayChange({ equityNow, todayPct, started }: { equityNow: number; todayP
   return <p className="hm-money-day">{words[s.mood]}</p>;
 }
 
+/** The eye's choice stays on this device: a person who hides the amounts finds them hidden next time. */
+const HIDDEN_KEY = "kaptan.wallet.hidden";
+const hiddenListeners = new Set<() => void>();
+let hiddenNow: boolean | null = null;
+
+function readHidden(): boolean {
+  if (hiddenNow === null) {
+    try {
+      hiddenNow = window.localStorage.getItem(HIDDEN_KEY) === "1";
+    } catch {
+      hiddenNow = false; // storage is blocked: the choice lasts for this visit only
+    }
+  }
+  return hiddenNow;
+}
+
+function writeHidden(next: boolean) {
+  hiddenNow = next;
+  try {
+    window.localStorage.setItem(HIDDEN_KEY, next ? "1" : "0");
+  } catch {
+    // kept in memory
+  }
+  hiddenListeners.forEach((l) => l());
+}
+
+function subscribeHidden(onChange: () => void) {
+  hiddenListeners.add(onChange);
+  return () => {
+    hiddenListeners.delete(onChange);
+  };
+}
+
+/** "1.300,00 ₺": the wallet's rows keep the kuruş, like its total. */
+function Amount({ value, hidden }: { value: number; hidden: boolean }) {
+  if (hidden) return <Masked />;
+  const { whole, cents } = liraParts(value);
+  return <>{`${whole},${cents} ₺`}</>;
+}
+
+function Masked() {
+  return (
+    <>
+      <span aria-hidden>••••</span>
+      <span className="sr-only">Gizli</span>
+    </>
+  );
+}
+
+function Row({ icon, label, mood, children }: { icon: ReactNode; label: string; mood?: "up" | "down"; children: ReactNode }) {
+  return (
+    <div className="hm-wallet-row">
+      <dt>
+        {icon}
+        {label}
+      </dt>
+      <dd data-mood={mood}>{children}</dd>
+    </div>
+  );
+}
+
 /**
- * "Paran şu an": the money in one calm card on the ink sea. The total, today's move, the money's line as
- * a small horizon with the boat on today, how old the prices are, and the way to Param. The whole card
- * opens Param; the one link inside says so.
+ * "Cüzdanım": the money as a stitched leather wallet. The total, what is cash and what is in shares, today's
+ * move and the money's line once there is one, and the ways on: add money, the movements, Param. The eye
+ * hides every amount on this device.
  */
 const PERIOD_WORD: Readonly<Record<Period, string>> = { "1A": "1 ay", "3A": "3 ay", Tümü: "Tümü" };
 
@@ -92,26 +157,57 @@ export function MoneyCard({ overview, todayPct }: { overview: Overview; todayPct
   const clip = useId().replace(/:/g, "");
   const points = useMemo(() => filterPeriod(overview.equity_series, period), [overview.equity_series, period]);
   const spark = useMemo(() => sparkGeometry(points, overview.capital_start), [points, overview.capital_start]);
+  const hidden = useSyncExternalStore(subscribeHidden, readHidden, () => false);
   const started = overview.equity_series.length >= 2 || overview.allocations.length > 0;
   const invested = overview.allocations.reduce((sum, a) => sum + a.amount, 0);
   const noShares = overview.allocations.length === 0;
+  const gain = Math.round(overview.pnl_abs);
   // A line only says something once the money has moved: a flat or one-day line and its range pills stay hidden.
   const moved = !isFlat(overview.equity_series);
   return (
     <section aria-labelledby="paran-su-an" className="hm-money-wrap">
       <div className="hm-money">
-        <h2 id="paran-su-an" className="hm-money-label">
-          Paran
-        </h2>
-        <p className="hm-money-about">Kasandaki ve hisselerdeki toplam</p>
-        <p className="hm-money-total" data-testid="toplam-para">
-          <Figure value={Number(whole.replace(/\D/g, ""))} kind="int" className="solo-figure" />
-          <span className="solo-figure hm-money-minor">,{cents}</span>
-          <span className="solo-figure hm-money-minor hm-money-lira">₺</span>
-        </p>
+        <span aria-hidden className="hm-wallet-strap" />
+        <div className="hm-wallet-head">
+          <h2 id="paran-su-an" className="hm-money-label">
+            <Wallet aria-hidden size={20} strokeWidth={1.75} />
+            Cüzdanım
+          </h2>
+          {overview.equity_now > 0 ? <p className="hm-wallet-pill">Nakit: {fmtPct(overview.cash / overview.equity_now, 0)}</p> : null}
+        </div>
+        <p className="hm-money-about">Toplam Bakiye</p>
+        <div className="hm-wallet-total">
+          <p className="hm-money-total" data-testid="toplam-para">
+            {hidden ? (
+              <Masked />
+            ) : (
+              <>
+                <Figure value={Number(whole.replace(/\D/g, ""))} kind="int" />
+                <span className="hm-money-minor">,{cents}</span>
+                <span className="hm-money-minor hm-money-lira">₺</span>
+              </>
+            )}
+          </p>
+          <button type="button" className="hm-wallet-eye" aria-pressed={hidden} aria-label="Tutarları gizle" onClick={() => writeHidden(!hidden)}>
+            {hidden ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
+          </button>
+        </div>
+        <dl className="hm-wallet-pocket">
+          <Row icon={<Banknote aria-hidden size={16} />} label="Nakit Kasa">
+            <Amount value={overview.cash} hidden={hidden} />
+          </Row>
+          <Row icon={<TrendingUp aria-hidden size={16} />} label="Hisseler">
+            <Amount value={invested} hidden={hidden} />
+          </Row>
+          {noShares ? null : (
+            <Row icon={<History aria-hidden size={16} />} label="Başladığından beri" mood={gain > 0 ? "up" : gain < 0 ? "down" : undefined}>
+              {hidden ? <Masked /> : gain === 0 ? "Değişim yok" : <Figure value={overview.pnl_abs} kind="signedLira" />}
+            </Row>
+          )}
+        </dl>
         {noShares ? (
           <p className="hm-money-status hm-money-status--new">Henüz hisse yok, paranın tamamı nakitte. Öneri gelince burada değişimi görürsün.</p>
-        ) : (
+        ) : hidden ? null : (
           <>
             <DayChange equityNow={overview.equity_now} todayPct={todayPct} started={started} />
             <p className="hm-money-status">{differenceWords(overview.equity_now, overview.capital_start)}</p>
@@ -150,34 +246,21 @@ export function MoneyCard({ overview, todayPct }: { overview: Overview; todayPct
             })}
           </div>
         ) : null}
+        {noShares ? null : <PriceAge asOf={overview.prices_as_of} className="hm-money-age" />}
         <div className="hm-money-foot">
-          <PriceAge asOf={overview.prices_as_of} className="hm-money-age" />
-          <Link href={ROUTES.portfoy} className="hm-money-link">
-            Param’da gör <span aria-hidden>→</span>
+          <Link href={`${ROUTES.portfoy}${ADD_MONEY_HASH}`} className="hm-wallet-action" data-opens-wallet="">
+            <Plus aria-hidden size={14} />
+            Para Ekle
+          </Link>
+          <Link href={`${ROUTES.portfoy}${MOVEMENTS_HASH}`} className="hm-wallet-action" data-opens-wallet="">
+            <History aria-hidden size={14} />
+            İşlem Geçmişi
+          </Link>
+          <Link href={ROUTES.portfoy} className="hm-money-link" data-opens-wallet="">
+            Param’da Gör <span aria-hidden>→</span>
           </Link>
         </div>
       </div>
-      {noShares ? null : (
-      <dl className="hm-figs">
-        <div>
-          <dt>Başladığından beri</dt>
-          <dd data-mood={Math.round(overview.pnl_abs) > 0 ? "up" : Math.round(overview.pnl_abs) < 0 ? "down" : undefined}>{Math.round(overview.pnl_abs) === 0 ? "Değişim yok" : <Figure value={overview.pnl_abs} kind="signedLira" />}</dd>
-        </div>
-        <div>
-          <dt>Nakit</dt>
-          <dd>
-            <Figure value={overview.cash} kind="lira" />
-          </dd>
-        </div>
-        <div>
-          <dt>Yatırımda</dt>
-          <dd>
-            <Figure value={invested} kind="lira" />
-            {overview.equity_now > 0 ? <span className="hm-figs-pct"> {fmtFigurePct(invested / overview.equity_now)}</span> : null}
-          </dd>
-        </div>
-      </dl>
-      )}
     </section>
   );
 }

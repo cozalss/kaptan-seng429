@@ -49,12 +49,12 @@ describe("Ana sayfa", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Bugün 6 kararın var." })).toBeInTheDocument();
     expect(screen.getByText(/^\d+ öneri, \d+ “tut” sorusu\./)).toBeInTheDocument();
     // The money: the total, today's move, three figures and the way to Param.
-    expect(screen.getByRole("heading", { level: 2, name: "Paran" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Cüzdanım" })).toBeInTheDocument();
     expect(plain(screen.getByTestId("toplam-para"))).toBe("1.018.615,00₺");
     expect(screen.getByText("Başladığından beri")).toBeInTheDocument();
-    expect(screen.getByText("Nakit")).toBeInTheDocument();
+    expect(screen.getByText("Nakit Kasa")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Son 3 ay: henüz/ })).toBeDisabled();
-    expect(screen.getByRole("link", { name: /Param’da gör/ })).toHaveAttribute("href", "/portfoy");
+    expect(screen.getByRole("link", { name: /Param’da Gör/ })).toHaveAttribute("href", "/portfoy");
     // Moved to their own pages: one quiet link each.
     expect(screen.queryByRole("region", { name: "Param nerede?" })).toBeNull();
     expect(screen.queryByTestId("son-islemler")).toBeNull();

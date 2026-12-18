@@ -2,6 +2,7 @@
 
 import "./solo.css";
 
+import { prepareWalletOpening } from "@/components/home/wallet-opening";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -74,7 +75,8 @@ function useRouteTransition(pathname: string) {
       if (link.pathname === "/" || link.pathname === window.location.pathname) return;
       e.preventDefault();
       e.stopPropagation();
-      document.startViewTransition(
+      const undress = prepareWalletOpening(link);
+      const move = document.startViewTransition(
         () =>
           new Promise<void>((resolve) => {
             landed.current = resolve;
@@ -82,6 +84,7 @@ function useRouteTransition(pathname: string) {
             setTimeout(resolve, TRANSITION_CAP_MS);
           }),
       );
+      if (undress) void move.finished.then(undress, undress);
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
