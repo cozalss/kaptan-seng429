@@ -1,0 +1,62 @@
+/* ── The wallet opens into Param (wallet-opening.ts sets the class and the starting place) ── */
+:root.wallet-opening {
+  --wallet-turn: cubic-bezier(0.77, 0, 0.175, 1);
+}
+/* The suggestion's verb stays part of the home here; it has nowhere to fly to. */
+.wallet-opening .oneri-verb-shared {
+  view-transition-name: none !important;
+}
+.wallet-opening::view-transition-old(root),
+.wallet-opening::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+/* The home stays put behind the wallet, and is gone once Param covers it. */
+.wallet-opening::view-transition-old(root) {
+  animation: wallet-home-leaves 240ms linear 380ms both;
+}
+.wallet-opening::view-transition-new(root) {
+  transform-origin: 0 0;
+  animation: wallet-param-grows 420ms var(--wallet-turn) 260ms both;
+}
+.wallet-opening::view-transition-group(wallet-clasp),
+.wallet-opening::view-transition-group(wallet-cover) {
+  animation: none;
+}
+.wallet-opening::view-transition-old(wallet-clasp) {
+  animation: wallet-clasp-lets-go 140ms var(--ease-out-expo) both;
+}
+.wallet-opening::view-transition-old(wallet-cover) {
+  transform-origin: 0 50%;
+  animation: wallet-cover-turns 380ms var(--wallet-turn) 60ms both;
+}
+@keyframes wallet-clasp-lets-go {
+  to {
+    opacity: 0;
+    transform: translateX(0.75rem);
+  }
+}
+@keyframes wallet-cover-turns {
+  from {
+    transform: perspective(1200px) rotateY(0deg);
+    filter: brightness(1);
+  }
+  to {
+    transform: perspective(1200px) rotateY(-90deg);
+    filter: brightness(0.55);
+  }
+}
+@keyframes wallet-param-grows {
+  from {
+    transform: translate(var(--wallet-x), var(--wallet-y)) scale(var(--wallet-scale));
+    clip-path: inset(0 var(--wallet-cut-x) var(--wallet-cut-bottom) var(--wallet-cut-x) round var(--wallet-round));
+  }
+  to {
+    transform: translate(0, 0) scale(1);
+    clip-path: inset(0 0 0 0 round 0px);
+  }
+}
+@keyframes wallet-home-leaves {
+  to {
+    opacity: 0;
+  }
+}

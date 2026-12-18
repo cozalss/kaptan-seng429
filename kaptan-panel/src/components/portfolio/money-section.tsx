@@ -3,15 +3,18 @@
 import "@/components/ufuk/ufuk.css";
 import "./own-money.css";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Position } from "@/lib/domain";
 import { useApi } from "@/lib/api/react";
 import { errorMessage } from "@/lib/api/types";
 import { useNow } from "@/lib/clock";
 import { fmtInt } from "@/lib/format";
 import type { MoneyBook } from "@/lib/solo/money";
+import { ADD_MONEY_HASH, MOVEMENTS_HASH } from "@/lib/solo/money-links";
 import { moneyError, NEGATIVE_MONEY, parseMoney } from "@/lib/solo/money-input";
 import { fmtMoney } from "@/lib/solo/money-words";
+import { walletIsOpening } from "@/components/home/wallet-opening";
+import { prefersReducedMotion } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MoneyField } from "@/components/solo/money-field";
 import { HoldingForm } from "./holding-form";
@@ -39,6 +42,29 @@ export function MoneySection({ book, onChanged }: { book: MoneyBook | null; onCh
   const [all, setAll] = useState(false);
   const now = useNow(60_000);
   const opener = useRef<HTMLButtonElement | null>(null);
+  const depositButton = useRef<HTMLButtonElement | null>(null);
+  const section = useRef<HTMLElement | null>(null);
+  const ready = book !== null;
+
+  // The home's wallet links here by hash. The section fills in after the page loads, so the browser's own
+  // jump finds nothing yet: once the book is here, open the form or scroll to the movements, one time.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!ready || (hash !== ADD_MONEY_HASH && hash !== MOVEMENTS_HASH)) return;
+    const frame = requestAnimationFrame(() => {
+      // Inside the opening wallet the jump is out of sight; once Param is on screen it glides instead.
+      const behavior = walletIsOpening() || prefersReducedMotion() ? "auto" : "smooth";
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      if (hash === ADD_MONEY_HASH) {
+        opener.current = depositButton.current;
+        setPanel("deposit");
+        section.current?.scrollIntoView({ block: "start", behavior });
+      } else {
+        (document.getElementById(MOVEMENTS_HASH.slice(1)) ?? section.current)?.scrollIntoView({ block: "start", behavior });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
 
   // One form at a time on this part of Param: a movement row's form or one of the three above.
   const [activeRow, setActiveRow] = useState<string | null>(null);
@@ -60,6 +86,7 @@ export function MoneySection({ book, onChanged }: { book: MoneyBook | null; onCh
 
   return (
     <section
+      ref={section}
       aria-labelledby="koydugun-para"
       className="om"
       onKeyDown={(e) => {
@@ -82,7 +109,7 @@ export function MoneySection({ book, onChanged }: { book: MoneyBook | null; onCh
       </div>
 
       <div className="om-actions">
-        <Button variant={panel === "deposit" ? "primary" : "secondary"} size="lg" aria-expanded={panel === "deposit"} onClick={(e) => open("deposit", e.currentTarget)} disabled={!book}>
+        <Button ref={depositButton} variant={panel === "deposit" ? "primary" : "secondary"} size="lg" aria-expanded={panel === "deposit"} onClick={(e) => open("deposit", e.currentTarget)} disabled={!book}>
           Para ekle
         </Button>
         <Button variant={panel === "withdrawal" ? "primary" : "secondary"} size="lg" aria-expanded={panel === "withdrawal"} onClick={(e) => open("withdrawal", e.currentTarget)} disabled={!book}>
@@ -111,7 +138,7 @@ export function MoneySection({ book, onChanged }: { book: MoneyBook | null; onCh
       ) : null}
 
       {movements.length ? (
-        <div className="om-log">
+        <div id={MOVEMENTS_HASH.slice(1)} className="om-log">
           <h3 className="u-caption">Paranın hareketleri</h3>
           <ol className="om-list">
             {list.map((m) => (
