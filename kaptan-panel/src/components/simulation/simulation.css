@@ -42,6 +42,7 @@
   border-bottom: 1px solid var(--hairline);
   font-size: var(--text-dense);
   line-height: var(--text-dense--line-height);
+  font-weight: 500;
   color: var(--ink-soft);
 }
 .sim-ready-what {
@@ -49,7 +50,7 @@
   color: var(--ink);
 }
 .sim-ready[data-ready="false"] .sim-ready-what {
-  color: var(--ochre);
+  color: var(--ochre-ink);
 }
 .sim-ready-facts {
   display: flex;
@@ -125,11 +126,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 600;
   font-size: 1.625rem;
-  font-weight: 500;
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 .sim-section-no {
@@ -154,9 +155,9 @@
 }
 .sim-section-kicker {
   font-family: var(--font-sans, inherit);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   font-feature-settings: "case";
   color: var(--brand);
@@ -272,7 +273,7 @@
   top: 2rem;
   bottom: 0;
   left: calc(1rem - 1px);
-  border-left: 2px solid var(--hairline);
+  border-left: 2px solid var(--rule-soft);
 }
 .sim-stage[data-status="done"]:not(:last-child)::before,
 .sim-stage[data-status="stopped"]:not(:last-child)::before {
@@ -285,7 +286,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: 2px solid var(--hairline);
+  border: 2px solid var(--rule-soft);
   border-radius: 999px;
   background: var(--panel);
   font-size: 0.875rem;
@@ -352,6 +353,7 @@
   margin-top: var(--space-0_5);
   font-size: var(--text-dense);
   line-height: var(--text-dense--line-height);
+  font-weight: 500;
   color: var(--muted);
 }
 .sim-stage-note {
@@ -434,7 +436,7 @@
   border-radius: 10px;
 }
 .sim-lane-group-label {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -474,7 +476,7 @@
 }
 .sim-agent[data-state="awaited"] {
   --agent-ink: var(--brand);
-  border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 70%, transparent);
 }
 .sim-agent[data-state="awaited"] .sim-agent-dot {
   animation: sim-pulse 1.2s ease-in-out infinite;
@@ -486,7 +488,7 @@
 }
 .sim-agent[data-state="skipped"],
 .sim-agent[data-state="notrun"] {
-  opacity: 0.55;
+  opacity: 0.72;
   border-style: dashed;
   background: transparent;
 }
@@ -533,15 +535,15 @@
 .sim-agent-kind {
   margin-inline-start: auto;
   padding: 0 var(--space-1_5);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--rule-soft);
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--muted);
 }
 .sim-agent[data-kind="llm"] .sim-agent-kind {
-  border-color: color-mix(in srgb, var(--brand) 55%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 75%, transparent);
   color: var(--brand);
 }
 .sim-agent-line {
@@ -552,7 +554,8 @@
 }
 .sim-agent-meta {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .sim-quiet-lead {
@@ -576,7 +579,7 @@
 .sim-wf-sub {
   margin-inline-start: var(--space-2);
   font-size: var(--text-dense);
-  font-weight: 400;
+  font-weight: 500;
   color: var(--muted);
 }
 .sim-wf-rows,
@@ -623,7 +626,7 @@
 }
 .sim-wf-bar-time {
   padding-inline: var(--space-1_5);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
   color: var(--panel);
@@ -635,12 +638,13 @@
 }
 .sim-wf-ticks {
   position: relative;
-  height: 1rem;
+  height: 1.25rem;
 }
 .sim-wf-tick {
   position: absolute;
   translate: -50% 0;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--muted);
 }
 .sim-wf-tick:first-child {
@@ -655,7 +659,7 @@
   border-top: 1px solid var(--rule-soft);
 }
 .sim-chain-title {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -674,9 +678,10 @@
   align-items: center;
   gap: var(--space-1);
   padding: 2px var(--space-2);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--rule-soft);
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--ink-soft);
   animation: fade-in var(--dur-base) var(--ease-out-expo) both;
 }
@@ -684,6 +689,7 @@
   color: var(--gain);
 }
 .sim-chain-link[data-passed="false"] {
+  border-width: 2px;
   border-color: var(--north);
   background: var(--north-tint);
   color: var(--ink);
@@ -712,12 +718,13 @@
   gap: var(--space-2) var(--space-8);
 }
 .sim-chain-vs dt {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--muted);
 }
 .sim-chain-vs dd {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 600;
   font-size: 1.75rem;
   line-height: 1.1;
   color: var(--ink);
@@ -758,12 +765,12 @@
   --sim-verb: var(--north);
 }
 .sim-decision-word {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 600;
   font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
   line-height: 1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--sim-verb);
-  -webkit-text-stroke: 0.012em currentColor;
 }
 /* The decision for someone who knows nothing of KAP: a tag in the decision's colour, one big sentence, two lines. */
 .sim-decision-tag {
@@ -792,10 +799,11 @@
 .sim-decision-say {
   margin: 0;
   max-width: 24ch;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 600;
   font-size: clamp(1.875rem, 1.3rem + 1.9vw, 3rem);
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -805,6 +813,7 @@
   border-bottom: 1px solid var(--hairline);
   font-size: var(--text-dense);
   line-height: var(--text-dense--line-height);
+  font-weight: 500;
   color: var(--muted);
 }
 /* The decision in plain words: why, and what the real system would have done. Big, two lines, nothing else. */
@@ -822,7 +831,7 @@
   border-radius: 0 8px 8px 0;
 }
 .sim-plain dt {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -907,7 +916,7 @@
   overflow: auto;
   padding: var(--space-3) var(--space-4);
   background: var(--sunk);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   white-space: pre;
   color: var(--ink-soft);
@@ -947,7 +956,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -961,9 +970,9 @@
 }
 .sim-hero-sentence {
   max-width: 28ch;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 600;
   font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem);
-  font-weight: 500;
   line-height: 1.04;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -1037,8 +1046,9 @@
 }
 .sim-step-word {
   grid-area: word;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1.375rem;
   line-height: 1.1;
   color: var(--ink);
 }
@@ -1046,6 +1056,7 @@
   grid-area: what;
   font-size: var(--text-dense);
   line-height: var(--text-dense--line-height);
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -1082,14 +1093,14 @@
   left: 0;
   display: grid;
   gap: 6px;
-  width: min(20rem, 80vw);
+  width: min(22rem, 80vw);
   padding: 12px 14px;
-  border: 1px solid var(--ink);
+  border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--panel);
   color: var(--ink);
   box-shadow: 4px 4px 0 color-mix(in oklab, var(--ink) 85%, transparent), 0 12px 32px rgb(0 0 0 / 0.22);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   white-space: normal;
   opacity: 0;
@@ -1108,8 +1119,10 @@
 }
 
 .sim-tip-title {
-  font-family: var(--font-bodoni), Georgia, serif;
-  font-size: 1.0625rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .sim-tip-label {

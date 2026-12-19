@@ -26,9 +26,8 @@
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 3px;
+  height: 4px;
   background: repeating-linear-gradient(90deg, var(--brand) 0 18px, transparent 18px 24px, var(--brand) 24px 28px, transparent 28px 34px);
-  opacity: 0.75;
 }
 .sim-kap[data-state="loading"]::before {
   animation: sim-kap-tape 900ms linear infinite;
@@ -45,7 +44,12 @@
   align-items: start;
   gap: var(--space-3);
 }
-@media (max-width: 39.99rem) {
+/* In a narrow card (the two-column grid, or a phone) the fetch button takes its own row, so the title and
+   its lead keep a readable measure instead of a 20-character column. */
+.sim-kap {
+  container-type: inline-size;
+}
+@container (max-width: 36rem) {
   .sim-kap-head {
     grid-template-columns: 40px minmax(0, 1fr);
   }
@@ -109,12 +113,12 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   font-feature-settings: "case";
-  color: var(--ochre);
+  color: var(--ochre-ink);
 }
 .sim-kap-eyebrow::before {
   content: "";
@@ -126,9 +130,9 @@
 }
 .sim-kap-title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 600;
   font-size: 1.5rem;
-  font-weight: 500;
   line-height: 1.15;
   color: var(--ink);
 }
@@ -137,6 +141,7 @@
   max-width: 60ch;
   font-size: var(--text-dense);
   line-height: var(--text-dense--line-height);
+  font-weight: 500;
   color: var(--ink-soft);
   text-wrap: pretty;
 }
@@ -219,12 +224,14 @@
   display: grid;
   gap: 1px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.2;
+  font-weight: 500;
   color: var(--muted);
 }
 .sim-kap-clock {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
   color: var(--ink);
 }
 .sim-kap-body {
@@ -255,19 +262,20 @@
   -webkit-line-clamp: 2;
   font-size: var(--text-dense);
   line-height: var(--text-dense--line-height);
+  font-weight: 500;
   color: var(--ink-soft);
 }
 .sim-kap-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink-soft);
 }
 .sim-kap-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--route);
 }
@@ -276,12 +284,12 @@
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
-  border: 1.5px solid var(--rule-ui);
+  border: 2px solid var(--rule-ui);
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 650;
   white-space: nowrap;
-  color: var(--ink-soft);
+  color: var(--ink);
   transition: color var(--dur-quick) var(--ease-ink);
 }
 .sim-kap-arrow {
@@ -311,7 +319,7 @@
   min-height: 44px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
@@ -341,6 +349,7 @@
   margin: 0;
   font-size: var(--text-dense);
   line-height: var(--text-dense--line-height);
+  font-weight: 500;
   color: var(--muted);
   text-wrap: pretty;
 }
@@ -351,16 +360,16 @@
   align-items: center;
   gap: var(--space-3);
   margin: var(--space-5) 0 var(--space-4);
-  font-family: var(--font-display);
-  font-style: italic;
+  font-family: var(--font-sans);
   font-size: 0.9375rem;
+  font-weight: 600;
   color: var(--muted);
 }
 .sim-or::before,
 .sim-or::after {
   content: "";
   flex: 1;
-  height: 1px;
+  height: 2px;
   background: var(--hairline);
 }
 
@@ -376,10 +385,10 @@
 }
 .sim-sent-badge {
   padding: 2px 8px;
-  border: 1px solid color-mix(in oklab, var(--brand) 40%, transparent);
+  border: 1.5px solid color-mix(in oklab, var(--brand) 70%, transparent);
   border-radius: 999px;
   background: color-mix(in oklab, var(--brand) 8%, transparent);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--brand);
 }

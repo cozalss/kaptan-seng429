@@ -19,38 +19,42 @@
    - text that carries meaning is >= 7:1 on its ground (meta lines included), nothing below 4.5:1;
    - 13px is the floor; labels are medium/semibold; every Bodoni line carries a whisper of
      stroke so its hairlines survive (Inter never does);
-   - structural ink lines are 2px, dividers >= 30% ink, control borders >= 75% ink; a line
-     that means something is solid, never dashed or dotted;
+   - structural ink lines are 2px, dividers >= 45% ink, card edges >= 40% navy, control
+     borders >= 80% ink; a line that means something is solid, never dashed or dotted;
    - paper / panel / sunk keep a visible tonal step, and a sheet laid on the page also gets
-     an ink border;
+     an ink border. The canvas is a warm matte paper, never #fff: a white field glares on a
+     projector and in sunlight, and the cards stay one clear step lighter than it;
+   - colour is never the only signal (a glyph or a word rides with gain / loss / veto), and
+     ochre is a fill, never a word: brass words use --ochre-ink;
    - test it washed out: html{filter:contrast(.55) brightness(1.25) saturate(.8)}.
    ────────────────────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: light dark;
 
-  /* Colour — every colour has one job. Ratios are on --paper (projector rule: ≥ 7:1). */
-  --paper: #eef0f4; /* the dashboard canvas: a cool paper grey the cards sit on */
-  --panel: #ffffff; /* a card laid on the canvas */
-  --sunk: #e6eaf0; /* recessed: table heads, wells, code, tracks of meters */
-  --ink: #121318; /* type, ink lines, hard shadows (15.7:1) */
-  --ink-lift: #2a2c38; /* the primary button under the pointer: ink, lifted a shade */
-  --ink-soft: #23242a; /* secondary type (12.9:1) */
-  --muted: #45433e; /* meta lines (9.3:1 on paper, 10.9:1 on panel) */
-  --wash: #2a4c8c; /* indigo: active nav, hover fill, info (8.6:1) */
-  --wash-tint: rgb(42 76 140 / 0.1);
-  --wash-tint-strong: rgb(42 76 140 / 0.2);
-  --rule-ui: rgb(18 19 24 / 0.78); /* borders of controls */
-  --rule-soft: rgb(18 19 24 / 0.5);
-  --hairline: rgb(18 19 24 / 0.3); /* dividers: still a line when washed out */
-  --scrim: rgb(238 240 244 / 0.8);
-  --line: rgb(12 47 99 / 0.16); /* the 1px edge of a card on the canvas */
-  --line-strong: rgb(12 47 99 / 0.28);
-  --shadow-card: 0 1px 2px rgb(10 33 72 / 0.06), 0 2px 8px -2px rgb(10 33 72 / 0.06);
+  /* Colour — every colour has one job. Ratios: plain / washed-out (contrast .6 brightness 1.15),
+     on --paper unless named. Text never below 7:1 plain on the ground it sits on. */
+  --paper: #ede8de; /* the canvas: a warm, matte paper; no white glare on a projector */
+  --panel: #fdfbf6; /* a card laid on the canvas: near-white, one clear step above it (1.18:1) */
+  --sunk: #e7e1d5; /* recessed: table heads, wells, code, tracks of meters */
+  --ink: #0b1426; /* type, ink lines, hard shadows (15.1:1, panel 17.8:1) */
+  --ink-lift: #22304a; /* the primary button under the pointer: ink, lifted a shade */
+  --ink-soft: #18202f; /* secondary type (13.4:1, panel 15.8:1) */
+  --muted: #2f3847; /* meta lines (9.7:1, panel 11.4:1, washed 4.5 / 5.1) */
+  --wash: #1c3a72; /* indigo: active nav, hover fill, info (9.1:1, panel 10.7:1) */
+  --wash-tint: rgb(28 58 114 / 0.11);
+  --wash-tint-strong: rgb(28 58 114 / 0.22);
+  --rule-ui: rgb(11 20 38 / 0.84); /* borders of controls (9.9:1) */
+  --rule-soft: rgb(11 20 38 / 0.64); /* (5.1:1) */
+  --hairline: rgb(11 20 38 / 0.45); /* dividers: still a line when washed out (2.9:1) */
+  --scrim: rgb(237 232 222 / 0.86);
+  --line: rgb(15 42 85 / 0.4); /* the 1px edge of a card on the canvas (2.3:1) */
+  --line-strong: rgb(15 42 85 / 0.6); /* (3.8:1) */
+  --shadow-card: 0 1px 2px rgb(11 20 38 / 0.1), 0 2px 8px -2px rgb(11 20 38 / 0.1);
   /* Elevation, three steps: a card on the canvas (card) · a card under the pointer (raise) ·
      something laid on top of the page: menus, toasts, popovers (pop). Dialogs keep their own. */
-  --shadow-raise: 0 1px 2px rgb(10 33 72 / 0.08), 0 8px 24px -8px rgb(10 33 72 / 0.18);
-  --shadow-pop: 0 0 0 1px rgb(10 33 72 / 0.04), 0 12px 32px -8px rgb(10 33 72 / 0.28), 0 2px 6px rgb(10 33 72 / 0.08);
+  --shadow-raise: 0 1px 2px rgb(11 20 38 / 0.12), 0 8px 24px -8px rgb(11 20 38 / 0.24);
+  --shadow-pop: 0 0 0 1px rgb(11 20 38 / 0.1), 0 12px 32px -8px rgb(11 20 38 / 0.32), 0 2px 6px rgb(11 20 38 / 0.1);
 
   /* KAPtan navy, deeper than the wordmark so the canvas reads as the page. */
   --navy: #0a2148;
@@ -65,14 +69,15 @@
   --flow-1: #c3cde0;
   --flow-2: #7489b3;
   --flow-3: #0c2f63;
-  --north: #b3261e; /* veto, broken chain (5.9:1, on panel 6.9:1) */
-  --north-deep: #9b1f18; /* north red under the pointer */
-  --north-tint: rgb(179 38 30 / 0.1);
-  --gain: #0a5530; /* a figure that went up (7.6:1) */
-  --loss: #8c1038; /* a figure that went down: claret, not north red (7.8:1) */
-  --ochre: #d9961a; /* the pause notice band only (ink on ochre 7.5:1) */
+  --north: #8e1610; /* veto, broken chain (7.6:1, panel 8.9:1) */
+  --north-deep: #74110c; /* north red under the pointer */
+  --north-tint: rgb(142 22 16 / 0.12);
+  --gain: #054d28; /* a figure that went up (8.2:1, panel 9.7:1) */
+  --loss: #7c0a30; /* a figure that went down: claret, not north red (8.9:1, panel 10.5:1) */
+  --ochre: #d9961a; /* fills only: the pause band, marks, dots (ink on ochre 7.5:1). Never text */
+  --ochre-ink: #5c3d00; /* brass as text: an ochre word on paper (8.1:1, panel 9.6:1) */
   --ochre-tint: rgb(217 150 26 / 0.22);
-  --brand: #0c2f63; /* indigo ink: wordmark, focus ring, ::selection, focal figures (10.3:1) */
+  --brand: #0f2a55; /* indigo ink: wordmark, focus ring, ::selection, focal figures (11.6:1, panel 13.7:1) */
   --on-dark: #fffefa;
 
   /* The scene: the water under the horizon, its words and its engraved wave strokes. */
@@ -83,17 +88,17 @@
   --sea-stroke: rgb(211 219 237 / 0.34);
   --sea-rule: rgb(244 246 251 / 0.42);
   --flag: #c62a20; /* the boat's flag and the current page's pennant: a mark, never text */
-  --hatch-up: #2a4c8c; /* what rose above the waterline */
-  --hatch-down: #8c1038; /* what sank below it */
+  --hatch-up: #1c3a72; /* what rose above the waterline */
+  --hatch-down: #7c0a30; /* what sank below it */
   /* A paper tooth over large surfaces: printed, not flat. Barely there, gone under a washout. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .08 0 0 0 0 .14 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
 
   /* Three printed textures beside the grain, all drawn from the ink so both themes follow by themselves.
      Static: none of them moves. Hatch = what is still empty (a bar's unfilled part); halftone = the dots of
      a newspaper photo, on the ink sea; ruled = notebook lines behind a quiet empty state. */
-  --hatch: repeating-linear-gradient(135deg, color-mix(in oklab, var(--ink) 14%, transparent) 0 1px, transparent 1px 5px);
+  --hatch: repeating-linear-gradient(135deg, color-mix(in oklab, var(--ink) 22%, transparent) 0 1px, transparent 1px 5px);
   --halftone: radial-gradient(circle at center, rgb(255 255 255 / 0.07) 0 0.75px, transparent 1.1px) 0 0 / 6px 6px;
-  --ruled: repeating-linear-gradient(180deg, transparent 0 calc(1.75rem - 1px), color-mix(in oklab, var(--ink) 7%, transparent) calc(1.75rem - 1px) 1.75rem);
+  --ruled: repeating-linear-gradient(180deg, transparent 0 calc(1.75rem - 1px), color-mix(in oklab, var(--ink) 10%, transparent) calc(1.75rem - 1px) 1.75rem);
 
   /* Ink marks */
   --ink-line: 2px;
@@ -171,6 +176,7 @@
     --north-tint: rgb(255 143 128 / 0.12);
     --gain: #72d69e;
     --loss: #ff9dbb;
+    --ochre-ink: #f2c46a;
     --brand: #a9c1f5;
     --on-dark: #0b0f1d;
     --line: rgb(238 241 247 / 0.14);
@@ -216,6 +222,7 @@
   --color-loss: var(--loss);
   --color-ochre: var(--ochre);
   --color-ochre-tint: var(--ochre-tint);
+  --color-ochre-ink: var(--ochre-ink);
   --color-brand: var(--brand);
   --color-on-dark: var(--on-dark);
   --color-line: var(--line);
