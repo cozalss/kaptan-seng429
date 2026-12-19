@@ -172,7 +172,7 @@ export function SimulationScreen() {
         <section className="sim-card" aria-labelledby="sim-2" aria-busy={running || undefined}>
           <SectionHead no={2} id="sim-2" title="İşleyiş" kicker="İzle" aside={<span className="sim-live tabular-nums" role="status">{live}</span>} />
           {state.phase === "idle" ? <p className="sim-quiet sim-quiet-lead">Bildirimin geçeceği yol bu. Başlattığında her ajan, sunucuda gerçekten bittiği anda yanar; süreler sunucunun ölçtüğü gerçek sürelerdir.</p> : null}
-          <Timeline stages={stages} receivedAt={state.log.receivedAt} runId={state.log.runId} />
+          <Timeline stages={stages} receivedAt={state.log.receivedAt} runId={state.log.runId} explain={state.log.explain} />
           <Waterfall bars={bars} totalMs={state.log.doneAtMs ?? clientMs} />
         </section>
       </div>

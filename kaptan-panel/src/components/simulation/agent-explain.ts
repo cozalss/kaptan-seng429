@@ -107,12 +107,19 @@ const HAPPENED: Readonly<Record<ExplainState, string>> = {
  * The hover note of one card. `said` is what the step reported (its note or step words); `stopsHere` marks the last step of
  * the stage where the notice stopped, so the note says why the road ends there instead of "passed on".
  */
-export function explainAgent(node: NodeName, state: ExplainState, said: string | null, stopsHere: boolean, stopReason: string | null): AgentExplain {
+export function explainAgent(
+  node: NodeName,
+  state: ExplainState,
+  said: string | null,
+  stopsHere: boolean,
+  stopReason: string | null,
+  handedTo: readonly string[] = [],
+): AgentExplain {
   const role = ROLE[node];
   const plainSaid = said === null ? null : plainNote(said);
   const happened = plainSaid ?? HAPPENED[state];
   const reason = stopReason === null ? null : plainNote(stopReason);
-  const next = stopsHere && state === "done" ? `Bildirim burada durdu${reason ? `: ${withStop(reason)}` : "."} Sonraki adımlar çalışmadı.` : NEXT[state];
+  const next = stopsHere && state === "done" ? `Bildirim burada durdu${reason ? `: ${withStop(reason)}` : "."} Sonraki adımlar çalışmadı.` : state === "done" && handedTo.length ? `Bildirimi ${handedTo.length > 1 ? "aynı anda " : ""}${joinTr(handedTo)} adımına devretti.` : NEXT[state];
   return { what: role.what, why: role.why, happened, next };
 }
 
@@ -130,4 +137,10 @@ export function plainNote(text: string): string | null {
 
 function withStop(text: string): string {
   return /[.!?…]$/.test(text) ? text : `${text}.`;
+}
+
+/** "A", "A ve B", "A, B ve C". */
+function joinTr(names: readonly string[]): string {
+  if (names.length < 2) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} ve ${names[names.length - 1]}`;
 }

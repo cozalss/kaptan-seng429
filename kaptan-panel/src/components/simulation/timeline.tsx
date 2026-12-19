@@ -1,9 +1,10 @@
-import { NODE_LABELS, type NodeName } from "@/lib/domain";
+import { NODE_LABELS, type Explain, type NodeName } from "@/lib/domain";
 import type { SimulationStep } from "@/lib/domain/simulation";
 import { fmtDateTime, fmtInt, fmtLatency } from "@/lib/format";
 import { STEP_WORDS } from "@/components/proposal/details";
 import { cn } from "@/lib/utils";
 import { explainAgent, plainNote } from "./agent-explain";
+import { findingOf, nextNames } from "./agent-findings";
 import { fmtElapsed, GHOSTS, LANES, type StageStatus, type StageView } from "./stages";
 
 /** The step words of the proposal page, except `record`: a simulation writes nothing to Geçmiş. */
@@ -57,7 +58,8 @@ const AGENT_WORDS: Readonly<Record<AgentState, string>> = {
  * the main road is drawn from the start and fills in when the server reports it (the analysts that ran at the same
  * time side by side); on the right of a stage, when it finished (real ms since the server started the run).
  */
-export function Timeline({ stages, receivedAt, runId }: { stages: readonly StageView[]; receivedAt: string | null; runId: string | null }) {
+export function Timeline({ stages, receivedAt, runId, explain = null }: { stages: readonly StageView[]; receivedAt: string | null; runId: string | null; explain?: Explain | null }) {
+  const ran = new Set<NodeName>(stages.flatMap((s) => s.steps.map((n) => n.node)));
   return (
     <ol className="sim-timeline" aria-label="İşleyiş aşamaları">
       {stages.map((s, i) => (
@@ -81,7 +83,7 @@ export function Timeline({ stages, receivedAt, runId }: { stages: readonly Stage
               <p className="sim-stage-what">{s.what}</p>
             ) : null}
             {s.note ? <p className={cn("sim-stage-note", (s.status === "stopped" || s.status === "failed") && "sim-stage-note-stop")}>{plainNote(s.note) ?? s.note}</p> : null}
-            <AgentLanes stage={s} />
+            <AgentLanes stage={s} explain={explain} ran={ran} />
           </div>
         </li>
       ))}
@@ -90,7 +92,7 @@ export function Timeline({ stages, receivedAt, runId }: { stages: readonly Stage
 }
 
 /** The stage's nodes in road order; a lane of several is the fan-out that ran at the same time. */
-function AgentLanes({ stage }: { stage: StageView }) {
+function AgentLanes({ stage, explain, ran }: { stage: StageView; explain: Explain | null; ran: ReadonlySet<NodeName> }) {
   const last = (node: NodeName) => [...stage.steps].reverse().find((n) => n.node === node);
   const lanes = LANES[stage.key]
     .map((lane) => lane.filter((node) => GHOSTS.has(node) || last(node)))
@@ -104,25 +106,25 @@ function AgentLanes({ stage }: { stage: StageView }) {
             <span className="sim-lane-group-label">aynı anda</span>
             <ul className="sim-lane-stack">
               {lane.map((node) => (
-                <Agent key={node} node={node} step={last(node)} stage={stage} />
+                <Agent key={node} node={node} step={last(node)} stage={stage} explain={explain} ran={ran} />
               ))}
             </ul>
           </li>
         ) : (
-          <Agent key={k} node={lane[0] as NodeName} step={last(lane[0] as NodeName)} stage={stage} />
+          <Agent key={k} node={lane[0] as NodeName} step={last(lane[0] as NodeName)} stage={stage} explain={explain} ran={ran} />
         ),
       )}
     </ul>
   );
 }
 
-function Agent({ node, step, stage }: { node: NodeName; step: SimulationStep | undefined; stage: StageView }) {
+function Agent({ node, step, stage, explain, ran }: { node: NodeName; step: SimulationStep | undefined; stage: StageView; explain: Explain | null; ran: ReadonlySet<NodeName> }) {
   const state = agentState(step, stage.status);
   const kind = NODE_LABELS[node].kind;
   const lastStep = stage.steps[stage.steps.length - 1];
   const stopsHere = stage.status === "stopped" && lastStep?.node === node;
-  const said = step ? (step.note_tr ?? SIM_STEP_WORDS[node]) : null;
-  const tip = explainAgent(node, state, said, stopsHere, stage.note);
+  const said = step ? (findingOf(node, explain) ?? step.note_tr ?? SIM_STEP_WORDS[node]) : null;
+  const tip = explainAgent(node, state, said, stopsHere, stage.note, step ? nextNames(node, ran) : []);
   const tipId = `sim-tip-${stage.key}-${node}`;
   return (
     <li className="sim-agent" data-state={state} data-kind={kind} tabIndex={0} aria-describedby={tipId}>
