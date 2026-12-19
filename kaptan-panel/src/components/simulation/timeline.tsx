@@ -123,8 +123,8 @@ function Agent({ node, step, stage, explain, ran }: { node: NodeName; step: Simu
   const kind = NODE_LABELS[node].kind;
   const lastStep = stage.steps[stage.steps.length - 1];
   const stopsHere = stage.status === "stopped" && lastStep?.node === node;
-  const said = step ? (findingOf(node, explain) ?? step.note_tr ?? SIM_STEP_WORDS[node]) : null;
-  const tip = explainAgent(node, state, said, stopsHere, stage.note, step ? nextNames(node, ran) : []);
+  const said = step ? (step.note_tr ?? SIM_STEP_WORDS[node]) : null;
+  const tip = explainAgent(node, state, step ? findingOf(node, explain) : null, said, stopsHere, step ? nextNames(node, ran) : []);
   const tipId = `sim-tip-${stage.key}-${node}`;
   return (
     <li className="sim-agent" data-state={state} data-kind={kind} tabIndex={0} aria-describedby={tipId}>
@@ -142,10 +142,9 @@ function Agent({ node, step, stage, explain, ran }: { node: NodeName; step: Simu
       {step ? <AgentMeta model={step.model_id} latency={step.latency_ms} tokens={step.tokens_in + step.tokens_out} /> : null}
       <span role="tooltip" id={tipId} className="sim-tip">
         <span className="sim-tip-title">{NODE_LABELS[node].tr}</span>
-        <TipRow label="Ne yapar?" text={tip.what} />
+        <TipRow label="Ne yaptı?" text={tip.did} />
         <TipRow label="Neden?" text={tip.why} />
-        <TipRow label="Bu sefer ne oldu?" text={tip.happened} />
-        <TipRow label="Sonra?" text={tip.next} />
+        {tip.next ? <span className="sim-tip-next">{tip.next}</span> : null}
       </span>
     </li>
   );

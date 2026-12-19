@@ -1093,8 +1093,8 @@
   left: 0;
   display: grid;
   gap: 6px;
-  width: min(22rem, 80vw);
-  padding: 12px 14px;
+  width: min(19rem, 80vw);
+  padding: 10px 12px;
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--panel);
@@ -1154,4 +1154,11 @@
 .sim-tip {
   background: color-mix(in oklab, var(--panel) 100%, var(--paper));
   isolation: isolate;
+}
+
+.sim-tip-next {
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+  font-weight: 600;
+  color: var(--ink-soft);
 }

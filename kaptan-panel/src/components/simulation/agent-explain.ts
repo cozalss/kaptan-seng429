@@ -1,12 +1,17 @@
 import type { NodeName } from "@/lib/domain";
 import { PRE_GATE } from "./plain-verdict";
 
-/** What a card's hover note says: what the step does, why it is there, what happened now, and where the notice went next. */
+/** A card's hover note, short: what the step did in this run, why, and where the notice went (null: nothing to add). */
 export interface AgentExplain {
-  readonly what: string;
+  readonly did: string;
   readonly why: string;
-  readonly happened: string;
-  readonly next: string;
+  readonly next: string | null;
+}
+
+/** What one step did in this run and the reason behind it (agent-findings.ts). */
+export interface Finding {
+  readonly did: string;
+  readonly why: string;
 }
 
 export type ExplainState = "done" | "failed" | "waiting" | "skipped" | "pending" | "awaited" | "notrun";
@@ -83,44 +88,33 @@ const ROLE: Readonly<Record<NodeName, { what: string; why: string }>> = {
   },
 };
 
-const NEXT: Readonly<Record<ExplainState, string>> = {
-  done: "Sonucu bir sonraki adıma aktarıldı.",
-  failed: "Tamamlanamadığı için bildirim sonraki adımlara geçmedi.",
-  waiting: "Burada senin onayın beklenirdi; simülasyonda sorulmaz.",
-  skipped: "Bu bildirim için gerekmedi; yol bu adımı atlayıp devam etti.",
-  pending: "Sırası gelince çalışacak.",
-  awaited: "Şu an çalışıyor; bitince sonucu sonraki adıma geçecek.",
-  notrun: "Bildirim daha önce durduğu ya da bu yola girmediği için bu adım çalışmadı.",
-};
-
-const HAPPENED: Readonly<Record<ExplainState, string>> = {
-  done: "Adım tamamlandı.",
-  failed: "Adım tamamlanamadı.",
-  waiting: "Onay aşamasına gelindi.",
-  skipped: "Bu sefer gerekmedi.",
-  pending: "Henüz çalışmadı.",
-  awaited: "Şu an çalışıyor.",
-  notrun: "Çalışmadı.",
+/** A step that did not finish: what to say instead of a finding. */
+const NOT_DONE: Readonly<Record<Exclude<ExplainState, "done">, Finding>> = {
+  failed: { did: "Tamamlanamadı.", why: "Bir hata oldu; bildirim sonraki adımlara geçmedi." },
+  waiting: { did: "Onay aşamasına geldi.", why: "Gerçek sistemde burada senin onayın beklenirdi; simülasyonda sorulmaz." },
+  skipped: { did: "Gerekmedi.", why: "Bu bildirim için bu adım atlandı; yol devam etti." },
+  pending: { did: "Sırada.", why: "Önceki adımlar bitince çalışacak." },
+  awaited: { did: "Şu an çalışıyor.", why: "Bitince sonucu burada görünecek." },
+  notrun: { did: "Çalışmadı.", why: "Bildirim daha önce durdu ya da bu yola girmedi." },
 };
 
 /**
- * The hover note of one card. `said` is what the step reported (its note or step words); `stopsHere` marks the last step of
- * the stage where the notice stopped, so the note says why the road ends there instead of "passed on".
+ * The hover note of one card. `finding` is what the run document says this step found (null before the result
+ * arrives); `said` is the step's own short note, used until then. `stopsHere` marks the step the notice stopped at.
  */
 export function explainAgent(
   node: NodeName,
   state: ExplainState,
+  finding: Finding | null,
   said: string | null,
   stopsHere: boolean,
-  stopReason: string | null,
   handedTo: readonly string[] = [],
 ): AgentExplain {
-  const role = ROLE[node];
-  const plainSaid = said === null ? null : plainNote(said);
-  const happened = plainSaid ?? HAPPENED[state];
-  const reason = stopReason === null ? null : plainNote(stopReason);
-  const next = stopsHere && state === "done" ? `Bildirim burada durdu${reason ? `: ${withStop(reason)}` : "."} Sonraki adımlar çalışmadı.` : state === "done" && handedTo.length ? `Bildirimi ${handedTo.length > 1 ? "aynı anda " : ""}${joinTr(handedTo)} adımına devretti.` : NEXT[state];
-  return { what: role.what, why: role.why, happened, next };
+  if (state !== "done") return { ...NOT_DONE[state], next: null };
+  const did = finding?.did ?? (said === null ? null : plainNote(said)) ?? "Tamamlandı.";
+  const why = finding?.why ?? ROLE[node].why;
+  const next = stopsHere ? "Bildirim burada durdu; sonraki adımlar çalışmadı." : handedTo.length ? `→ ${joinTr(handedTo)}` : null;
+  return { did, why, next };
 }
 
 /** A rule code the system writes ("R03_UNIVERSE: hisse evren dışında — sert veto") as the plain fact behind it. */
@@ -133,10 +127,6 @@ export function plainNote(text: string): string | null {
   if (/sert veto/i.test(text)) return "Haber ilk kontrolden geçemedi; hiçbir model çağrılmadı.";
   const cleaned = text.replace(/\s*—\s*LLM çağrısı \d+/gi, "").replace(/\bLLM\b/g, "yapay zekâ").trim();
   return cleaned.length > 0 ? cleaned : null;
-}
-
-function withStop(text: string): string {
-  return /[.!?…]$/.test(text) ? text : `${text}.`;
 }
 
 /** "A", "A ve B", "A, B ve C". */

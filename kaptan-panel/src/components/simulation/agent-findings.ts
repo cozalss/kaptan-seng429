@@ -1,7 +1,7 @@
 import { NODE_LABELS, type Explain, type NodeName } from "@/lib/domain";
 import { fmtInt, fmtPct, fmtTry } from "@/lib/format";
 import { ROADS } from "./chart/chart-layout";
-import { plainNote } from "./agent-explain";
+import { plainNote, type Finding } from "./agent-explain";
 import { plainVerdict } from "./plain-verdict";
 
 /** Each route as the reader knows it. */
@@ -49,27 +49,36 @@ const COMPLIANCE_WORDS: Readonly<Record<string, string>> = {
   veto: "Kurallara aykırı buldu ve öneriyi durdurdu.",
 };
 
-/** What one step found in this run, in a sentence; null while its result has not arrived. */
-export function findingOf(node: NodeName, e: Explain | null): string | null {
+/** What one step did in this run and why, from the run document; null while its result has not arrived. */
+export function findingOf(node: NodeName, e: Explain | null): Finding | null {
   if (!e) return null;
   switch (node) {
     case "route":
-      return e.route ? `Haberi ${ROUTE_WORDS[e.route.route] ?? e.route.route} yoluna gönderdi.` : null;
+      if (!e.route) return null;
+      return {
+        did: `Haberi ${ROUTE_WORDS[e.route.route] ?? e.route.route} yoluna gönderdi.`,
+        why: e.route.route === "llm"
+          ? `KAP konusu “${e.disclosure.subject}” belirli bir türe uymuyor; türünü model tanıyacak.`
+          : `KAP konusu “${e.disclosure.subject}”; bu tür haber bu yolun kurallarıyla ölçülür.`,
+      };
     case "pre_gate":
       if (!e.pre_gate) return null;
       return e.pre_gate.passed
-        ? "Geçti: şirket izlenen listede, borsa kısıtlaması yok, senin engel listende değil."
-        : `Durdurdu: ${plainNote(e.pre_gate.reasons[0] ?? "") ?? "ilk kontrollerden geçemedi."}`;
+        ? { did: "Geçirdi.", why: "Şirket izlenen listede, borsa kısıtlaması yok, senin engel listende değil." }
+        : { did: "Durdurdu; hiçbir model çağrılmadı.", why: plainNote(e.pre_gate.reasons[0] ?? "") ?? "İlk kontrollerden geçemedi." };
     case "guard":
       if (!e.guard) return null;
       return e.guard.quarantined
-        ? "Metinde modeli kandırmaya çalışan talimat buldu; metni karantinaya aldı, kimse okumadı."
-        : `Tehlikeli talimat bulmadı (şüphe puanı ${fmtPct(e.guard.injection_score, 0)}).`;
+        ? { did: "Metni karantinaya aldı.", why: `Modeli kandırmaya çalışan talimat buldu (şüphe ${fmtPct(e.guard.injection_score, 0)}).` }
+        : { did: "Metni temiz buldu.", why: `Şüphe puanı ${fmtPct(e.guard.injection_score, 0)}; sınır %90.` };
     case "classifier":
       if (!e.classifier) return null;
-      return `Haberi ${EVENT_WORDS[e.classifier.event_type] ?? e.classifier.event_type} olarak tanıdı; etkisi ${DIRECTION_WORDS[e.classifier.direction] ?? "belirsiz"}. Güveni ${fmtPct(e.classifier.confidence, 0)}.`;
+      return {
+        did: `Haberi ${EVENT_WORDS[e.classifier.event_type] ?? e.classifier.event_type} olarak tanıdı (etkisi ${DIRECTION_WORDS[e.classifier.direction] ?? "belirsiz"}).`,
+        why: clip(e.classifier.rationale_tr) || `Güveni ${fmtPct(e.classifier.confidence, 0)}.`,
+      };
     case "reader":
-      return e.reader ? readerFinding(e.reader) : null;
+      return e.reader ? { did: readerDid(e.reader), why: "Kurallar sözle değil, metindeki rakamlarla çalışır." } : null;
     case "materiality":
       return materialityFinding(e);
     case "evidence":
@@ -77,66 +86,79 @@ export function findingOf(node: NodeName, e: Explain | null): string | null {
     case "merge":
       if (!e.merged) return null;
       return e.merged.degraded
-        ? "Bulguları birleştirdi; bazı ajanların sonucu eksik kaldı, kurallar bunu hesaba katar."
-        : "Bütün bulguları tek dosyada birleştirdi, rakamları kodla yeniden hesapladı.";
+        ? { did: "Bulguları birleştirdi; bazı sonuçlar eksik.", why: "Eksik bulguyu kurallar temkinli sayar." }
+        : { did: "Bulguları tek dosyada birleştirdi.", why: "Rakamlar kodla yeniden hesaplandı; bir modelin hesap hatası karara sızmaz." };
     case "skeptic":
       if (!e.skeptic) return null;
-      if (e.skeptic.veto) return `Karşı çıktı: ${e.skeptic.strongest_counterargument_tr}`;
-      return `En güçlü karşı görüşü: ${e.skeptic.strongest_counterargument_tr}${e.skeptic.size_multiplier < 1 ? ` Tutarı ${fmtPct(e.skeptic.size_multiplier, 0)}’e indirmeyi önerdi.` : ""}`;
-    case "rule_engine":
+      return {
+        did: e.skeptic.veto ? "Öneriye karşı çıktı." : e.skeptic.size_multiplier < 1 ? `Tutarı ${fmtPct(e.skeptic.size_multiplier, 0)}’e indirmeyi önerdi.` : "Ciddi bir itirazı olmadı.",
+        why: clip(e.skeptic.strongest_counterargument_tr),
+      };
+    case "rule_engine": {
       if (!e.rule_decision) return null;
-      return `Karar: ${plainVerdict(e).headline} ${plainVerdict(e).why}`;
+      const v = plainVerdict(e);
+      return { did: v.headline, why: v.why };
+    }
     case "compliance":
-      return e.compliance ? `${COMPLIANCE_WORDS[e.compliance.decision] ?? ""} ${e.compliance.summary_tr}`.trim() : null;
+      return e.compliance ? { did: COMPLIANCE_WORDS[e.compliance.decision] ?? "Kontrol etti.", why: clip(e.compliance.summary_tr) } : null;
     case "risk_gate":
       return riskFinding(e);
     case "record":
-      return `Sonuç belgesi hazırlandı: ${plainVerdict(e).headline}`;
+      return { did: "Sonuç belgesini hazırladı.", why: "Simülasyonda hiçbir şey kaydedilmez; belge yalnızca bu sayfada." };
     default:
       return null;
   }
 }
 
-function readerFinding(r: NonNullable<Explain["reader"]>): string {
+/** A model's sentence, cut to fit a hover note. */
+function clip(text: string, max = 180): string {
+  const t = text.trim();
+  return t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}
+
+function readerDid(r: NonNullable<Explain["reader"]>): string {
   switch (r.kind) {
-    case "E1": {
-      const n = r.transactions.length;
-      return `Metinden ${fmtInt(n)} geri alım işlemi çıkardı${r.cumulative_capital_pct !== null ? `; toplam geri alım sermayenin %${r.cumulative_capital_pct.toLocaleString("tr-TR")}’i` : ""}.`;
-    }
+    case "E1":
+      return `${fmtInt(r.transactions.length)} geri alım işlemi çıkardı${r.cumulative_capital_pct !== null ? ` (toplam sermayenin %${r.cumulative_capital_pct.toLocaleString("tr-TR")}’i)` : ""}.`;
     case "E2":
-      return `Metinden ${r.person_or_entity} adına ${fmtInt(r.trades.length)} işlem çıkardı (${r.direction === "buy" ? "alış" : r.direction === "sell" ? "satış" : "alış ve satış"}).`;
+      return `${r.person_or_entity} adına ${fmtInt(r.trades.length)} işlem çıkardı (${r.direction === "buy" ? "alış" : r.direction === "sell" ? "satış" : "alış ve satış"}).`;
     case "E3": {
       const amount = r.amount_try_stated ?? (r.currency === "TRY" || r.currency === "TL" ? r.amount : null);
       const money = amount !== null ? fmtTry(amount) : r.amount_raw ? r.amount_raw : "tutar yazmıyor";
-      return `İşin konusu: ${r.subject_tr}. Tutar: ${money}${r.counterparty_name ? `; karşı taraf: ${r.counterparty_name}` : ""}.`;
+      return `İş: ${r.subject_tr}. Tutar: ${money}.`;
     }
     case "E4":
-      return `Metinden ${r.period} dönemi finansal sonuçlarını çıkardı.`;
+      return `${r.period} dönemi sonuçlarını çıkardı.`;
   }
 }
 
-function materialityFinding(e: Explain): string | null {
+function materialityFinding(e: Explain): Finding | null {
   const m = e.materiality;
   if (!m) return null;
   const against = DENOMINATOR_WORDS[m.denominator_kind];
-  if (!against || !m.denominator) return m.data_gaps.length ? `Kıyas için veri bulamadı (${m.data_gaps.join(", ")}).` : "Kıyas için bir büyüklük gerekmedi.";
-  return `Haberi şirketin ${against} göre tarttı (${fmtTry(m.denominator.value)}).${m.data_gaps.length ? ` Eksik veri: ${m.data_gaps.join(", ")}.` : ""}`;
+  if (!against || !m.denominator) {
+    return { did: "Kıyas yapmadı.", why: m.data_gaps.length ? `Veri yok: ${m.data_gaps.join(", ")}.` : "Bu haber türünde büyüklük kıyası gerekmiyor." };
+  }
+  return { did: `Haberi şirketin ${against} göre tarttı.`, why: `Kıyas: ${fmtTry(m.denominator.value)}. Küçük bir iş büyük bir şirketin hissesini oynatmaz.` };
 }
 
-function evidenceFinding(e: Explain): string | null {
+function evidenceFinding(e: Explain): Finding | null {
   const c = e.evidence_card;
   if (!c) return null;
   const s = c.stats;
-  if (s.n === 0) return "Geçmişte benzer olay bulamadı.";
-  return `Geçmişte ${fmtInt(s.n)} benzer olay buldu: 20 gün sonra hisselerin ${fmtPct(s.hit_rate_20d, 0)}’i yükselmişti (ortanca getiri ${fmtPct(s.median_car_20d)}). Kanıt gücü: ${STRENGTH_WORDS[c.strength] ?? c.strength}.`;
+  if (s.n === 0) return { did: "Benzer olay bulamadı.", why: "Geçmiş örnek olmadan kurallar öneri çıkarmaz." };
+  return {
+    did: `Geçmişte ${fmtInt(s.n)} benzer olay buldu.`,
+    why: `20 gün sonra hisselerin ${fmtPct(s.hit_rate_20d, 0)}’i yükselmişti (ortanca ${fmtPct(s.median_car_20d)}); kanıt ${STRENGTH_WORDS[c.strength] ?? c.strength}.`,
+  };
 }
 
-function riskFinding(e: Explain): string | null {
+function riskFinding(e: Explain): Finding | null {
   if (!e.risk_checks.length) return null;
   const stop = e.risk_checks.find((c) => c.outcome === "reject" || c.outcome === "hold");
-  if (stop) return `Durdurdu: ${stop.detail_tr}`;
+  if (stop) return { did: "Durdurdu.", why: stop.detail_tr };
   const resize = e.risk_checks.find((c) => c.outcome === "resize");
-  return resize ? `Tutarı küçülttü: ${resize.detail_tr}` : "Tutar ve risk sınırları içinde.";
+  return resize ? { did: "Tutarı küçülttü.", why: resize.detail_tr } : { did: "Geçirdi.", why: "Tutar ve risk sınırları içinde." };
 }
 
 /** The steps this one handed the notice to in this run (its roads whose far end also ran), by name. */

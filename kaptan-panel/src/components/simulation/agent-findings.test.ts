@@ -13,8 +13,9 @@ async function proposal(): Promise<Explain> {
 describe("what each step found in this run", () => {
   it("names the road the router chose and the pre-gate's result", async () => {
     const e = await proposal();
-    expect(findingOf("route", e)).toMatch(/yoluna gönderdi\.$/);
-    expect(findingOf("pre_gate", e)).toMatch(/^Geçti:/);
+    expect(findingOf("route", e)?.did).toMatch(/yoluna gönderdi\.$/);
+    expect(findingOf("route", e)?.why).toMatch(/KAP konusu/);
+    expect(findingOf("pre_gate", e)?.did).toBe("Geçirdi.");
   });
 
   it("says nothing before the result arrives", () => {
@@ -24,7 +25,11 @@ describe("what each step found in this run", () => {
   it("gives every step that ran a sentence of its own", async () => {
     const e = await proposal();
     const ran = e.trace.nodes.map((n) => n.node).filter((n) => n !== "approval" && n !== "request_approval" && n !== "execute");
-    for (const n of ran) expect(findingOf(n, e) ?? "", n).not.toBe("");
+    for (const n of ran) {
+      const f = findingOf(n, e);
+      expect(f?.did ?? "", n).not.toBe("");
+      expect(f?.why ?? "", n).not.toBe("");
+    }
   });
 });
 
