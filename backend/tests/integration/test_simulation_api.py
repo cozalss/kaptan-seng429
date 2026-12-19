@@ -149,3 +149,50 @@ async def test_readiness_reads_the_facts_and_changes_nothing(sim_client: httpx.A
     assert set(doc) == {"model", "universe_day", "eligible", "warming_up", "past_disclosures", "event_returns", "ready"}
     assert doc["ready"] == (doc["model"] and doc["eligible"] > 0)
     assert await _counts(migrated) == before
+
+
+RECENT_INDEX = 9_100_000_001
+BUYBACK = "Payların Geri Alınmasına İlişkin Bildirim"
+BUYBACK_TEXT = (
+    "Şirketimiz 18.12.2026 tarihinde Borsa İstanbul'da ortalama 42,10 TL fiyattan 125.000 adet pay geri almıştır. "
+    "Geri alınan payların sermayeye oranı yüzde 0,25 olup program kapsamındaki toplam geri alım "
+    "tutarı 5.262.500 TL'dir."
+)
+
+
+async def test_recent_lists_real_notices_a_run_takes_as_they_are(
+    sim_client: httpx.AsyncClient, migrated: Settings
+) -> None:
+    assert (await sim_client.get("/api/v1/simulation/recent")).status_code == 401
+    conn = await connect(migrated.database_url.get_secret_value())
+    try:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                "INSERT INTO core.disclosures (disclosure_index, stock_codes, primary_ticker, company_name, "
+                "disclosure_class, disclosure_type, subject, summary, reason, subject_route, subject_map_version, "
+                "published_at, first_seen_at, available_at, ingest_source, origin) "
+                "VALUES (%s, ARRAY[%s], %s, %s, 'ODA', 'ÖDA', %s, 'Pay geri alım işlemleri', 'NEW', 'E1', 'test', "
+                "now() - interval '1 day', now() - interval '1 day', now() - interval '1 day', 'live', 'kap')",
+                (RECENT_INDEX, BODY["ticker"], BODY["ticker"], BODY["company_name"], BUYBACK),
+            )
+            await cur.execute(
+                "INSERT INTO core.disclosure_texts (disclosure_index, lang, body) VALUES (%s, 'tr', %s)",
+                (RECENT_INDEX, BUYBACK_TEXT),
+            )
+        await conn.commit()
+        auth = {"Authorization": f"Bearer {(await login(sim_client))['access_token']}"}
+        assert (await sim_client.get("/api/v1/simulation/recent?limit=0", headers=auth)).status_code == 422
+        res = await sim_client.get("/api/v1/simulation/recent?limit=12", headers=auth)
+        assert res.status_code == 200, res.text
+        notices = res.json()["notices"]
+        mine = [n for n in notices if n["disclosure_index"] == RECENT_INDEX]
+        assert len(mine) == 1
+        assert mine[0]["route"] == "E1"  # a buyback is read whether or not the stock is in the universe (R03)
+        assert (mine[0]["ticker"], mine[0]["subject"], mine[0]["text"]) == (BODY["ticker"], BUYBACK, BUYBACK_TEXT)
+        assert len(notices) <= 12
+    finally:
+        async with conn.cursor() as cur:
+            await cur.execute("DELETE FROM core.disclosure_texts WHERE disclosure_index = %s", (RECENT_INDEX,))
+            await cur.execute("DELETE FROM core.disclosures WHERE disclosure_index = %s", (RECENT_INDEX,))
+        await conn.commit()
+        await conn.close()

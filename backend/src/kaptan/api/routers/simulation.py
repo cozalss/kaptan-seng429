@@ -1,6 +1,7 @@
 """Simulation: a typed-in KAP notice through the real agent graph, nothing recorded (the panel's /simulation).
 
     GET  /simulation/options  -> {"subjects": [{"subject", "route"}]}
+    GET  /simulation/recent   -> {"notices": [RecentNotice]}  newest real KAP notices a run takes as they are
     GET  /simulation/readiness -> can a simulation reach the models and the rules now (kaptan.simulation.readiness)
     POST /simulation/run      -> application/x-ndjson, one JSON event per line:
          {"type": "accepted", "run_id", "received_at", "at_ms": 0}
@@ -20,7 +21,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated, Any, Final
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import Field, field_validator
 
@@ -30,12 +31,16 @@ from kaptan.api.errors import ApiError
 from kaptan.domain.schemas._base import KModel, Ticker
 from kaptan.simulation.check import NOT_A_NOTICE, issuer_name, looks_like_a_notice, unknown_ticker_sentence
 from kaptan.simulation.readiness import read_readiness
+from kaptan.simulation.recent import DEFAULT_LIMIT as RECENT_DEFAULT
+from kaptan.simulation.recent import MAX_LIMIT as RECENT_MAX
+from kaptan.simulation.recent import recent_notices
 from kaptan.simulation.run import SUBJECTS, Notice, SimDeps, simulate, subject_options
 
 router = APIRouter(tags=["simulation"])
 
 BUSY: Final = "Şu an başka bir simülasyon çalışıyor. O bitince yeniden başlat."
 DB_DOWN: Final = "Hazırlık durumu okunamadı: KAPtan'ın kayıtlarına şu an ulaşılamıyor."
+RECENT_DOWN: Final = "Son KAP bildirimleri okunamadı: KAPtan'ın kayıtlarına şu an ulaşılamıyor."
 NO_MODEL: Final = (
     "Model sağlayıcısı ayarlı değil (GEMINI / DEEPSEEK / GROQ anahtarı yok): simülasyon gerçek modelle çalışır."
 )
@@ -92,6 +97,22 @@ SimDepsDep = Annotated[SimDeps, Depends(simulation_deps)]
 @router.get("/simulation/options")
 async def options(user: CurrentUser) -> dict[str, Any]:
     return {"subjects": subject_options()}
+
+
+@router.get("/simulation/recent")
+async def recent(
+    request: Request, user: CurrentUser, limit: Annotated[int, Query(ge=1, le=RECENT_MAX)] = RECENT_DEFAULT
+) -> dict[str, Any]:
+    """The newest real KAP notices that a simulation can replay as they are (kaptan.simulation.recent); read only."""
+    from psycopg import Error as PgError
+    from psycopg_pool import PoolTimeout
+
+    try:
+        async with request.app.state.pool.connection(timeout=3.0) as conn:
+            rows = await recent_notices(conn, datetime.now(UTC), limit)
+    except (PgError, PoolTimeout, OSError) as exc:
+        raise ApiError(503, "db_down", RECENT_DOWN) from exc
+    return {"notices": [n.as_json() for n in rows]}
 
 
 @router.get("/simulation/readiness")
