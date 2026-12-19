@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>KAPtan · Final sınavı özeti</title>
+<style>
+  :root {
+    --ink: #14213d; --text: #1f2937; --muted: #5b6474; --line: #d9dee7; --soft: #f4f6fa;
+    --agent: #5b4bd6; --agent-bg: #eeebff;
+    --code: #1d4f91; --code-bg: #e7effb;
+    --human: #0f7a54; --human-bg: #e2f5ec;
+    --fe: #b4610c; --fe-bg: #fff1dd;
+    --red: #c2362f; --red-bg: #fdebe9;
+    --amber: #8a5a00; --amber-bg: #fff6dc;
+  }
+  @page { size: A4; margin: 12mm 13mm 14mm 13mm;
+    @bottom-left { content: "KAPtan · Final sınavı özeti"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8791a1; }
+    @bottom-right { content: counter(page); font: 8pt "Segoe UI", Arial, sans-serif; color: #8791a1; }
+  }
+  
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10.2pt/1.5 "Segoe UI", Arial, sans-serif; color: var(--text); }
+  p { margin: 0 0 7pt; }
+  b, strong { color: var(--ink); font-weight: 600; }
+  code { font: 8.6pt Consolas, "Courier New", monospace; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; white-space: nowrap; }
+  ul, ol { margin: 0 0 7pt; padding-left: 15pt; }
+  li { margin-bottom: 2.5pt; }
+  h2 { font-size: 13pt; color: var(--ink); margin: 13pt 0 5pt; break-after: avoid; }
+  h3 { font-size: 10.6pt; color: var(--ink); margin: 9pt 0 3pt; break-after: avoid; }
+  section { margin-top: 20pt; }
+  section.pb { break-before: page; margin-top: 0; }
+
+  /* cover */
+  .cover { height: 297mm; padding: 30mm 22mm 22mm; background: var(--ink); color: #fff; display: flex; flex-direction: column; break-before: auto; }
+  .cover .eyebrow { letter-spacing: .22em; font-size: 9.5pt; color: #b9c3d8; text-transform: uppercase; }
+  .cover h1 { font: 700 40pt/1.08 Georgia, "Times New Roman", serif; margin: 16mm 0 8mm; color: #fff; }
+  .cover .sub { font-size: 14pt; line-height: 1.45; color: #dfe5f1; max-width: 140mm; }
+  .cover .chips { display: flex; gap: 6pt; flex-wrap: wrap; margin-top: 12mm; }
+  .cover .chips span { border: 1px solid #5d6b8a; border-radius: 99px; padding: 4pt 11pt; font-size: 10.5pt; color: #fff; }
+  .cover .motto { margin-top: auto; border-top: 1px solid #44527a; padding-top: 8mm; }
+  .cover .motto small { display: block; color: #b9c3d8; letter-spacing: .12em; text-transform: uppercase; font-size: 8.5pt; margin-bottom: 3mm; }
+  .cover .motto p { font: 400 21pt/1.25 Georgia, serif; color: #fff; margin: 0; }
+  .cover .motto p em { color: #ff8f7a; font-style: normal; }
+  .cover .foot { margin-top: 9mm; font-size: 9pt; color: #9daac4; }
+
+  /* section header */
+  .sec { break-inside: avoid; break-after: avoid; display: flex; gap: 10pt; align-items: flex-start; border-bottom: 2px solid var(--ink); padding-bottom: 7pt; margin-bottom: 10pt; }
+  .sec .num { flex: none; width: 30pt; height: 30pt; border-radius: 50%; background: var(--ink); color: #fff; font: 700 14pt/30pt "Segoe UI", sans-serif; text-align: center; }
+  .sec h1 { font: 700 21pt/1.15 Georgia, serif; color: var(--ink); margin: 0; }
+  .sec .lead { margin: 3pt 0 0; color: var(--muted); font-size: 10.6pt; }
+
+  /* boxes */
+  .box { border-radius: 7px; padding: 8pt 10pt; margin: 8pt 0; break-inside: avoid; border: 1px solid var(--line); background: var(--soft); }
+  .box > :last-child { margin-bottom: 0; }
+  .box .tag { display: block; font-size: 7.8pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2.5pt; }
+  .box.key { background: #eef3ff; border-color: #c4d3f5; } .box.key .tag { color: var(--code); }
+  .box.say { background: var(--human-bg); border-color: #b5e2cd; } .box.say .tag { color: var(--human); }
+  .box.warn { background: var(--red-bg); border-color: #f2c2bd; } .box.warn .tag { color: var(--red); }
+  .box.todo { background: var(--amber-bg); border-color: #ecd68f; } .box.todo .tag { color: var(--amber); }
+  .box.plain .tag { color: var(--muted); }
+
+  /* tables */
+  table.t { width: 100%; border-collapse: collapse; margin: 6pt 0 9pt; font-size: 9.3pt; break-inside: avoid; }
+  table.t th { text-align: left; background: var(--ink); color: #fff; font-weight: 600; padding: 4.5pt 6pt; font-size: 8.8pt; }
+  table.t td { padding: 4.5pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.t tr:nth-child(even) td { background: #fafbfd; }
+  table.t td:first-child { font-weight: 600; color: var(--ink); }
+  table.t.wrapfirst td:first-child { white-space: normal; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8pt; }
+  .card { border: 1px solid var(--line); border-radius: 7px; padding: 8pt 9pt; break-inside: avoid; background: #fff; }
+  .card h3 { margin-top: 0; }
+  .card > :last-child { margin-bottom: 0; }
+
+  /* figures */
+  figure { margin: 8pt 0 10pt; break-inside: avoid; }
+  figcaption { font-size: 8.4pt; color: var(--muted); margin-top: 4pt; }
+  .fig-box { border: 1px solid var(--line); border-radius: 9px; padding: 10pt; background: #fff; }
+  .shot { border: 1px solid #2a3350; border-radius: 7px; overflow: hidden; background: #0b1020; }
+  .shot img { display: block; width: 100%; }
+
+  /* nodes and flows */
+  .flow { display: flex; align-items: stretch; gap: 0; flex-wrap: nowrap; }
+  .flow .arr { flex: none; align-self: center; color: var(--muted); font-size: 13pt; padding: 0 3pt; }
+  .nd { display: flex; flex-direction: column; justify-content: center; flex: 1 1 0; border-radius: 7px; padding: 6pt 6pt; text-align: center; font-size: 8.7pt; line-height: 1.3; border: 1.3px solid; min-width: 0; }
+  .nd b { display: block; font-size: 9.6pt; margin-bottom: 1pt; }
+  .nd small { display: block; font-size: 7.6pt; opacity: .85; font-family: Consolas, monospace; }
+  .nd.agent { background: var(--agent-bg); border-color: var(--agent); color: #2c2470; border-radius: 16px; } .nd.agent b { color: #33298f; }
+  .nd.code { background: var(--code-bg); border-color: var(--code); color: #143861; } .nd.code b { color: #143861; }
+  .nd.human { background: var(--human-bg); border-color: var(--human); color: #0b4d36; } .nd.human b { color: #0b4d36; }
+  .nd.doc { background: #fff; border-color: #9aa4b5; color: var(--text); border-style: dashed; }
+  .nd.fe { background: var(--fe-bg); border-color: var(--fe); color: #6b3a07; } .nd.fe b { color: #6b3a07; }
+  .nd.stop { background: var(--red-bg); border-color: var(--red); color: #7d1f1a; } .nd.stop b { color: #7d1f1a; }
+  .legend { display: flex; gap: 12pt; flex-wrap: wrap; font-size: 8.4pt; color: var(--muted); margin-top: 6pt; }
+  .legend i { display: inline-block; width: 11pt; height: 9pt; border: 1.3px solid; border-radius: 3px; vertical-align: -1pt; margin-right: 3pt; }
+  .legend .la { background: var(--agent-bg); border-color: var(--agent); border-radius: 6px; }
+  .legend .lc { background: var(--code-bg); border-color: var(--code); }
+  .legend .lh { background: var(--human-bg); border-color: var(--human); }
+  .legend .lf { background: var(--fe-bg); border-color: var(--fe); }
+  .legend .ld { background: #eef1f6; border-color: #7c8698; }
+
+  .band { border: 1px solid var(--line); background: #fafbfd; border-radius: 9px; padding: 7pt 8pt 8pt; }
+  .band-t { font-size: 8.3pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5pt; }
+  .down { text-align: center; color: var(--muted); font-size: 12pt; line-height: 1; margin: 2pt 0; }
+  .par { flex: 1.25 1 0; border: 1.3px dashed var(--agent); border-radius: 9px; padding: 4pt; display: flex; flex-direction: column; gap: 3pt; position: relative; }
+  .par .nd { padding: 3.5pt 5pt; }
+  .par-t { font-size: 7.4pt; color: var(--agent); font-weight: 700; text-align: center; letter-spacing: .05em; }
+  .exit { font-size: 7.4pt; color: var(--red); margin-top: 2pt; display: block; font-family: "Segoe UI", sans-serif; opacity: 1; }
+
+  /* svg */
+  .svg { width: 100%; height: auto; display: block; }
+  .svg text { font-family: "Segoe UI", Arial, sans-serif; }
+  .svg .n-t { font-size: 12px; font-weight: 700; fill: #14213d; }
+  .svg .n-s { font-size: 9.6px; fill: #3b4658; }
+  .svg .lbl { font-size: 9.2px; fill: #5b6474; }
+  .svg .frame { fill: #f7f9fc; stroke: #9aa4b5; stroke-dasharray: 5 4; stroke-width: 1.2; }
+  .svg .frame-t { font-size: 10px; font-weight: 700; fill: #5b6474; letter-spacing: .06em; }
+  .svg .b-py { fill: #e7effb; stroke: #1d4f91; stroke-width: 1.3; }
+  .svg .b-ag { fill: #eeebff; stroke: #5b4bd6; stroke-width: 1.3; }
+  .svg .b-fe { fill: #fff1dd; stroke: #b4610c; stroke-width: 1.3; }
+  .svg .b-db { fill: #eef1f6; stroke: #7c8698; stroke-width: 1.3; }
+  .svg .b-ext { fill: #fff; stroke: #7c8698; stroke-width: 1.3; stroke-dasharray: 4 3; }
+  .svg .ln { stroke: #5b6474; stroke-width: 1.3; fill: none; }
+
+  /* timeline */
+  .tl { position: relative; height: 62pt; margin: 4pt 6pt 2pt; }
+  .tl .bar { position: absolute; left: 0; right: 0; top: 30pt; height: 6pt; border-radius: 3pt; background: linear-gradient(90deg, #b5e2cd 0 62%, #f2c2bd 62% 100%); }
+  .tl .mark { position: absolute; left: 62%; top: 12pt; width: 2px; height: 42pt; background: var(--ink); }
+  .tl .mk-t { position: absolute; left: 62%; top: 0; transform: translateX(-50%); font-size: 8.4pt; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .tl .l, .tl .r { position: absolute; top: 42pt; font-size: 8.6pt; }
+  .tl .l { left: 0; color: var(--human); } .tl .r { right: 0; color: var(--red); }
+
+  /* funnel */
+  .fun { display: grid; gap: 4pt; margin: 4pt 0; }
+  .fun .row { display: flex; gap: 4pt; }
+  .fun .cell { border-radius: 6px; padding: 5pt 8pt; font-size: 9pt; color: #fff; }
+  .fun .cell b { color: #fff; font-size: 13pt; display: block; line-height: 1.15; }
+  .c-navy { background: var(--ink); } .c-gray { background: #6b7588; } .c-violet { background: var(--agent); }
+  .c-slate { background: #46536b; } .c-amber { background: #a9730a; } .c-green { background: var(--human); }
+
+  /* journey */
+  .steps { counter-reset: st; margin: 6pt 0; }
+  .st { display: grid; grid-template-columns: 20pt 64pt 1fr; gap: 6pt; align-items: start; padding: 4.2pt 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+  .st::before { counter-increment: st; content: counter(st); width: 17pt; height: 17pt; border-radius: 50%; background: var(--ink); color: #fff; font: 700 8.6pt/17pt "Segoe UI"; text-align: center; }
+  .pill { font-size: 7.6pt; font-weight: 700; border-radius: 99px; padding: 1.5pt 6pt; text-align: center; border: 1px solid; align-self: start; margin-top: 1pt; }
+  .pill.a { background: var(--agent-bg); color: #33298f; border-color: var(--agent); }
+  .pill.c { background: var(--code-bg); color: #143861; border-color: var(--code); }
+  .pill.h { background: var(--human-bg); color: #0b4d36; border-color: var(--human); }
+  .st p { margin: 0; font-size: 9.5pt; }
+
+  /* Q&A */
+  .qa { break-inside: avoid; margin: 0 0 6.5pt; padding-left: 9pt; border-left: 3px solid var(--line); }
+  .qa .q { font-weight: 700; color: var(--ink); margin: 0 0 1pt; }
+  .qa p { margin: 0; font-size: 9.6pt; }
+  .qgroup { font-size: 8.4pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--agent); margin: 10pt 0 5pt; break-after: avoid; }
+
+  dl.gl { display: grid; grid-template-columns: 78pt 1fr; gap: 2.5pt 8pt; margin: 4pt 0; font-size: 9.2pt; }
+  dl.gl dt { font-weight: 700; color: var(--ink); }
+  dl.gl dd { margin: 0; }
+  .small { font-size: 8.6pt; color: var(--muted); }
+  .nowrap { white-space: nowrap; }
+</style>
+<style>
+  body { font-size: 10.2pt; line-height: 1.46; }
+  p { margin-bottom: 5pt; } li { margin-bottom: 1.5pt; } ul, ol { margin-bottom: 5pt; }
+  .hero { background: var(--ink); color: #fff; border-radius: 9px; padding: 13pt 15pt 12pt; margin-bottom: 4pt; }
+  .hero .eyebrow { letter-spacing: .2em; font-size: 8pt; color: #b9c3d8; text-transform: uppercase; }
+  .hero h1 { font: 700 23pt/1.1 Georgia, serif; margin: 5pt 0 4pt; color: #fff; }
+  .hero p { color: #dfe5f1; margin: 0 0 8pt; font-size: 10.4pt; }
+  .hero .motto { border-top: 1px solid #44527a; padding-top: 7pt; font: 400 15pt/1.2 Georgia, serif; color: #fff; }
+  .hero .motto em { color: #ff8f7a; font-style: normal; }
+  .sec { border-bottom: 1.6px solid var(--ink); padding-bottom: 4pt; margin: 13pt 0 6pt; gap: 8pt; align-items: center; }
+  .sec .num { width: 21pt; height: 21pt; font: 700 10.5pt/21pt "Segoe UI", sans-serif; }
+  .sec h1 { font-size: 15.5pt; }
+  h2 { font-size: 11.5pt; margin: 8pt 0 3pt; } h3 { font-size: 10.4pt; margin: 6pt 0 2pt; }
+  table.t { font-size: 9.5pt; margin: 3pt 0 6pt; } table.t td, table.t th { padding: 3.2pt 5.5pt; }
+  .box { padding: 6pt 9pt; margin: 5pt 0; } figure { margin: 5pt 0 6pt; } .fig-box { padding: 7pt; }
+  .nd { font-size: 8.5pt; padding: 5pt 5pt; } .nd b { font-size: 9.3pt; } .nd i { font-style: normal; font-weight: 700; }
+  .kv { display: block; font-size: 8.6pt; } .kv i { font-weight: 700; display: inline-block; min-width: 50pt; }
+  .par .nd { padding: 2.5pt 4pt; }
+  .deepline { font-size: 8.9pt; color: #3b4658; border-left: 3px solid var(--line); padding-left: 8pt; margin: 4pt 0 0; }
+  .cols { column-count: 2; column-gap: 14pt; }
+  .cols .qa { break-inside: avoid; margin-bottom: 5pt; } .qa p { font-size: 9.5pt; }
+  .small-dl p { font-size: 9.1pt; margin: 0 0 2.5pt; break-inside: avoid; }
+  dl.gl { grid-template-columns: 56pt 1fr; }
+  .fun .cell { font-size: 8.6pt; padding: 4pt 7pt; } .fun .cell b { font-size: 12pt; }
+  .two { gap: 12pt; }
+  .sec.pb { break-before: page; margin-top: 0; }
+  .mini .nd { font-size: 8pt; padding: 4pt 3pt; } .mini .nd b { font-size: 8.6pt; } .mini .arr { padding: 0 2pt; font-size: 11pt; }
+  .hero { padding: 11pt 15pt 10pt; } .hero h1 { font-size: 21pt; margin: 4pt 0 7pt; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="eyebrow">SENG 429 · Final sınavı · 21 Aralık 2026</div>
+  <h1>KAPtan: bütün proje birkaç sayfada</h1>
+  <div class="motto"><em>Yapay zekâ okur,</em> kurallar karar verir, insan onaylar.</div>
+</div>
+
+<!-- 1 -->
+<div class="sec"><span class="num">1</span><div><h1>Proje ne yapıyor?</h1></div></div>
+<div class="two">
+  <div>
+    <ul>
+      <li><b>KAP</b>, borsadaki şirketlerin duyuru sitesi. Şirket önemli bir şey olunca buraya yazmak zorunda: "büyük bir iş aldık", "bilançomuz çıktı".</li>
+      <li>Her gün <b>yüzlerce duyuru</b> çıkıyor. Kimse hepsini okuyamaz.</li>
+      <li><b>KAPtan</b> bu duyuruları senin yerine okur, paranı ilgilendirebilecek olanı bulur ve <b>"şu hisseyi al, çünkü…"</b> diye nedeniyle önerir.</li>
+      <li>Sen "tamam" demeden hiçbir şey olmaz.</li>
+    </ul>
+  </div>
+  <div>
+    <div class="box warn"><span class="tag">Karıştırma</span>
+      <p>KAPtan <b>alım-satım robotu değil</b>. Kendi başına hiçbir şey almaz. Sadece öneri getirir; emri bankanda sen girersin. Para kazandıracağına dair iddiamız yok. Doğru adı: <b>karar destek sistemi</b>.</p></div>
+    <p class="small"><b>Hangi duyurular?</b> Dört tür: şirket kendi hissesini geri alıyor (E1), yönetici hisse alıyor (E2), şirket büyük bir iş aldı (E3), bilanço beklenenden iyi (E4).</p>
+  </div>
+</div>
+
+<h2>Hocanın soracağı beş şey</h2>
+<table class="t wrapfirst">
+  <tr><th style="width:13%">Hoca sorar</th><th style="width:41%">Bu ne demek?</th><th>Bizim projede ne?</th></tr>
+  <tr><td>LLM</td><td>Yazıyı okuyup anlayan yapay zekâ. ChatGPT gibi.</td><td>Duyuruları okuyor. Modelimiz: <b>Gemini</b>.</td></tr>
+  <tr><td>RAG</td><td>Yapay zekâya sormadan önce, işine yarayacak belgeleri bulup önüne koymak.</td><td>Benzer eski duyuruları ve SPK kurallarını bulup önüne koyuyoruz.</td></tr>
+  <tr><td>Agents</td><td>Her biri tek bir iş yapan yapay zekâ çalışanları.</td><td><b>6 ajanımız</b> var.</td></tr>
+  <tr><td>Python</td><td>Ajanların yazıldığı programlama dili.</td><td>Ajanların hepsi Python. Kütüphane: <b>LangGraph</b>.</td></tr>
+  <tr><td>Arayüz</td><td>Kullanıcının gördüğü ekranlar.</td><td><b>Next.js</b> (React) ile yazıldı.</td></tr>
+</table>
+
+<!-- 2 -->
+<div class="sec"><span class="num">2</span><div><h1>Bir duyuru gelince ne oluyor?</h1></div></div>
+<p>Bütün proje bu tek şekil. Bir duyuru soldan girer, sırayla altı duraktan geçer.</p>
+<figure>
+  <div class="fig-box">
+    <div class="flow">
+      <div class="nd code"><b>1 · Duyuru gelir</b>Program KAP'a bakar, yeni duyuruyu indirir</div><span class="arr">→</span>
+      <div class="nd code"><b>2 · Kapı kontrolü</b>Hisse listemizde mi? Yasaklı mı? Metinde tuzak var mı?</div><span class="arr">→</span>
+      <div class="nd code"><b>3 · Arşivden dosya</b>Benzer eski duyurular ve kurallar getirilir <i>(RAG)</i></div><span class="arr">→</span>
+      <div class="nd agent"><b>4 · Yapay zekâ okur</b>6 ajan duyurudaki bilgiyi çıkarır <i>(LLM)</i></div><span class="arr">→</span>
+      <div class="nd code"><b>5 · Kurallar karar verir</b>Şartlar tamam mı? Para sınırı aşılıyor mu?</div><span class="arr">→</span>
+      <div class="nd human"><b>6 · Sen onaylarsın</b>Ekranda "AL, çünkü…" çıkar</div>
+    </div>
+    <div class="legend"><span><i class="la"></i>yapay zekâ</span><span><i class="lc"></i>normal program kodu</span><span><i class="lh"></i>insan</span><span>Her adım silinemeyen bir deftere yazılır.</span></div>
+  </div>
+  <figcaption>Dikkat: altı duraktan yalnızca biri yapay zekâ (mor). Karar kodda, son söz insanda.</figcaption>
+</figure>
+
+<p><b>Üç olası sonuç:</b> <b>Öneri</b> (bütün şartlar tamam, sana gelir) · <b>İşlem yok</b> (okundu ama bir şart tutmadı) · <b>Bekle</b> (yapay zekâ cevap veremedi ya da emin değil; kodda adı HOLD). Duyuru 2. durakta elenirse yapay zekâ hiç çağrılmaz; duyuruların yarısından fazlası böyle elenir.</p>
+
+<!-- 3 -->
+<div class="sec pb"><span class="num">3</span><div><h1>LLM: yazıyı okuyan yapay zekâ</h1></div></div>
+<p><b>LLM</b>, yazı okuyup yazı yazabilen yapay zekâdır (ChatGPT, Gemini). Onu <b>çok okumuş ama bazen uyduran bir stajyer</b> gibi düşün. Hızlıdır ama iki kusuru var: olmayan şeyi uydurabilir ve okuduğu yazıya kanabilir. Bu yüzden ona sadece <b>okuma işi</b> veriyoruz: duyuruyu okur, bir form doldurur.</p>
+<figure>
+  <div class="fig-box">
+    <div class="flow" style="align-items:center">
+      <div class="nd doc" style="text-align:left; flex:1.25"><b>Duyuru (düz yazı)</b>"Şirketimiz 1,2 milyar dolarlık satış sözleşmesi imzalamıştır. Sözleşme bağlayıcıdır."</div>
+      <span class="arr">→</span>
+      <div class="nd agent" style="flex:.5"><b>Yapay zekâ</b>okur</div>
+      <span class="arr">→</span>
+      <div class="nd code" style="text-align:left; flex:1"><b>Doldurulmuş form</b>
+        <span class="kv"><i>Tür</i> yeni iş anlaşması</span>
+        <span class="kv"><i>Tutar</i> 1,2 milyar dolar</span>
+        <span class="kv"><i>Kesin mi</i> evet</span></div>
+    </div>
+  </div>
+</figure>
+<div class="two">
+  <div>
+    <h3>Hangi yapay zekâ?</h3>
+    <p>Asıl model Google'ın <b>Gemini</b>'si. Cevap vermezse sırayla iki yedek denenir: <b>DeepSeek</b>, sonra <b>Groq</b>. Üçü de cevap vermezse sistem tahmin yürütmez, <b>bekler</b>.</p>
+  </div>
+  <div>
+    <h3>Ona güvenmediğimiz üç şey</h3>
+    <ul>
+      <li><b>Hesap yaptırmıyoruz.</b> Yüzdeleri normal kod hesaplar.</li>
+      <li><b>Karar verdirmiyoruz.</b> "Al" kararını kurallar verir.</li>
+      <li><b>Duyuruya kanmasın.</b> Duyuruda "hemen al" yazsa da bunu emir saymaz.</li>
+    </ul>
+  </div>
+</div>
+<div class="box say"><span class="tag">Hocaya böyle söyle</span>
+  <p>"LLM'i duyuruları okumak ve içindeki bilgiyi çıkarmak için kullanıyoruz. Asıl modelimiz Gemini; cevap vermezse DeepSeek ve Groq deneniyor, hiçbiri cevap vermezse sistem bekliyor. Yapay zekâ sadece okuyor; hesabı ve kararı kod yapıyor."</p></div>
+<p class="deepline"><b>Derine inerse:</b> Cevap JSON biçiminde bir formdur; kod forma uyuyor mu diye denetler, uymuyorsa bir kez düzelttirir. Kişi adları yapay zekâya gitmeden gizlenir ("KİŞİ_1"). Modeli biz eğitmedik; hazır model kullanıyoruz.</p>
+
+<!-- 4 -->
+<div class="sec"><span class="num">4</span><div><h1>RAG: açık kitap sınavı</h1></div></div>
+<p>Stajyerimiz her şeyi ezbere bilmez: bu şirketin geçen yıl ne duyurduğunu ya da SPK'nın kuralını bilmez. <b>RAG</b> şudur: ona soru sormadan önce <b>arşivden ilgili dosyaları bulup masasına koyarız</b>. Kapalı kitap sınavı yerine açık kitap sınavı. Açılımı: <b>R</b>etrieval (bul) – <b>A</b>ugmented (ekle) – <b>G</b>eneration (üret).</p>
+<figure>
+  <div class="fig-box">
+    <div class="flow">
+      <div class="nd code"><b>1 · Bul</b>arşivde benzerlerini ara</div><span class="arr">→</span>
+      <div class="nd code"><b>2 · Önüne koy</b>bulunanları yapay zekâya ver</div><span class="arr">→</span>
+      <div class="nd agent"><b>3 · Cevaplasın</b>önündeki dosyalara bakarak</div>
+    </div>
+  </div>
+</figure>
+<div class="two">
+  <div>
+    <h3>Bizde ne getiriliyor?</h3>
+    <ul>
+      <li><b>Benzer eski duyurular:</b> en benzer 5 tanesi. Okuyan ajanlara gider.</li>
+      <li><b>SPK kuralları:</b> en ilgili 3 paragraf. Kurallara bakan ajana gider.</li>
+    </ul>
+    <h3>"Benzer" olanı nasıl buluyor?</h3>
+    <p>İki yolla arar, sonuçları birleştirir (adı <b>hibrit arama</b>): <b>anlamına göre</b> ("ihale kazandı" ile "sözleşme imzaladı" yakın anlam) ve <b>kelimesine göre</b> ("THYAO" gibi aynı kelime).</p>
+  </div>
+  <div>
+    <h3>Anlam nasıl aranır?</h3>
+    <p>Her yazı bir sayı dizisine çevrilir; buna <b>embedding</b> denir. Bir harita düşün: her yazı bir nokta, anlamı benzeyenler yan yana durur. Yeni duyuruya en yakın noktalar getirilir. Sayılar veritabanında saklanır (Postgres'in <b>pgvector</b> eklentisi). Embedding modelimiz: <code>gemini-embedding-001</code>.</p>
+    <p><b>Önemli kural, gelecekten kopya yok:</b> arama yalnızca duyurudan <b>önce</b> yayımlananları getirir.</p>
+  </div>
+</div>
+<div class="box say"><span class="tag">Hocaya böyle söyle</span>
+  <p>"RAG'i iki yerde kullanıyoruz: okuyan ajanlara benzer eski duyuruları, uyum ajanına ilgili SPK maddelerini getiriyoruz. Yazıları embedding ile vektöre çevirip Postgres'te pgvector ile saklıyoruz. Arama hibrit: hem anlama hem kelimeye göre. Her aramada zaman filtresi var; duyurudan sonra yayımlanan hiçbir şey gelemez."</p></div>
+
+
+<!-- 5 -->
+<div class="sec pb"><span class="num">5</span><div><h1>Ajanlar: altı uzman</h1></div></div>
+<p><b>Ajan</b>, tek bir işi olan yapay zekâ çalışanıdır. Tek kişiye "her şeyi yap" demek yerine işi <b>altı uzmana</b> böldük. Her biri yalnızca kendi sorusuna cevap verir. Böylece her birini ayrı kontrol edebiliyoruz ve birinin hatasını diğeri yakalıyor.</p>
+<div class="two" style="grid-template-columns: .82fr 1.18fr; align-items:start">
+  <table class="t">
+    <tr><th style="width:36%">Ajan</th><th>Sorduğu soru</th></tr>
+    <tr><td>Sınıflandırıcı</td><td>"Bu duyuru ne hakkında?"</td></tr>
+    <tr><td>Okuyucu</td><td>"İçinde hangi bilgiler var?"</td></tr>
+    <tr><td>Önemlilik</td><td>"Hangi sayılarla kıyaslayalım?"</td></tr>
+    <tr><td>Kanıt</td><td>"Geçmişte benzeri ne olmuş?"</td></tr>
+    <tr><td>Şüpheci</td><td>"Bu neden kötü fikir olabilir?"</td></tr>
+    <tr><td>Uyum</td><td>"Kurallara aykırı bir şey var mı?"</td></tr>
+  </table>
+  <div class="fig-box mini" style="padding:7pt">
+    <div class="flow">
+      <div class="nd agent" style="flex:1.5"><b>Sınıflandırıcı</b></div><span class="arr">→</span>
+      <div class="par">
+        <div class="par-t">ÜÇÜ AYNI ANDA</div>
+        <div class="nd agent"><b>Okuyucu</b></div>
+        <div class="nd agent"><b>Önemlilik</b></div>
+        <div class="nd agent"><b>Kanıt</b></div>
+      </div><span class="arr">→</span>
+      <div class="nd code"><b>Hesap</b>kod</div><span class="arr">→</span>
+      <div class="nd agent"><b>Şüpheci</b></div>
+    </div>
+    <div class="down">↓</div>
+    <div class="flow">
+      <div class="nd code"><b>Kural kitabı</b>kod</div><span class="arr">→</span>
+      <div class="nd agent"><b>Uyum</b></div><span class="arr">→</span>
+      <div class="nd code"><b>Para sınırı</b>kod</div><span class="arr">→</span>
+      <div class="nd human"><b>Sen</b>onay</div>
+    </div>
+    <p class="small" style="margin:5pt 0 0">Ajanların çalışma sırası. Mor: yapay zekâ, mavi: kod, yeşil: insan.</p>
+  </div>
+</div>
+<div class="two">
+  <div>
+    <h3>LangGraph ne?</h3>
+    <p>Ajanları bir <b>iş akış şemasına</b> dizmeye yarayan Python kütüphanesi. Kutular adım, oklar sıra. Bizim şemada <b>17 adım</b> var; <b>6'sı yapay zekâ</b>, gerisi normal kod, biri insan.</p>
+  </div>
+  <div>
+    <h3>Bu akışta üç akıllıca şey</h3>
+    <ul>
+      <li><b>Aynı anda çalışma:</b> üç ajan sırayla değil birlikte çalışır; süre kısalır.</li>
+      <li><b>Erken bitirme:</b> kapıda elenen duyuruya yapay zekâ çağrılmaz.</li>
+      <li><b>Durup bekleme:</b> akış onayda durur, kaldığı yeri kaydeder; sen onaylayınca devam eder.</li>
+    </ul>
+  </div>
+</div>
+<div class="box say"><span class="tag">Hocaya böyle söyle</span>
+  <p>"Ajanları Python'da LangGraph ile yazdık. Akışta 17 adım var; altısı yapay zekâ ajanı, gerisi normal kod. Okuyucu, önemlilik ve kanıt ajanları aynı anda çalışıyor, sonra şüpheci ajan itiraz ediyor. Kararı kural motoru veriyor. Akış en sonda durup kullanıcının onayını bekliyor."</p></div>
+<p class="deepline"><b>Derine inerse:</b> Ajanlar ortak bir not defteri üzerinden konuşur (LangGraph'ta adı <b>state</b>). Durup bekleme <code>interrupt()</code> ile yapılır; kaldığı yerin kaydına <b>checkpoint</b> denir. Şüpheci ve Uyum öneriyi sadece küçültebilir ya da durdurabilir, büyütemez. LangChain kullanmadık. Bilgileri (fiyat, geçmiş olaylar) ajan kendi gidip almaz; kod alıp önüne koyar.</p>
+
+<!-- 6 -->
+<div class="sec"><span class="num">6</span><div><h1>Kurallar: kararı veren kısım</h1></div></div>
+    <p>Her duyuru türünün şartı kodda yazılı. Örnek: "yeni iş" duyurusunda tutar, şirketin yıllık gelirinin <b>en az %10'u</b> olmalı. Ayrıca geçmişte <b>en az 5 benzer olay</b> olmalı ve beklenen kazanç <b>masrafın 1,5 katını</b> geçmeli. Sonra para sınırı gelir: tek hisseye paranın en çok %10'u, günde en çok 3 alım.</p>
+    <div class="box key"><span class="tag">"Kararı neden yapay zekâ vermiyor?"</span>
+      <p>Yapay zekâ aynı soruya farklı cevap verebilir ve bir yazıyla kandırılabilir. Kural hep aynı cevabı verir ve nedeni bellidir.</p></div>
+
+<div class="sec pb"><span class="num">7</span><div><h1>Python, ekranlar ve güven</h1></div></div>
+<div class="two" style="grid-template-columns: 1fr .72fr; align-items:start">
+  <div>
+    <h3 style="margin-top:0">Python ve ekranlar</h3>
+    <p><b>Arka taraf</b> (ajanlar, kurallar, RAG, sunucu) tamamen <b>Python</b>: LangGraph ajanlar için, FastAPI sunucu için. <b>Ekranlar</b> Next.js (React) ve TypeScript ile. En önemli ekran sağdaki: öneriyi <b>nedeniyle</b> gösterir.</p>
+    <table class="t">
+      <tr><th style="width:32%">Parça</th><th>Ne yapar</th><th style="width:22%">Neyle</th></tr>
+      <tr><td>Duyuru toplayıcı</td><td>KAP'tan duyuruyu alır</td><td>Python</td></tr>
+      <tr><td>Ajanlar</td><td>Duyuruyu işler</td><td>Python, LangGraph</td></tr>
+      <tr><td>Sunucu</td><td>Ekran ile veritabanı arasında taşır</td><td>Python, FastAPI</td></tr>
+      <tr><td>Veritabanı</td><td>Her şeyin saklandığı yer</td><td>Postgres</td></tr>
+      <tr><td>Ekranlar</td><td>Senin gördüğün kısım</td><td>Next.js</td></tr>
+    </table>
+
+    <h3>"Kurumsal uygulama" neresi?</h3>
+    <ul>
+      <li><b>Silinemeyen kayıt defteri:</b> her adım yazılır; sonradan değiştirilirse anlaşılır.</li>
+      <li><b>Giriş ve gizlilik:</b> parolayla girilir; kişi adları yapay zekâya gitmeden gizlenir.</li>
+      <li><b>Tuzak duyuru koruması:</b> duyuruya gizlenmiş "hemen al" emri yakalanır (adı: prompt injection). Testte 35 tuzağın 35'i durduruldu.</li>
+      <li><b>Test ve kurulum:</b> 4.819 otomatik test; Docker ile tek seferde kurulur, kullanıcının bilgisayarında çalışır.</li>
+    </ul>
+  </div>
+  <figure style="margin:0"><div class="shot"><img src="img/neden.jpg" alt="Öneri ekranı"></div>
+    <figcaption><b>Öneri ekranı.</b> "AL, çünkü…", şirket ne duyurdu, benzer durumlarda ne oldu, Onayla / Geç. <span class="small">Test modu; rakamlar kurgusal.</span></figcaption></figure>
+</div>
+
+<h3>Gerçek kullanımda ne oldu? (30 Ekim – 15 Aralık 2026)</h3>
+<div class="fun">
+  <div class="row">
+    <div class="cell c-navy" style="flex:1.3"><b>1.279</b>duyuru girdi</div>
+    <div class="cell c-gray" style="flex:1.6"><b>738</b>kapıda elendi (yapay zekâ çağrılmadı)</div>
+    <div class="cell c-violet" style="flex:1.2"><b>541</b>ajanlar okudu</div>
+    <div class="cell c-slate" style="flex:1"><b>511</b>işlem yok</div>
+    <div class="cell c-amber" style="flex:.7"><b>29</b>bekle</div>
+    <div class="cell c-green" style="flex:.7"><b>1</b>öneri</div>
+  </div>
+</div>
+<div class="box warn"><span class="tag">Sorarsa</span>
+  <p><b>"Neden sadece 1 öneri?"</b> Sistem bilerek seçici; bütün şartlar birden sağlanmalı. Öneri çıkmaması hata değil. <b>Ölçmediklerimiz:</b> Sınıflandırıcının doğruluğu ve RAG cevaplarının kalitesi (RAGAS) ölçülmedi. <b>Sistemin para kazandırdığı kanıtlanmadı</b>; böyle bir iddiamız yok.</p></div>
+
+<!-- 7 -->
+<div class="sec pb"><span class="num">8</span><div><h1>Sınavda ne göstereceksin?</h1></div></div>
+<div class="two">
+  <div>
+    <p>En iyi yer <b>Simülasyon sayfası</b> (<code>localhost:3100/simulation</code>): hazır örneğe tıklarsın; duyuru gerçek ajanlardan ve kurallardan geçer, her adım bittikçe ekranda işaretlenir.</p>
+    <table class="t">
+      <tr><th style="width:46%">Hazır örnek</th><th>Ne gösterir</th></tr>
+      <tr><td>Yeni iş sözleşmesi</td><td>LLM, RAG, ajanlar hepsi bir arada</td></tr>
+      <tr><td>Gizli talimatlı metin</td><td>Tuzak yazı durduruldu</td></tr>
+      <tr><td>Liste dışı hisse</td><td>Kapıda elendi, yapay zekâ çağrılmadı</td></tr>
+    </table>
+  </div>
+  <div class="box todo"><span class="tag">Bir gün önce kontrol et</span>
+    <ul>
+      <li>Docker Desktop açık, <code>baslat.cmd</code> çalışıyor.</li>
+      <li>Parolayı biliyorsun, giriş yapabiliyorsun.</li>
+      <li>İnternet var (yapay zekâ internette).</li>
+      <li>Örnekleri birer kez dene, ne çıktığını gör.</li>
+      <li>Sonuçların ekran görüntüsünü al (yedek).</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 8 -->
+<div class="sec"><span class="num">9</span><div><h1>Olası sorular, kısa cevaplar</h1></div></div>
+<div class="cols">
+  <div class="qa"><p class="q">Hangi yapay zekâ modeli?</p><p>Asıl model Gemini. Yedekte DeepSeek ve Groq.</p></div>
+  <div class="qa"><p class="q">LLM ne yapıyor?</p><p>Duyuruyu okuyup bilgiyi bir forma çıkarıyor. Karar vermiyor.</p></div>
+  <div class="qa"><p class="q">Yapay zekâ uydurursa?</p><p>Kod, bulduğu sayının duyuruda yazıp yazmadığına bakıyor. Hesapları da kod yapıyor.</p></div>
+  <div class="qa"><p class="q">Yapay zekâ cevap vermezse?</p><p>Yedek modele geçiyoruz. Hiçbiri cevap vermezse sistem bekliyor.</p></div>
+  <div class="qa"><p class="q">RAG nedir, nerede kullandınız?</p><p>Sormadan önce ilgili belgeyi bulup önüne koymak. Benzer eski duyurular ve SPK maddeleri için kullandık.</p></div>
+  <div class="qa"><p class="q">Vektör veritabanınız ne?</p><p>Ayrı bir tane yok. Postgres'in pgvector eklentisi.</p></div>
+  <div class="qa"><p class="q">Embedding nedir?</p><p>Yazının anlamını sayılara çevirmek. Benzer anlamlı yazıların sayıları yakın olur.</p></div>
+  <div class="qa"><p class="q">Kaç ajan var?</p><p>Altı: Sınıflandırıcı, Okuyucu, Önemlilik, Kanıt, Şüpheci, Uyum.</p></div>
+  <div class="qa"><p class="q">Neden tek ajan değil?</p><p>Her birinin işi dar, kontrolü kolay. Birinin hatasını diğeri yakalıyor.</p></div>
+  <div class="qa"><p class="q">Ajanları neyle yazdınız?</p><p>Python ve LangGraph ile.</p></div>
+  <div class="qa"><p class="q">İnsan nerede devreye giriyor?</p><p>En sonda. Akış durup onay bekliyor; onaysız hiçbir şey olmuyor.</p></div>
+  <div class="qa"><p class="q">Kararı neden yapay zekâ vermiyor?</p><p>Farklı cevap verebilir ve kandırılabilir. Kural hep aynı cevabı verir.</p></div>
+  <div class="qa"><p class="q">Sistem para kazandırıyor mu?</p><p>Kanıtlayamadık, öyle bir iddiamız yok. Bu bir karar destek aracı.</p></div>
+  <div class="qa"><p class="q">Bu kısmı sen mi yaptın?</p><p>"Ben yapmadım" deme. "Şöyle çalışıyor…" diye anlat.</p></div>
+</div>
+
+<h3>Zor kelimeler</h3>
+<div class="cols small-dl">
+  <p><b>LLM:</b> yazı okuyup yazan yapay zekâ.</p>
+  <p><b>Prompt:</b> yapay zekâya verilen talimat.</p>
+  <p><b>Halüsinasyon:</b> yapay zekânın uydurması.</p>
+  <p><b>Prompt injection:</b> yazıya gizli emir koyup yapay zekâyı kandırma.</p>
+  <p><b>RAG:</b> sormadan önce ilgili belgeyi önüne koymak.</p>
+  <p><b>Embedding (vektör):</b> yazının anlamını sayılara çevirmek.</p>
+  <p><b>pgvector:</b> Postgres'in bu sayıları saklayan eklentisi.</p>
+  <p><b>Chunk:</b> uzun yazının küçük parçası.</p>
+  <p><b>Ajan:</b> tek işi olan yapay zekâ çalışanı.</p>
+  <p><b>LangGraph:</b> ajanları akış şemasına dizen Python kütüphanesi.</p>
+  <p><b>HOLD:</b> "bekle"; öneri çıkmadı.</p>
+</div>
+
+<div class="box key" style="margin-top:8pt"><span class="tag">30 saniyede hepsi</span>
+  <p>KAPtan, şirket duyurularını senin yerine okuyan bir karar destek sistemi. <b>LLM:</b> duyuruyu Gemini okuyor. <b>RAG:</b> önce arşivden benzer duyurular ve SPK kuralları getiriliyor. <b>Ajanlar:</b> altı uzman; Python ve LangGraph. <b>Ekranlar:</b> Next.js. Yapay zekâ okur, kurallar karar verir, insan onaylar.</p></div>
+
+</body>
+</html>

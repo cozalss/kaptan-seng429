@@ -355,7 +355,7 @@ home.crop_bottom, home.height = 14 / 900, Inches(hh)
 callouts = [((22, 100), "Öneri tek kelime", "AL, hemen altında gerekçe cümlesi"),
             ((22, 470), "Şirket ne duyurdu?", "bildirimden alıntı ve aranan eşik"),
             ((22, 830), "Benzer durumlarda ne oldu?", "geçmişteki benzer olayların dağılımı"),
-            ((745, 430), "Tutar ve onay", "Onayla ya da Geç; onay yalnızca emir fişi açar")]
+            ((745, 430), "Tutar ve onay", "Onay para çekmez; emir fişi açar")]
 for j, ((px_, py_), h1, body) in enumerate(callouts):
     badge(x + 0.12 + px_ * k - 0.33, ny + py_ * k - 0.33, 0.66, j + 1, size=24)
     ly = ny + hh + 0.5 + j * 1.0
@@ -376,8 +376,8 @@ text(gx + 0.35, zy + 2.2, 2.75, 1.4, "gizli talimatlı saldırı metni kod katma
 rule(gx + 3.2, zy + 0.35, gx + 3.2, zy + gh - 0.35, NAVY2, 3)
 text(gx + 3.45, zy + 0.3, gw - 3.7, 1.6, [[("Model yanıt vermezse", {"bold": True, "color": BRASS, "size": 22})], [("Gemini → DeepSeek → Groq", {"bold": True, "color": WHITE})],
                                           [("hiçbiri yanıt vermezse öneri üretilmez", {})]], 21, color=DIM, leading=1.0)
-text(gx + 3.45, zy + 1.98, gw - 3.7, 1.6, [[("Gizli talimata karşı 3 katman", {"bold": True, "color": BRASS, "size": 22})], [("kalıp kuralları, koruma modeli, uyum ajanı", {"color": WHITE})],
-                                          [("üçü de kaçırsa model yine emir veremez", {})]], 21, color=DIM, leading=1.0)
+text(gx + 3.45, zy + 1.98, gw - 3.7, 1.6, [[("Gizli talimata karşı 3 katman", {"bold": True, "color": BRASS, "size": 22})], [("kurallar, koruma modeli, uyum ajanı", {"color": WHITE})],
+                                          [("üçü aşılsa bile model emir veremez", {})]], 21, color=DIM, leading=1.0)
 
 # =============================================================================
 # 5  Sonuçlar
@@ -399,8 +399,8 @@ for (off, col, n, t) in [(0, "2C3E70", "760", "ön elemede durdu"), (4.0, PAPER,
 text(x, y + 5.5, w - 0.6, 0.45, "Ajanlar 565 bildirimi okudu. Son sütundaki 13’ü kuralların tümünü sağladı; halkalı 11’i “işlem yok” içinde.", 21, color=DIM, leading=1.0)
 text(x + w - 3.2, y + 6.25, 3.25, 2.3, "13", 180, font=NUM, color=RED, anchor="middle", align="right", space=-6)
 text(x, y + 6.45, w - 3.5, 0.85, "bildirim kuralların tümünü sağladı", 44, font=HEAD, color=WHITE, anchor="middle", align="right")
-text(x, y + 7.35, w - 3.5, 1.0, [[("2’si canlı öneri oldu", {"bold": True, "color": WHITE}), (" (14 ve 16 Aralık 2026); 11’i öneriye dönüşmedi, 10’unu risk kapısı durdurdu.", {})], [("Önerilerin kazancı henüz ölçülmedi.", {})]], 24, align="right", color=DIM, leading=1.02)
-for j, (num, lbl) in enumerate([("4.819", "otomatik test"), ("%94", "test kapsamı; risk modülünde %98"), ("5 / 5", "CI (otomatik kontrol) işi geçti"), ("280", "toplamın içinde uçtan uca test")]):
+text(x, y + 7.35, w - 3.5, 1.0, [[("2’si canlı öneri oldu", {"bold": True, "color": WHITE}), (" (14 ve 16 Aralık 2026).", {})], [("11’i öneriye dönüşmedi; 10’unu risk kapısı durdurdu.", {})], [("Önerilerin kazancı henüz ölçülmedi.", {})]], 24, align="right", color=DIM, leading=1.02)
+for j, (num, lbl) in enumerate([("4.819", ["otomatik test"]), ("%94", ["test kapsamı;", "risk modülünde %98"]), ("5 / 5", ["otomatik kontrol (CI)", "işi geçti"]), ("280", ["uçtan uca test", "(toplamın içinde)"])]):
     tw = (w - 0.6) / 4
     cx = x + j * (tw + 0.2)
     rect(cx, y + 9.0, tw, 1.75, NAVY2, None, radius=0.14)
@@ -414,8 +414,8 @@ text(bx + 0.6, by + bh_ - 1.42, bw - 1.2, 1.42, ["KAPtan bir şeyi neden önerdi
 # =============================================================================
 tx, ty = 17.71, 39.62
 label(tx, ty + 0.35, 7, "PROJE EKİBİ")
-for i, (first, last, photo) in enumerate([("Cem", "Özal", "ph_cem.png"), ("Gizem Fatma", "Kılıç", None), ("Ecem", "Tüysüz", "ph_ecem.png"), ("Emre", "Kurubaş", "ph_emre.png")]):
-    cx, d = tx + i * 3.5 + 0.5, 2.5
+for i, (first, last, photo) in enumerate([("Cem", "Özal", "ph_cem.png"), ("Gizem Fatma", "Kılıç", "ph_gizem.png"), ("Ecem", "Tüysüz", "ph_ecem.png"), ("Emre", "Kurubaş", "ph_emre.png")]):
+    cx, d = tx + i * 3.5 + 0.4, 2.7
     oval(cx - 0.1, ty + 1.0, d + 0.2, None, BRASS, 1.5)
     ph_ = oval(cx, ty + 1.1, d, TINT, BRASSD, 2.5)
     ph_.name = f"Fotoğraf {i + 1}: {first} {last}"
@@ -424,9 +424,9 @@ for i, (first, last, photo) in enumerate([("Cem", "Özal", "ph_cem.png"), ("Gize
         oval(cx, ty + 1.1, d, None, BRASSD, 2.5)
     else:
         write(ph_.text_frame, first[0] + last[0], 60, color=BRASSD, font=NUM, align="center", anchor="middle")
-    text(cx - 0.5, ty + 3.88, d + 1.0, 0.5, f"{first} {last}", 26, bold=True, align="center")
+    text(cx - 0.5, ty + 4.0, d + 1.0, 0.5, f"{first} {last}", 26, bold=True, align="center")
 rect(17.11, 39.62, 15.21, 0.07, RED, None)
-text(tx, ty + 4.75, 14.0, 1.2, "* Fonlar dâhil tüm KAP bildirimleri (MKK, 2025). Ekran görüntüleri test modundan; şirket ve tutarlar kurgusal. "
+text(tx, ty + 4.85, 14.0, 1.0, "* Fonlar dâhil tüm KAP bildirimleri (MKK, 2025). Ekran görüntüleri test modundan; şirket ve tutarlar kurgusal. "
      "Kaynaklar: proje veritabanı (16 Aralık 2026), CI çalıştırması #66 (15 Aralık 2026). Bu poster yatırım tavsiyesi değildir.", 20, color=MUTED, leading=1.0)
 
 prs.core_properties.title = "KAPtan: proje posteri"

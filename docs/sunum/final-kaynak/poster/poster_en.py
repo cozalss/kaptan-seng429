@@ -206,8 +206,8 @@ text(26.85, 5.55, 5.7, 0.42, "live system: scan the code", 22, color=BRASS, alig
 # 1  Kuruluş hakkında
 # =============================================================================
 x, y, w = heading(1, "About the organisation")
-text(x, y, w, 2.0, [[("The project has no partner organisation. Four students built KAPtan at the ", {}), ("Çankaya University Department of Software Engineering", {"bold": True}),
-                     (", in the SENG 429 course. Target user: an individual investor who follows KAP disclosures.", {})]], 30, leading=1.06)
+text(x, y, w, 2.0, [[("No partner organisation: a SENG 429 course project by four students of ", {}), ("Software Engineering at Çankaya University", {"bold": True}),
+                     (". For individual investors who follow KAP.", {})]], 30, leading=1.06)
 label(x, y + 2.2, w, "THE COURSE OF THE TERM")
 stops = [("1 OCT", "first commit"), ("30 OCT", "first live run"), ("7 DEC", "progress review"), ("14 DEC", "first live proposal"), ("21 DEC", "final presentation")]
 ry, x0, x1 = y + 3.45, x + 1.1, x + w - 1.2
@@ -242,7 +242,7 @@ x, y, w = heading(2, "Subject and aim of the project", dark=True)
 text(x - 0.08, by + 1.75, 9.0, 3.3, "140,000", 190, font=NUM, color=PAPER, anchor="middle")
 rect(x + 8.85, by + 2.25, 0.05, 2.6, RED, None)
 label(x + 9.15, by + 2.15, 4.6, "THE PROBLEM", dark=True)
-text(x + 9.15, by + 2.7, 4.85, 2.7, "disclosures are published on KAP (the Public Disclosure Platform) in a year*. Nobody can read them all, and most do not matter.", 26, color=DIM, leading=1.03)
+text(x + 9.15, by + 2.7, 4.85, 2.7, "disclosures are published on KAP (the Public Disclosure Platform) in a year*. No one can read them all; most do not matter.", 26, color=DIM, leading=1.03)
 label(x, by + 6.1, w, "THE AIM")
 text(x, by + 6.6, w, 1.5, [[("KAPtan reads these disclosures, finds the ones that matter for buying a share and ", {}), ("shows why they matter, with the source.", {"bold": True}),
                             (" Rules, not the model, build the proposal; the user has the last word. Not investment advice.", {"color": MUTED})]], 30, leading=1.06)
@@ -309,7 +309,7 @@ node(cols[5], ya, "Skeptic", "agent")
 text(x + 0.1, elbow + 0.12, 5, 0.42, "Evaluating the proposal", 22, color=MUTED, italic=True)
 for col, (t, kind) in zip(cols, [("Rule engine", "code"), ("Compliance", "agent"), ("Risk gate", "code"), ("User approval", "human"), ("Order ticket", "code"), ("Audit log", "code")]):
     node(col, yb, t, kind)
-text(x, yb + 0.9, w, 0.5, "A 17-step LangGraph flow (diagram simplified); 6 steps are agents calling a language model.", 24, color=MUTED)
+text(x, yb + 0.9, w, 0.5, "17 LangGraph steps, simplified here; 6 of them are LLM agents.", 24, color=MUTED)
 
 label(x, y + 6.55, w, "RULES ARE WRITTEN IN CODE, NOT LEFT TO THE MODEL")
 for j, (code, name, checks) in enumerate([("E1", "Share buyback", "size, execution"), ("E2", "Insider buying", "role, amount"),
@@ -320,13 +320,12 @@ for j, (code, name, checks) in enumerate([("E1", "Share buyback", "size, executi
     text(ex + 0.22, ey + 0.08, 1.1, 0.8, code, 40, font=NUM, color=BRASS, anchor="middle")
     text(ex + 1.25, ey + 0.1, ew - 1.35, 0.78, name, 22, bold=True, color=WHITE, anchor="middle", leading=0.95)
     text(ex + 0.25, ey + 0.92, ew - 0.4, 0.45, checks, 20, color=DIM)
-text(x, y + 8.75, w, 0.9, [[("14 event rules, 14 risk rules", {"bold": True}), (" and shared checks. Every proposal passes three questions: did the news leak beforehand, is the gain ≥ 1.5 × the cost, "
-                                                                                  "are there at least 5 similar events?", {})]], 24, leading=1.04)
+text(x, y + 8.75, w, 0.9, [[("14 event + 14 risk rules", {"bold": True}), (" · every proposal: no early leak · gain ≥ 1.5 × cost · ≥ 5 similar events", {})]], 24, leading=1.04)
 
 b3 = BOXES[3]
 rect(b3.left / 914400, y + 9.72, b3.width / 914400, b3.top / 914400 + b3.height / 914400 - y - 9.72, NAVY, None)
 label(x, y + 9.98, w, "EVIDENCE COMES FROM THE PAST, NEVER THE FUTURE", dark=True)
-text(x, y + 10.5, 6.5, 1.3, [[("Three knowledge bases", {"bold": True, "color": WHITE}), (" (an archive of 350,185 disclosures, event memory, CMB communiqués) are searched with one hybrid search.", {})]], 23, color=DIM, leading=1.03)
+text(x, y + 10.55, 6.9, 1.0, [[("Three knowledge bases, one hybrid search", {"bold": True, "color": WHITE})], [("350,185 disclosures · event memory · CMB rules", {})]], 23, color=DIM, leading=1.05)
 ty, tx0, tx1 = y + 11.15, x + 7.1, x + w
 rule(tx0, ty, tx1, ty, PAPER, 3)
 for j in range(8):
@@ -343,41 +342,43 @@ text(tx0 + 4.75, ty + 0.15, tx1 - tx0 - 4.75, 0.42, "after: hidden", 22, color=D
 # =============================================================================
 x, y, w = heading(4, "Work done", "product and security", tail="2")
 label(x, y, w, "PANEL: EVERY PROPOSAL WITH ITS REASON, IN PLAIN WORDS")
-nw, ny = 7.45, y + 1.3
-nh, k = nw * 2750 / 2600, nw / 1229
+CROP = 85 / 2750                                     # the empty strip under the last paragraph
+nw, ny = 8.8, y + 1.15
+nh, k = nw * 2750 / 2600 * (1 - CROP), nw / 1229
 window(x + 0.12, ny, nw, nh, "proposal page  ·  Why?")
-pic("t_neden.png", x + 0.12, ny, nw, nh, alt="Proposal page, in Turkish: the large word AL (BUY), the reason sentence for Koru Çelik, what the company announced, how similar cases turned out and the amount box. Fictional scenario.")
-hx, hw = x + 8.15, w - 8.15 - 0.12
-hh = hw * 886 / 1440
-window(hx, ny, hw, hh, "home page")
-home = pic("t_home.png", hx, ny, hw, hw * 900 / 1440, alt="KAPtan panel home page, in Turkish: the headline You have 6 decisions today and the next proposal. Fictional scenario.")
-home.crop_bottom, home.height = 14 / 900, Inches(hh)
-callouts = [((22, 100), "One-word proposal", "AL (BUY), the reason right below"),
-            ((22, 470), "What was announced?", "a quote and the threshold sought"),
-            ((22, 830), "Similar cases", "how past similar events turned out"),
-            ((745, 430), "Amount and approval", "Approve or Skip; opens an order ticket only")]
+shot = pic("t_neden.png", x + 0.12, ny, nw, nw * 2750 / 2600, alt="Proposal page, in Turkish: the large word AL (BUY), the reason sentence for Koru Çelik, what the company announced, how similar cases turned out and the amount box. Fictional scenario.")
+shot.crop_bottom, shot.height = CROP, Inches(nh)
+rx = x + 0.12 + nw + 0.6
+rw = x + w - rx
+callouts = [((22, 100), "One-word proposal", "AL (BUY), reason right below"),
+            ((22, 470), "What was announced?", "the quote and the threshold"),
+            ((22, 830), "Similar cases", "how past cases turned out"),
+            ((745, 430), "Amount and approval", "approving moves no money")]
 for j, ((px_, py_), h1, body) in enumerate(callouts):
     badge(x + 0.12 + px_ * k - 0.33, ny + py_ * k - 0.33, 0.66, j + 1, size=24)
-    ly = ny + hh + 0.5 + j * 1.0
-    badge(hx - 0.1, ly, 0.66, j + 1, size=24)
-    text(hx + 0.75, ly - 0.1, w - 8.15 - 0.75, 1.05, [[(h1, {"bold": True, "size": 26})], [(body, {"color": MUTED})]], 21, leading=0.98)
-
-zy = y + 9.6
-label(x, zy, 6.2, "7 STAGES IN THE SIMULATION")
+    ly = ny + 0.05 + j * 1.12
+    badge(rx, ly, 0.66, j + 1, size=24)
+    text(rx + 0.85, ly - 0.1, rw - 0.85, 1.05, [[(h1, {"bold": True, "size": 26})], [(body, {"color": MUTED})]], 21, leading=0.98)
+sy = ny + 4.8
+rule(rx, sy - 0.32, x + w, sy - 0.32, LINE, 2)
+label(rx, sy, rw, "SIMULATION STAGES")
 for j, t in enumerate(["Disclosure received", "Content read and screened", "LLM analysis", "Facts merged", "Rules evaluated", "Decision built", "Human approval"]):
-    yy = zy + 0.6 + j * 0.47
-    badge(x, yy, 0.42, j + 1, RED if j == 6 else NAVY, 20)
-    text(x + 0.62, yy - 0.02, 5.0, 0.46, t, 23, bold=j == 6, anchor="middle")
-gx, gw, gh = x + 5.7, w - 5.7, 3.8
-rect(gx, zy, gw, gh, NAVY, None, radius=0.2)
-label(gx + 0.35, zy + 0.25, 3.0, "SECURITY", dark=True)
-text(gx + 0.35, zy + 0.75, 3.2, 1.35, "35 / 35", 72, color=WHITE, font=NUM, anchor="middle")
-text(gx + 0.35, zy + 2.2, 2.75, 1.4, "attack texts with hidden instructions blocked by the code layers", 22, color=DIM, leading=1.0)
-rule(gx + 3.2, zy + 0.35, gx + 3.2, zy + gh - 0.35, NAVY2, 3)
-text(gx + 3.45, zy + 0.3, gw - 3.7, 1.6, [[("If a model does not answer", {"bold": True, "color": BRASS, "size": 22})], [("Gemini → DeepSeek → Groq", {"bold": True, "color": WHITE})],
-                                          [("if none answers, no proposal is made", {})]], 21, color=DIM, leading=1.0)
-text(gx + 3.45, zy + 1.98, gw - 3.7, 1.6, [[("3 layers against hidden instructions", {"bold": True, "color": BRASS, "size": 22})], [("pattern rules, guard model, compliance agent", {"color": WHITE})],
-                                          [("even if all three miss, the model cannot place an order", {})]], 21, color=DIM, leading=1.0)
+    yy = sy + 0.62 + j * 0.5
+    badge(rx + 0.12, yy, 0.42, j + 1, RED if j == 6 else NAVY, 20)
+    text(rx + 0.85, yy - 0.02, rw - 0.85, 0.46, t, 23, bold=j == 6, anchor="middle")
+
+zy, gh = y + 10.62, 2.7
+rect(x, zy, w, gh, NAVY, None, radius=0.2)
+label(x + 0.35, zy + 0.25, 3.0, "SECURITY", dark=True)
+text(x + 0.35, zy + 0.62, 3.5, 1.1, "35 / 35", 72, color=WHITE, font=NUM, anchor="middle")
+text(x + 0.35, zy + 1.8, 3.6, 0.8, ["hidden-instruction attacks", "blocked by the code layers"], 21, color=DIM, leading=1.0)
+c2, c3 = x + 4.1, x + 9.0
+for cx_ in (c2, c3):
+    rule(cx_ - 0.3, zy + 0.35, cx_ - 0.3, zy + gh - 0.35, NAVY2, 3)
+text(c2, zy + 0.3, c3 - c2 - 0.4, gh - 0.6, [[("If a model does not answer", {"bold": True, "color": BRASS, "size": 22})], [("Gemini → DeepSeek → Groq", {"bold": True, "color": WHITE})],
+                                          [("if none answers, no proposal is made", {})]], 21, color=DIM, leading=1.08, anchor="middle")
+text(c3, zy + 0.3, x + w - c3 - 0.3, gh - 0.6, [[("3 layers against hidden instructions", {"bold": True, "color": BRASS, "size": 22})], [("rules, guard model, compliance agent", {"color": WHITE})],
+                                          [("the model can never place an order", {})]], 21, color=DIM, leading=1.08, anchor="middle")
 
 # =============================================================================
 # 5  Sonuçlar
@@ -399,8 +400,8 @@ for (off, col, n, t) in [(0, "2C3E70", "760", "stopped at the pre-filter"), (4.6
 text(x, y + 5.5, w - 0.6, 0.45, "Agents read 565 disclosures. The 13 in the last column met every rule; the 11 rings are counted in “no trade”.", 21, color=DIM, leading=1.0)
 text(x + w - 3.2, y + 6.25, 3.25, 2.3, "13", 180, font=NUM, color=RED, anchor="middle", align="right", space=-6)
 text(x, y + 6.45, w - 3.5, 0.85, "disclosures met every rule", 44, font=HEAD, color=WHITE, anchor="middle", align="right")
-text(x, y + 7.35, w - 3.5, 1.0, [[("2 became live proposals", {"bold": True, "color": WHITE}), (" (14 and 16 December 2026); 11 did not, 10 of them stopped by the risk gate.", {})], [("The gain of the proposals has not been measured yet.", {})]], 24, align="right", color=DIM, leading=1.02)
-for j, (num, lbl) in enumerate([("4,819", "automated tests"), ("94%", "test coverage; 98% in the risk module"), ("5 / 5", "CI (automated check) jobs passed"), ("280", "end-to-end tests, within the total")]):
+text(x, y + 7.35, w - 3.5, 1.0, [[("2 became live proposals", {"bold": True, "color": WHITE}), (" (14 and 16 December 2026).", {})], [("11 did not; the risk gate stopped 10 of them.", {})], [("The gain of the proposals has not been measured yet.", {})]], 24, align="right", color=DIM, leading=1.02)
+for j, (num, lbl) in enumerate([("4,819", ["automated tests"]), ("94%", ["test coverage;", "risk module: 98%"]), ("5 / 5", ["automated check (CI)", "jobs passed"]), ("280", ["end-to-end tests", "(within the total)"])]):
     tw = (w - 0.6) / 4
     cx = x + j * (tw + 0.2)
     rect(cx, y + 9.0, tw, 1.75, NAVY2, None, radius=0.14)
@@ -414,8 +415,8 @@ text(bx + 0.6, by + bh_ - 1.42, bw - 1.2, 1.42, ["KAPtan can show why it propose
 # =============================================================================
 tx, ty = 17.71, 39.62
 label(tx, ty + 0.35, 7, "PROJECT TEAM")
-for i, (first, last, photo) in enumerate([("Cem", "Özal", "ph_cem.png"), ("Gizem Fatma", "Kılıç", None), ("Ecem", "Tüysüz", "ph_ecem.png"), ("Emre", "Kurubaş", "ph_emre.png")]):
-    cx, d = tx + i * 3.5 + 0.5, 2.5
+for i, (first, last, photo) in enumerate([("Cem", "Özal", "ph_cem.png"), ("Gizem Fatma", "Kılıç", "ph_gizem.png"), ("Ecem", "Tüysüz", "ph_ecem.png"), ("Emre", "Kurubaş", "ph_emre.png")]):
+    cx, d = tx + i * 3.5 + 0.4, 2.7
     oval(cx - 0.1, ty + 1.0, d + 0.2, None, BRASS, 1.5)
     ph_ = oval(cx, ty + 1.1, d, TINT, BRASSD, 2.5)
     ph_.name = f"Photo {i + 1}: {first} {last}"
@@ -424,10 +425,10 @@ for i, (first, last, photo) in enumerate([("Cem", "Özal", "ph_cem.png"), ("Gize
         oval(cx, ty + 1.1, d, None, BRASSD, 2.5)
     else:
         write(ph_.text_frame, first[0] + last[0], 60, color=BRASSD, font=NUM, align="center", anchor="middle")
-    text(cx - 0.5, ty + 3.88, d + 1.0, 0.5, f"{first} {last}", 26, bold=True, align="center")
+    text(cx - 0.5, ty + 4.0, d + 1.0, 0.5, f"{first} {last}", 26, bold=True, align="center")
 rect(17.11, 39.62, 15.21, 0.07, RED, None)
-text(tx, ty + 4.75, 14.0, 1.2, "* All KAP disclosures, funds included (MKK, 2025). Screenshots are from test mode, with the interface in Turkish; company and amounts are fictional. "
-     "Sources: project database (16 December 2026), CI run #66 (15 December 2026). This poster is not investment advice.", 20, color=MUTED, leading=1.0)
+text(tx, ty + 4.85, 14.0, 1.0, "* All KAP disclosures, funds included (MKK, 2025). Screenshots: test mode, Turkish interface; company and amounts are fictional. "
+     "Sources: project database (16 Dec 2026), CI run #66 (15 Dec 2026). This poster is not investment advice.", 20, color=MUTED, leading=1.0)
 
 prs.core_properties.title = "KAPtan: project poster"
 prs.core_properties.author = "Cem Özal, Gizem Fatma Kılıç, Ecem Tüysüz, Emre Kurubaş"
