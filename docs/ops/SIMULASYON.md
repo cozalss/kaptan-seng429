@@ -2,7 +2,9 @@
 
 Sunum ve deneme için: elle yazılan ya da hazır örnekten gelen bir KAP bildirimi KAPtan'ın **gerçek** ajan grafiğinden,
 gerçek modelinden, kural motorundan ve risk kapısından geçer; ekran her aşamayı, sunucu bitirdiği anda gösterir.
-**Hiçbir şey kaydedilmez.** Sayfa menüde yoktur, adresle açılır ve giriş ister.
+**Hiçbir şey kaydedilmez.** Sayfa giriş istemez: landing'in üst menüsündeki **Simülasyon** düğmesi buraya gelir ve
+panelden ayrı, kendi sade çerçevesinde açılır (sahibin verisini okumaz; API yalnızca bu bilgisayardan, panel üzerinden
+erişilebilir).
 
 API sözleşmesi: [`kaptan-panel/API.md` §3.7](../../kaptan-panel/API.md). Kod: `backend/src/kaptan/simulation/`,
 `backend/src/kaptan/api/routers/simulation.py`, `kaptan-panel/src/components/simulation/`.
@@ -24,7 +26,7 @@ düşer. Aynı anda tek simülasyon çalışır (ikincisi `409 busy`).
 
 1. Docker Desktop açık olsun. Kök dizinde `kur.cmd` (ilk kurulum: parola, model anahtarı, `.env`'i yazar), sonra
    `baslat.cmd` (kod değiştiyse `baslat.cmd -Guncelle`: imajlar yeniden derlenir).
-2. `http://localhost:3100/login` → giriş → adres çubuğuna `http://localhost:3100/simulation`.
+2. `http://localhost:3100/simulation` (giriş gerekmez) ya da `http://localhost:3100/index.html` → **Simülasyon**.
 3. Sayfanın üstündeki **hazırlık satırına** bak (aşağıda). "Hazır" değilse önce veri hazırlığını bitir.
 4. Hazır örneklerden birini seç ya da formu doldur → **Simülasyonu başlat**. Sol: gönderilen bildirim; orta: yedi aşama,
    her biri bittiği gerçek süreyle; alt: karar, gerekçe, LLM analizi, kurallar, risk ve ham JSON log.
