@@ -1,15 +1,19 @@
 /* ──────────────────────────────────────────────────────────────────────────
    The voyage chart (vc- prefix): a sea chart lying on the table, the agent graph drawn on it in three.js.
-   The DOM on top is only type: stage place-names in the display face (italic, as a chart names its waters),
-   node labels, the crew card of the agent that reported last and the decision's rubber stamp. The scene moves
-   every [data-anchor] to its point; each one centres itself with its inner element. Tokens only.
+   The DOM on top is type and film: numbered chapter marks over the course and the chapters' band along the foot,
+   node labels, the crew card, the decision's rubber stamp, and while a run is watched from the boat a letterbox,
+   a grade and grain. The scene moves every [data-anchor] and sets data-view / data-shot / data-stamp / data-tone
+   on the frame. On paper (data-tone="light") everything is heavier and darker: it must survive a projector in
+   daylight. Tokens only, apart from the film's black.
    ────────────────────────────────────────────────────────────────────────── */
 
 .vc {
+  --bar: clamp(26px, 7%, 58px);
+  --film: #05070d;
   position: relative;
   isolation: isolate;
   margin: 0;
-  height: clamp(420px, 38vw, 560px);
+  height: clamp(470px, 42vw, 600px);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
@@ -18,23 +22,18 @@
   contain: layout paint;
   transition: height 700ms var(--ease-out-expo);
 }
+.vc[data-tone="light"] {
+  border-color: var(--hairline);
+}
 /* Inside the chart: while a run is watched from the boat the frame opens up. */
 .vc[data-view="chase"] {
   height: clamp(540px, 56vw, 780px);
 }
-.vc[data-view="chase"] .vc-stage,
-.vc[data-view="chase"] .vc-caption,
-.vc[data-view="chase"] .vc-stamp {
-  visibility: hidden;
-}
-.vc-legend,
-.vc-caption {
-  transition: opacity 400ms var(--ease-ink);
-}
 @media (max-width: 47.99rem) {
   .vc,
   .vc[data-view="chase"] {
-    height: min(860px, 178vw);
+    --bar: 30px;
+    height: min(880px, 184vw);
     border-radius: var(--radius-lg);
   }
 }
@@ -55,6 +54,9 @@
   border-radius: calc(var(--radius-xl) - 8px);
   pointer-events: none;
 }
+.vc[data-tone="light"]::after {
+  border-color: color-mix(in oklab, var(--ink) 26%, transparent);
+}
 
 .vc-overlay {
   position: absolute;
@@ -70,68 +72,176 @@
   will-change: transform;
 }
 .vc:not([data-ready]) .vc-anchor,
-.vc:not([data-ready]) .vc-legend,
-.vc:not([data-ready]) .vc-caption {
+.vc:not([data-ready]) .vc-key-block,
+.vc:not([data-ready]) .vc-chapters {
   visibility: hidden;
 }
 
-/* ── Stage place-names: one row; a title that would touch its neighbour is lifted, with a leader to its place ──── */
-.vc-stage > span {
-  display: block;
-  transform: translate(-50%, -100%);
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(0.9375rem, 0.82rem + 0.35vw, 1.1875rem);
-  line-height: 1.1;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  color: color-mix(in oklab, var(--ink) 46%, transparent);
-  text-shadow: 0 0 8px var(--paper);
-  transition: color var(--dur-base) var(--ease-ink);
-}
-.vc[data-ready] .vc-stage > span {
-  animation: vc-rise 640ms var(--ease-out-expo) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
-}
-@keyframes vc-rise {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-}
-/* The leader hangs from the (lifted) title down to the stage's place on the chart. */
-.vc-leader {
+/* ── The film: vignette, grade, grain, letterbox ───────────────────────── */
+.vc-fx,
+.vc-fx > i {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: var(--lift, 0px);
-  transform: translateX(calc(var(--dx, 0px) - 0.5px));
-  background: color-mix(in oklab, var(--ink) 28%, transparent);
+  inset: 0;
   pointer-events: none;
 }
-.vc-stage[data-status="active"] > span,
-.vc-stage[data-status="done"] > span,
-.vc-stage[data-status="stopped"] > span {
+.vc-vignette {
+  background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 58%, color-mix(in oklab, var(--film) 55%, transparent) 100%);
+  opacity: 0.55;
+  transition: opacity 900ms var(--ease-ink);
+}
+.vc[data-tone="light"] .vc-vignette {
+  background: radial-gradient(ellipse 78% 74% at 50% 46%, transparent 62%, color-mix(in oklab, var(--ink) 14%, transparent) 100%);
+  opacity: 0.7;
+}
+.vc[data-view="chase"] .vc-vignette {
+  opacity: 1;
+}
+.vc-grade {
+  opacity: 0;
+  mix-blend-mode: soft-light;
+  background: linear-gradient(155deg, rgb(255 196 120 / 0.34), transparent 46%, rgb(24 70 140 / 0.42));
+  transition: opacity 900ms var(--ease-ink);
+}
+.vc[data-tone="light"] .vc-grade {
+  mix-blend-mode: multiply;
+  background: linear-gradient(160deg, rgb(255 236 205 / 0.5), transparent 55%, rgb(214 226 245 / 0.45));
+}
+.vc[data-view="chase"] .vc-grade,
+.vc[data-shot="intro"] .vc-grade {
+  opacity: 1;
+}
+.vc-grain {
+  opacity: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+  transition: opacity 700ms var(--ease-ink);
+}
+.vc[data-view="chase"] .vc-grain,
+.vc[data-shot="intro"] .vc-grain {
+  opacity: 0.11;
+}
+/* Night grain drifts slowly while the run is watched; on paper it stays still and faint (projectors strobe it). */
+.vc[data-tone="dark"][data-view="chase"] .vc-grain {
+  animation: vc-grain 1.4s steps(4) infinite;
+}
+.vc[data-tone="light"][data-view="chase"] .vc-grain,
+.vc[data-tone="light"][data-shot="intro"] .vc-grain {
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+}
+@keyframes vc-grain {
+  0% {
+    background-position: 0 0;
+  }
+  25% {
+    background-position: -41px 23px;
+  }
+  50% {
+    background-position: 37px -53px;
+  }
+  75% {
+    background-position: -19px 61px;
+  }
+}
+.vc-letterbox > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--bar);
+  background: var(--film);
+  transform: scaleY(0);
+  transition: transform 900ms var(--ease-out-expo);
+}
+.vc-letterbox > i:first-child {
+  top: 0;
+  transform-origin: top;
+}
+.vc-letterbox > i:last-child {
+  bottom: 0;
+  transform-origin: bottom;
+}
+.vc[data-tone="light"] .vc-letterbox > i {
+  background: color-mix(in oklab, var(--ink) 94%, transparent);
+}
+.vc[data-view="chase"] .vc-letterbox > i {
+  transform: scaleY(1);
+}
+
+/* ── Chapter marks: a numbered seal over each stage's stretch of the course, a tick down to it ──── */
+.vc-mark-no {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--panel) 90%, transparent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-soft);
+  transition:
+    background-color var(--dur-base) var(--ease-ink),
+    color var(--dur-base) var(--ease-ink),
+    border-color var(--dur-base) var(--ease-ink);
+}
+.vc-mark-no::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 14px;
+  margin-top: 1.5px;
+  background: linear-gradient(color-mix(in oklab, var(--ink) 45%, transparent), transparent);
+}
+.vc[data-tone="light"] .vc-mark-no {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  font-size: 0.8125rem;
   color: var(--ink);
 }
-.vc-stage[data-status="failed"] > span {
-  color: var(--north);
+.vc-mark[data-status="queued"] .vc-mark-no,
+.vc-mark[data-status="unreached"] .vc-mark-no,
+.vc-mark[data-status="skipped"] .vc-mark-no {
+  opacity: 0.7;
+}
+.vc-mark[data-status="active"] .vc-mark-no,
+.vc-mark[data-status="done"] .vc-mark-no,
+.vc-mark[data-status="waiting"] .vc-mark-no {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--panel);
+}
+.vc-mark[data-status="stopped"] .vc-mark-no,
+.vc-mark[data-status="failed"] .vc-mark-no {
+  border-color: var(--north);
+  background: var(--north);
+  color: var(--panel);
 }
 @media (max-width: 47.99rem) {
-  .vc-stage > span {
-    max-width: 30vw;
-    transform: translate(0, -50%);
-    font-size: 0.875rem;
-    white-space: normal;
-    text-wrap: balance;
+  .vc-mark-no,
+  .vc[data-tone="light"] .vc-mark-no {
+    width: 22px;
+    height: 22px;
+    font-size: 0.6875rem;
   }
-  .vc-leader {
-    display: none;
+  .vc-mark-no::after {
+    top: 50%;
+    left: 100%;
+    width: 10px;
+    height: 1px;
+    margin: 0 0 0 1.5px;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--ink) 45%, transparent), transparent);
   }
 }
 
-/* ── Node labels: a small paper pill, above or below the lamp (neighbours alternate) ──── */
+/* ── Node labels: a paper pill above, below or beside the lamp (neighbours alternate) ──── */
 .vc-node {
   --lift: 24px;
 }
@@ -152,11 +262,16 @@
 .vc-node[data-side="above"] .vc-node-box {
   transform: translate(-50%, calc(-100% - var(--lift)));
 }
+/* Beside the lamp, to its left, level with the lamp's middle: for a name that would fall on the lamp below it. */
+.vc-node[data-side="left"] .vc-node-box {
+  justify-items: end;
+  transform: translate(calc(-100% - 12px), calc(-50% - 18px));
+}
 .vc-node-label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   color: var(--ink-soft);
   transition:
@@ -165,11 +280,11 @@
 }
 .vc-node[data-state="ahead"] .vc-node-label,
 .vc-node[data-state="idle"] .vc-node-label {
-  opacity: 0.66;
+  opacity: 0.72;
 }
 .vc-node[data-state="unreached"] .vc-node-label,
 .vc-node[data-state="passed"] .vc-node-label {
-  opacity: 0.42;
+  opacity: 0.46;
 }
 .vc-node[data-state="done"] .vc-node-label,
 .vc-node[data-state="awaited"] .vc-node-label {
@@ -185,28 +300,80 @@
   line-height: 1.1;
   color: var(--ink-soft);
 }
-@media (max-width: 47.99rem) {
-  .vc-node[data-side] .vc-node-box {
-    justify-items: start;
-    padding: 1px 7px;
-    transform: translate(16px, -50%);
+/* On paper: bigger, darker type on an opaque pill with an ink edge, so a washed-out projector still shows it. */
+.vc[data-tone="light"] .vc-node-box {
+  padding: 2px 9px 3px;
+  border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
+  background: color-mix(in oklab, var(--panel) 94%, transparent);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.vc[data-tone="light"] .vc-node-label {
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.vc[data-tone="light"] .vc-node[data-state="ahead"] .vc-node-label,
+.vc[data-tone="light"] .vc-node[data-state="idle"] .vc-node-label {
+  opacity: 0.9;
+}
+.vc[data-tone="light"] .vc-node[data-state="unreached"] .vc-node-label,
+.vc[data-tone="light"] .vc-node[data-state="passed"] .vc-node-label {
+  opacity: 0.62;
+}
+.vc[data-tone="light"] .vc-node[data-state="stopped"] .vc-node-box,
+.vc[data-tone="light"] .vc-node[data-state="failed"] .vc-node-box {
+  border-color: var(--north);
+}
+.vc[data-tone="light"] .vc-node-ms {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+/* Below 1280px the course is shorter on screen: names a step smaller so neighbours never meet. */
+@media (max-width: 79.99rem) {
+  .vc[data-tone="light"] .vc-node-label {
+    font-size: 0.8125rem;
   }
   .vc-node-label {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
-  /* The three analysts sit side by side across a tall chart: one name over its lamp, one under, one beside. */
-  .vc-node[data-node="reader"] .vc-node-box,
-  .vc-node[data-node="materiality"] .vc-node-box {
-    justify-items: center;
+  .vc[data-tone="light"] .vc-node-ms,
+  .vc-node-ms {
+    font-size: 0.75rem;
   }
-  .vc-node[data-node="reader"] .vc-node-box {
-    transform: translate(-50%, calc(-100% - 30px));
+}
+@media (max-width: 47.99rem) {
+  /* A phone sets a node's time on the same line as its name: one-line names never stack into each other. */
+  .vc-node[data-side] .vc-node-box,
+  .vc[data-tone="light"] .vc-node[data-side] .vc-node-box {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 1px 7px;
+    transform: translate(16px, -50%);
   }
   .vc-node[data-node="reader"] .vc-node-ms {
     display: none;
   }
-  .vc-node[data-node="materiality"] .vc-node-box {
-    transform: translate(-50%, 14px);
+  .vc-node-label,
+  .vc[data-tone="light"] .vc-node-label {
+    font-size: 0.75rem;
+  }
+  .vc-node-ms,
+  .vc[data-tone="light"] .vc-node-ms {
+    font-size: 0.6875rem;
+  }
+  .vc .vc-node[data-node="guard"][data-side] .vc-node-box {
+    transform: translate(16px, calc(-50% - 5px));
+  }
+  /* The three analysts sit side by side across a tall chart: the outer two names lean out over their lamps, the
+     third stands beside its lamp. */
+  .vc .vc-node[data-node="reader"][data-side] .vc-node-box {
+    justify-items: end;
+    transform: translate(calc(-100% + 10px), calc(-100% - 28px));
+  }
+  .vc .vc-node[data-node="materiality"][data-side] .vc-node-box {
+    transform: translate(-10px, calc(-100% - 28px));
   }
 }
 
@@ -221,10 +388,13 @@
   transform: translate(-50%, calc(-100% - 22px));
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--panel) 92%, transparent);
+  background: color-mix(in oklab, var(--panel) 94%, transparent);
   box-shadow: var(--shadow-pop);
   backdrop-filter: blur(6px);
   animation: vc-card-in 420ms var(--ease-out-expo) both;
+}
+.vc[data-tone="light"] .vc-crew-card {
+  border-color: var(--hairline);
 }
 .vc-crew-card::after {
   content: "";
@@ -253,7 +423,7 @@
 }
 .vc-crew-name {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -262,9 +432,12 @@
   font-size: 0.6875rem;
   color: var(--ochre);
 }
+.vc[data-tone="light"] .vc-crew-no {
+  color: var(--ink-soft);
+}
 .vc-crew-said {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -273,7 +446,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.3;
   color: var(--ink-soft);
 }
@@ -285,9 +458,14 @@
   }
 }
 
-/* ── The decision's rubber stamp ───────────────────────────────────────── */
+/* ── The decision's rubber stamp: held while the camera rides, slammed down when it is back over the chart ──── */
 .vc-stamp {
   --tone: var(--ink);
+  visibility: hidden;
+}
+.vc[data-stamp="down"] .vc-stamp,
+.vc[data-stamp="slam"] .vc-stamp {
+  visibility: visible;
 }
 .vc-stamp[data-tone="gain"] {
   --tone: var(--gain);
@@ -303,63 +481,80 @@
   display: grid;
   justify-items: center;
   gap: 2px;
-  max-width: min(220px, 56vw);
+  max-width: min(250px, 60vw);
   padding: 8px 14px 9px;
   transform: translate(-50%, -50%) rotate(-3deg);
   border: 3px solid var(--tone);
   border-radius: 6px;
   outline: 1px solid var(--tone);
   outline-offset: 3px;
-  background: color-mix(in oklab, var(--paper) 78%, transparent);
+  background: color-mix(in oklab, var(--paper) 80%, transparent);
   color: var(--tone);
   box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--tone) 60%, transparent);
 }
-/* The stamp comes down when the camera has risen back over the chart, not while it rides with the boat. */
-.vc[data-view="overview"] .vc-stamp-ink {
-  animation: vc-stamp-down 520ms var(--ease-out-expo) both;
+.vc[data-tone="light"] .vc-stamp-ink {
+  border-width: 4px;
+  outline-width: 2px;
+  background: color-mix(in oklab, var(--panel) 92%, transparent);
+}
+.vc[data-stamp="slam"] .vc-stamp-ink {
+  animation: vc-stamp-slam 420ms cubic-bezier(0.55, 0, 0.7, 0.2) both;
 }
 .vc-stamp-word {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 0.95rem + 0.8vw, 1.875rem);
+  font-size: clamp(1.375rem, 1rem + 0.9vw, 2rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: 0.05em;
   text-align: center;
   text-wrap: balance;
 }
+.vc[data-tone="light"] .vc-stamp-word {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
 .vc-stamp-reason {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
   text-wrap: balance;
   color: color-mix(in oklab, var(--tone) 80%, var(--ink));
 }
-@keyframes vc-stamp-down {
+/* Falls (accelerating, blurred), lands at ~60% with the scene's shake and ink, and settles with a small bounce. */
+@keyframes vc-stamp-slam {
   0% {
     opacity: 0;
-    scale: 1.25;
+    scale: 2.1;
+    filter: blur(3px);
   }
-  60% {
+  58% {
     opacity: 1;
-    scale: 0.97;
+    scale: 0.95;
+    filter: blur(0);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  78% {
+    scale: 1.02;
   }
   100% {
     scale: 1;
   }
 }
 
-/* ── Frame furniture: title, legend, caption ───────────────────────────── */
+/* ── Frame furniture: title, legend + caption, chapters' band, the chase's title card ──── */
 .vc-hud {
   position: absolute;
   top: 22px;
   left: 24px;
   display: grid;
   gap: 2px;
+  transition: color 500ms var(--ease-ink);
 }
 .vc-eyebrow {
   margin: 0;
@@ -370,6 +565,10 @@
   font-feature-settings: "case";
   color: var(--ochre);
 }
+.vc[data-tone="light"] .vc-eyebrow {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
 .vc-live {
   margin: 0;
   font-family: var(--font-display);
@@ -377,23 +576,61 @@
   line-height: 1.15;
   color: var(--ink);
 }
-.vc-legend {
+.vc[data-tone="light"] .vc-live {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.375rem);
+}
+/* In the chase the title rides in the top bar, light on the film's black. */
+.vc[data-view="chase"] .vc-hud {
+  top: calc(var(--bar) / 2);
+  transform: translateY(-50%);
+}
+.vc[data-view="chase"] .vc-eyebrow {
+  display: none;
+}
+.vc[data-view="chase"] .vc-live {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #f4f2ec;
+}
+
+.vc-key-block {
   position: absolute;
-  left: 24px;
-  bottom: 20px;
+  top: 20px;
+  right: 24px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: calc(100% - 48px);
+  transition: opacity 500ms var(--ease-ink);
+}
+.vc-legend {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-1) var(--space-4);
-  max-width: calc(100% - 48px);
   margin: 0;
   padding: 6px 12px;
   list-style: none;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  background: color-mix(in oklab, var(--panel) 84%, transparent);
+  background: color-mix(in oklab, var(--panel) 86%, transparent);
   backdrop-filter: blur(6px);
   font-size: 0.75rem;
+  font-weight: 500;
   color: var(--ink-soft);
+}
+.vc[data-tone="light"] .vc-legend {
+  background: var(--panel);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.vc-short {
+  display: none;
 }
 .vc-legend li {
   display: inline-flex;
@@ -410,6 +647,10 @@
 .vc-key-llm {
   background: radial-gradient(circle at 40% 35%, #f3d27a, #c99a3b 70%);
   box-shadow: 0 0 0 3px color-mix(in oklab, #c99a3b 25%, transparent);
+}
+.vc[data-tone="light"] .vc-key-llm {
+  background: #a87a0a;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--ink);
 }
 .vc-key-code {
   background: var(--panel);
@@ -429,18 +670,182 @@
   border-radius: 2px;
   background: var(--brand);
 }
+.vc[data-tone="light"] .vc-key-road {
+  height: 4px;
+}
 .vc-caption {
-  position: absolute;
-  right: 24px;
-  bottom: 24px;
-  max-width: 34ch;
   margin: 0;
+  max-width: 36ch;
   font-family: var(--font-display);
   font-style: italic;
   font-size: 0.875rem;
   text-align: right;
   color: var(--ink-soft);
 }
+.vc[data-tone="light"] .vc-caption {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.vc-chapters {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 7px 14px;
+  list-style: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--panel) 86%, transparent);
+  backdrop-filter: blur(6px);
+  transition: opacity 500ms var(--ease-ink);
+}
+.vc[data-tone="light"] .vc-chapters {
+  background: var(--panel);
+}
+.vc-chapter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  transition: color var(--dur-base) var(--ease-ink);
+}
+.vc[data-tone="light"] .vc-chapter {
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+@media (max-width: 77.49rem) {
+  .vc-chapters {
+    gap: 4px 10px;
+    padding: 7px 12px;
+  }
+  .vc-chapter,
+  .vc[data-tone="light"] .vc-chapter {
+    font-size: 0.8125rem;
+  }
+}
+.vc-chapter-no {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid color-mix(in oklab, var(--ink) 50%, transparent);
+  border-radius: 50%;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.vc[data-tone="light"] .vc-chapter-no {
+  border: 2px solid var(--ink);
+}
+.vc-chapter[data-status="queued"],
+.vc-chapter[data-status="unreached"],
+.vc-chapter[data-status="skipped"] {
+  color: var(--muted);
+}
+.vc-chapter[data-status="active"] .vc-chapter-no,
+.vc-chapter[data-status="done"] .vc-chapter-no,
+.vc-chapter[data-status="waiting"] .vc-chapter-no {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--panel);
+}
+.vc-chapter[data-status="active"],
+.vc-chapter[data-status="done"] {
+  color: var(--ink);
+}
+.vc-chapter[data-status="stopped"],
+.vc-chapter[data-status="failed"] {
+  color: var(--north);
+}
+.vc-chapter[data-status="stopped"] .vc-chapter-no,
+.vc-chapter[data-status="failed"] .vc-chapter-no {
+  border-color: var(--north);
+  background: var(--north);
+  color: var(--panel);
+}
+
+/* The chapter the boat is in, as a film's title card above the bottom bar. */
+.vc-title-card {
+  position: absolute;
+  left: 28px;
+  bottom: calc(var(--bar) + 16px);
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  visibility: hidden;
+  text-shadow:
+    0 0 12px var(--paper),
+    0 0 3px var(--paper);
+}
+.vc[data-view="chase"] .vc-title-card {
+  visibility: visible;
+  animation: vc-title-in 900ms var(--ease-out-expo) both;
+}
+.vc-title-card-no {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--ink-soft);
+}
+.vc-title-card-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+  line-height: 1.05;
+  color: var(--ink);
+}
+.vc[data-tone="light"] .vc-title-card-name {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+@keyframes vc-title-in {
+  from {
+    opacity: 0;
+    translate: -14px 0;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* The chase hides the overview's furniture; the establishing shot holds the type back until the camera is down. */
+.vc[data-view="chase"] .vc-mark,
+.vc[data-view="chase"] .vc-key-block,
+.vc[data-view="chase"] .vc-chapters {
+  visibility: hidden;
+  opacity: 0;
+}
+.vc-mark,
+.vc-node,
+.vc-chapters,
+.vc-key-block {
+  transition: opacity 600ms var(--ease-ink);
+}
+.vc[data-ready] .vc-mark {
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.vc[data-shot="intro"] .vc-mark,
+.vc[data-shot="intro"] .vc-node,
+.vc[data-shot="intro"] .vc-chapters,
+.vc[data-shot="intro"] .vc-key-block {
+  opacity: 0;
+  transition-duration: 0ms;
+}
+
 @media (max-width: 63.99rem) {
   .vc-caption {
     display: none;
@@ -451,20 +856,41 @@
     top: 18px;
     left: 18px;
   }
-  .vc-legend {
+  .vc-key-block {
+    top: 74px;
     left: 14px;
-    bottom: 14px;
-    max-width: calc(100% - 28px);
+    right: 14px;
+    justify-items: start;
+    max-width: none;
+  }
+  .vc-legend {
+    justify-content: flex-start;
     gap: 2px var(--space-3);
+    padding: 4px 10px;
     font-size: 0.6875rem;
+  }
+  .vc-long {
+    display: none;
+  }
+  .vc-short {
+    display: inline;
+  }
+  /* A phone keeps the numbers in the margin; the numbered stage list right under the chart carries the titles. */
+  .vc-chapters {
+    display: none;
+  }
+  .vc-title-card {
+    left: 18px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .vc,
-  .vc[data-view="overview"] .vc-stamp-ink,
-  .vc[data-ready] .vc-stage > span,
-  .vc-crew-card {
+  .vc[data-stamp="slam"] .vc-stamp-ink,
+  .vc-crew-card,
+  .vc-title-card,
+  .vc-letterbox > i,
+  .vc-grain {
     transition: none;
     animation: none;
   }

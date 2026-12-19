@@ -79,6 +79,11 @@ export interface PinParts {
   coreSize: number;
   dot: THREE.Mesh | null;
   flag: THREE.Mesh | null;
+  /** A lighthouse's sweeping beam (a pivot at the lamp, turned about y) and the anamorphic streak of its ignition. */
+  beam: THREE.Group | null;
+  beamMat: THREE.ShaderMaterial | null;
+  flare: THREE.Sprite | null;
+  flareSize: number;
   ring: THREE.Mesh;
   pulse: THREE.Mesh;
   cross: THREE.Group;
@@ -136,6 +141,10 @@ export function pinParts(kind: "llm" | "code" | "human" | "harbour", c: PinColor
   let coreSize = 0;
   let dot: THREE.Mesh | null = null;
   let flag: THREE.Mesh | null = null;
+  let beam: THREE.Group | null = null;
+  let beamMat: THREE.ShaderMaterial | null = null;
+  let flare: THREE.Sprite | null = null;
+  let flareSize = 0;
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, y: number) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.y = y;
@@ -176,12 +185,24 @@ export function pinParts(kind: "llm" | "code" | "human" | "harbour", c: PinColor
     pool.position.y = 0.006;
     pool.renderOrder = 1;
     group.add(pool);
+    const lit = lightBeam(c.dark ? new THREE.Color("#fff1c9") : c.brass, c.dark, 3.4 * big, 0.5 * big);
+    beam = lit.pivot;
+    beamMat = lit.mat;
+    beam.position.y = lampY;
+    group.add(beam);
+    flareSize = 2.8 * big;
+    flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: blot, color: c.dark ? 0xfff3d6 : c.brass, transparent: true, opacity: 0, depthWrite: false, blending: blend }));
+    flare.scale.set(flareSize, 0.16 * big, 1);
+    flare.position.y = lampY;
+    flare.renderOrder = 6;
+    group.add(flare);
   } else if (kind === "code") {
     const paper = std(c.paper);
     const ink = new THREE.MeshBasicMaterial({ color: c.ink, transparent: true });
     body.push(paper, ink);
     add(new THREE.CylinderGeometry(0.3, 0.3, 0.09, 48), paper, 0.045);
-    const rim = add(new THREE.RingGeometry(0.21, 0.255, 48), ink, 0.092);
+    // On paper the rim is heavier, so a plotting token never fades into the sheet on a projector.
+    const rim = add(new THREE.RingGeometry(c.dark ? 0.21 : 0.19, c.dark ? 0.255 : 0.275, 48), ink, 0.092);
     rim.rotation.x = -Math.PI / 2;
     dot = add(new THREE.CircleGeometry(0.1, 32), ink, 0.093);
     dot.rotation.x = -Math.PI / 2;
@@ -203,7 +224,57 @@ export function pinParts(kind: "llm" | "code" | "human" | "harbour", c: PinColor
   const cross = crossMark(c.north);
   cross.position.set(0.55, 0, -0.45);
   group.add(ring, pulse, cross);
-  return { group, body, lamp, lampMesh, glow, core, pool, glowSize, coreSize, dot, flag, ring, pulse, cross };
+  return { group, body, lamp, lampMesh, glow, core, pool, glowSize, coreSize, dot, flag, beam, beamMat, flare, flareSize, ring, pulse, cross };
+}
+
+/**
+ * A lighthouse beam: an open cone lying on its side from the lamp, brightest near the lamp and where it is seen
+ * through its middle (a cheap stand-in for light in haze). Added light on a dark chart; laid on in amber on paper.
+ */
+export function lightBeam(color: THREE.Color, dark: boolean, length: number, radius: number): { pivot: THREE.Group; mat: THREE.ShaderMaterial } {
+  const geo = new THREE.ConeGeometry(radius, length, 28, 1, true);
+  geo.translate(0, -length / 2, 0);
+  geo.rotateZ(Math.PI / 2);
+  // Tipped a little down, so the far end of the beam grazes the paper.
+  geo.rotateZ(-0.1);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { uColor: { value: color.clone() }, uOpacity: { value: 0 }, uLen: { value: length } },
+    vertexShader: /* glsl */ `
+      uniform float uLen;
+      varying float vAlong;
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        vAlong = clamp(length(position) / uLen, 0.0, 1.0);
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal);
+        vV = normalize(cameraPosition - w.xyz);
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying float vAlong;
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        float facing = abs(dot(normalize(vN), normalize(vV)));
+        float a = uOpacity * pow(1.0 - vAlong, 1.6) * smoothstep(0.0, 0.08, vAlong) * pow(facing, 1.3);
+        if (a < 0.003) discard;
+        gl_FragColor = vec4(uColor, a);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 4;
+  const pivot = new THREE.Group();
+  pivot.add(mesh);
+  pivot.visible = false;
+  return { pivot, mat };
 }
 
 /** A ribbon laid on the paper along a curve: the inked or pencilled road. Arc length rides in `aArc`. */
@@ -242,7 +313,7 @@ export function ribbon(curve: THREE.Curve<THREE.Vector3>, width: number, materia
  * `core` is the share of the ribbon's half-width that is solid ink; the rest is a soft halo laid in the same ribbon
  * (one draw call). Edges are antialiased with fwidth. While the ink is still running, a bright head rides its front.
  */
-export function roadMaterial(color: THREE.Color, opacity: number, dash: number, length: number, core = 1): THREE.ShaderMaterial {
+export function roadMaterial(color: THREE.Color, opacity: number, dash: number, length: number, core = 1, head: THREE.Color = new THREE.Color(0xffffff)): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -254,6 +325,7 @@ export function roadMaterial(color: THREE.Color, opacity: number, dash: number, 
       uLength: { value: length },
       uFlow: { value: 0 },
       uCore: { value: core },
+      uHead: { value: head.clone() },
     },
     vertexShader: /* glsl */ `
       attribute float aArc;
@@ -273,6 +345,7 @@ export function roadMaterial(color: THREE.Color, opacity: number, dash: number, 
       uniform float uLength;
       uniform float uFlow;
       uniform float uCore;
+      uniform vec3 uHead;
       varying float vArc;
       varying float vSide;
       void main() {
@@ -290,9 +363,12 @@ export function roadMaterial(color: THREE.Color, opacity: number, dash: number, 
         float halo = uCore < 0.999 ? pow(1.0 - smoothstep(0.0, 1.0, s), 2.2) * 0.3 : 0.0;
         float alpha = max(body, halo) * a;
         float live = (uReveal > 0.001 && uReveal < 0.999) ? 1.0 : 0.0;
-        float head = live * exp(-pow((front - vArc) / 0.2, 2.0));
-        vec3 col = mix(uColor, vec3(1.0), head * 0.75);
-        alpha = max(alpha * uOpacity, head * (1.0 - smoothstep(0.0, 1.0, s)) * 0.9);
+        // The wet head of the ink: a bright bead at the front with a short glowing tail behind it.
+        float behind = front - vArc;
+        float head = live * (exp(-pow(behind / 0.16, 2.0)) + 0.45 * exp(-behind / 0.9) * step(0.0, behind));
+        head = min(head, 1.0);
+        vec3 col = mix(uColor, uHead, head * 0.85);
+        alpha = max(alpha * uOpacity, head * (1.0 - smoothstep(0.0, 1.0, s)) * 0.95);
         if (alpha < 0.004) discard;
         gl_FragColor = vec4(col, alpha);
         #include <colorspace_fragment>
@@ -333,12 +409,16 @@ export function chartMaterial(map: THREE.Texture | null, paper: THREE.Color, ink
       uEdge: { value: edge.clone() },
       uInkAmount: { value: 0.2 },
       uFrame: { value: 0 },
+      uSpread: { value: 1 },
       uMid: { value: new THREE.Vector2(12.9, 0.6) },
       // Chart units covered by the image (u from, u span, v from, v span), mirrored so the coast meets the harbour.
       uRect: { value: new THREE.Vector4(-2.6, 40, -10.6, 26.7) },
       // Aerial perspective, for the camera that rides with the boat: far paper melts into the horizon's haze.
       uHaze: { value: 0 },
       uHorizon: { value: edge.clone() },
+      // Slow cloud shadows drifting over the table; time only moves while frames are drawn, so asleep they hold still.
+      uTime: { value: 0 },
+      uCloud: { value: 0.08 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
@@ -355,14 +435,23 @@ export function chartMaterial(map: THREE.Texture | null, paper: THREE.Color, ink
       uniform vec3 uEdge;
       uniform float uInkAmount;
       uniform float uFrame;
+      uniform float uSpread;
       uniform vec2 uMid;
       uniform vec4 uRect;
       uniform float uHaze;
       uniform vec3 uHorizon;
+      uniform float uTime;
+      uniform float uCloud;
       varying vec3 vWorld;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
       void main() {
-        vec2 c = uFrame < 0.5 ? vec2(vWorld.x, vWorld.z) + uMid : vec2(vWorld.z, vWorld.x) + uMid;
+        vec2 c = uFrame < 0.5 ? vec2(vWorld.x, vWorld.z) + uMid : vec2(vWorld.z, vWorld.x / uSpread) + uMid;
         vec2 uv = vec2(1.0 - (c.x - uRect.x) / uRect.y, (c.y - uRect.z) / uRect.w);
         float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
         float lum = 1.0;
@@ -378,6 +467,8 @@ export function chartMaterial(map: THREE.Texture | null, paper: THREE.Color, ink
         col = mix(col, uEdge, edge);
         col = mix(col, uEdge, smoothstep(0.5, 1.2, length(d)) * 0.3);
         col += (hash(floor(vWorld.xz * 90.0)) - 0.5) * 0.018;
+        float cloud = vnoise(vWorld.xz * 0.085 + vec2(uTime * 0.035, uTime * 0.018)) * 0.65 + vnoise(vWorld.xz * 0.2 - vec2(uTime * 0.02, 0.0)) * 0.35;
+        col *= 1.0 - uCloud * smoothstep(0.42, 0.85, cloud);
         float far = smoothstep(8.0, 30.0, distance(vWorld, cameraPosition));
         col = mix(col, uHorizon, far * uHaze);
         gl_FragColor = vec4(col, 1.0);

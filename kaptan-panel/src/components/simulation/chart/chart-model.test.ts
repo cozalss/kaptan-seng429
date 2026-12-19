@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { NodeName } from "@/lib/domain";
 import type { SimulationEvent } from "@/lib/domain/simulation";
 import { applyEvent, EMPTY_LOG, stageViews, type RunLog } from "../stages";
-import { POSITIONS, ROADS, roadPoints, stageAnchor, STAGE_ROWS } from "./chart-layout";
+import { CHAPTER_V, POSITIONS, ROADS, roadPoints, stageAnchor, stampPoint, STAGE_ANCHORS } from "./chart-layout";
 import { boatCourse, chartModel, plainReason, travelledRoads } from "./chart-model";
 
 type Status = "done" | "skipped" | "failed" | "waiting";
@@ -91,9 +91,17 @@ describe("the voyage chart's layout", () => {
     }
   });
 
-  it("staggers the stage names on a wide chart so neighbours never share a row", () => {
-    expect(stageAnchor("llm").v).not.toBe(stageAnchor("facts").v);
-    expect(stageAnchor("decision").v).not.toBe(stageAnchor("human").v);
-    expect(stageAnchor("llm", false).v).toBe(STAGE_ROWS.single);
+  it("sets the chapter marks in one row north of the course, never closer than two units apart", () => {
+    const keys = Object.keys(STAGE_ANCHORS) as (keyof typeof STAGE_ANCHORS)[];
+    const us = keys.map((k) => stageAnchor(k).u).sort((a, b) => a - b);
+    for (let i = 1; i < us.length; i++) expect((us[i] as number) - (us[i - 1] as number)).toBeGreaterThanOrEqual(2);
+    for (const k of keys) expect(stageAnchor(k).v).toBe(CHAPTER_V);
+    const northmost = Math.min(...Object.values(POSITIONS).map((p) => p.v));
+    expect(northmost - CHAPTER_V).toBeGreaterThan(3);
+  });
+
+  it("stamps a finished run off the harbour and a broken one under the node it broke on", () => {
+    expect(stampPoint("record").u).toBeGreaterThan(20);
+    expect(stampPoint("pre_gate").u).toBe(POSITIONS.pre_gate?.u);
   });
 });

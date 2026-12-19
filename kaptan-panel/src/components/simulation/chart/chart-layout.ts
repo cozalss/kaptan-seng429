@@ -57,13 +57,13 @@ export const DETOUR_V = -3.1;
 
 export const POSITIONS: Readonly<Record<string, ChartPoint>> = {
   route: { u: 0, v: 0 },
-  pre_gate: { u: 2.2, v: -0.55 },
+  pre_gate: { u: 1.95, v: -0.55 },
   guard: { u: 4.4, v: -0.15 },
-  classifier: { u: 6.6, v: 0.35 },
-  reader: { u: 9.6, v: -1.55 },
-  materiality: { u: 9.6, v: 0.35 },
-  evidence: { u: 9.6, v: 2.25 },
-  merge: { u: 12.0, v: 0.35 },
+  classifier: { u: 5.9, v: 0.35 },
+  reader: { u: 9.9, v: -1.55 },
+  materiality: { u: 9.9, v: 0.35 },
+  evidence: { u: 9.9, v: 2.25 },
+  merge: { u: 12.3, v: 0.35 },
   skeptic: { u: 14.0, v: -0.35 },
   rule_engine: { u: 15.9, v: 0.15 },
   compliance: { u: 18.0, v: -0.45 },
@@ -116,13 +116,33 @@ export function roadPoints(road: Road): ChartPoint[] {
   return [a, mid, b];
 }
 
-/** Open sea off the harbour, where the decision is stamped (a run that breaks on a node is stamped just below it). */
-export const STAMP_SEA: ChartPoint = { u: 24.4, v: 5.6 };
+/**
+ * Open sea east of the harbour, where the decision is stamped at the end of the voyage (a run that breaks on a node
+ * is stamped in the sea south of it). East, not south: a wide frame has width to spare, not height.
+ */
+export const STAMP_SEA: ChartPoint = { u: 31.7, v: 1.1 };
+/** The sea south of the course, where a run that broke on a node is stamped. */
+const BREAK_SEA_V = 5.4;
 
-/** The band of stage place-names over the course: one row (neighbours that would touch are lifted by the scene). */
-export const STAGE_ROWS = { near: -2.3, far: -3.45, single: -4.9 } as const;
+/** A tall chart has no sea beside the harbour to spare: its stamp comes down past the harbour, on the course's line. */
+export const STAMP_SEA_TALL: ChartPoint = { u: 30.2, v: 0.7 };
 
-/** Where a stage's place-name stands: over the nodes that carry its name, in the band above the course. */
+/**
+ * Where the stamp of a run that ended on `node` comes down: the harbour's sea, or the sea under the node it broke
+ * on (on a tall chart, beside it, nearer the course).
+ */
+export function stampPoint(node: string, tall = false): ChartPoint {
+  if (node === HARBOUR) return tall ? STAMP_SEA_TALL : STAMP_SEA;
+  return { u: POSITIONS[node]?.u ?? STAMP_SEA.u, v: tall ? 3.6 : BREAK_SEA_V };
+}
+
+/**
+ * The row of numbered chapter marks over the course (a wide chart): far enough north that no lamp or name above the
+ * course reaches it, so a mark never meets a label. The titles themselves stand in one band along the frame's edge.
+ */
+export const CHAPTER_V = -4.9;
+
+/** Where a stage's chapter mark stands: over the nodes that carry its name. */
 export const STAGE_ANCHORS: Readonly<Record<StageKey, readonly NodeName[]>> = {
   received: ["route"],
   screened: ["pre_gate", "guard"],
@@ -133,15 +153,16 @@ export const STAGE_ANCHORS: Readonly<Record<StageKey, readonly NodeName[]>> = {
   human: ["approval"],
 };
 
-export function stageAnchor(key: StageKey, staggered = true): ChartPoint {
+export function stageAnchor(key: StageKey): ChartPoint {
   const pts = STAGE_ANCHORS[key].map((n) => POSITIONS[n] as ChartPoint);
-  const index = (Object.keys(STAGE_ANCHORS) as StageKey[]).indexOf(key);
-  const v = staggered ? (index % 2 === 0 ? STAGE_ROWS.near : STAGE_ROWS.far) : STAGE_ROWS.single;
-  return { u: pts.reduce((s, p) => s + p.u, 0) / pts.length, v };
+  return { u: pts.reduce((s, p) => s + p.u, 0) / pts.length, v: CHAPTER_V };
 }
 
-/** Which side of its lamp a node's name stands on: neighbours alternate so two names never meet on the course. */
-export type LabelSide = "above" | "below";
+/**
+ * Which side of its lamp a node's name stands on: neighbours alternate so two names never meet on the course.
+ * `left` sets it beside the lamp, for a name that would otherwise fall on the lamp just under it.
+ */
+export type LabelSide = "above" | "below" | "left";
 
 export const LABEL_SIDE: Readonly<Record<string, LabelSide>> = {
   route: "below",
@@ -149,9 +170,9 @@ export const LABEL_SIDE: Readonly<Record<string, LabelSide>> = {
   guard: "below",
   classifier: "above",
   reader: "above",
-  materiality: "below",
+  materiality: "left",
   evidence: "below",
-  merge: "above",
+  merge: "below",
   skeptic: "above",
   rule_engine: "below",
   compliance: "above",

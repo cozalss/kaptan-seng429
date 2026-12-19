@@ -5,7 +5,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 
 .sim-chart-slot {
-  scroll-margin-top: var(--space-16);
+  scroll-margin-top: 6rem; /* clears the sticky site header (about 72px) with room to spare */
 }
 .sim-chart-slot:empty {
   display: none;

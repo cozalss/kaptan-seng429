@@ -119,19 +119,29 @@ function msWords(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : fmtElapsed(ms);
 }
 
+/** The chapter the run is in: the stage in progress, else the last one the server finished. */
+function currentChapter(model: ChartModel): { index: number; title: string; key: string } | null {
+  const live = model.stages.findIndex((s) => s.status === "active" || s.status === "waiting");
+  const at = live >= 0 ? live : model.stages.findLastIndex((s) => s.atMs !== null);
+  const s = model.stages[at];
+  return s ? { index: at + 1, title: s.title, key: s.key } : null;
+}
+
 function Overlay({ model, live }: { model: ChartModel; live: string }) {
   const agent = model.lastAgent ? model.pins.find((p) => p.node === model.lastAgent) : undefined;
+  const chapter = model.phase === "running" ? currentChapter(model) : null;
   return (
     <>
-      <div className="vc-hud">
-        <p className="vc-eyebrow">Seyir haritası</p>
-        <p className="vc-live tabular-nums">{live}</p>
+      {/* Film look, under the type: a vignette always, a grade and grain while the run is watched from the boat. */}
+      <div className="vc-fx" aria-hidden="true">
+        <i className="vc-vignette" />
+        <i className="vc-grade" />
+        <i className="vc-grain" />
       </div>
 
       {model.stages.map((s, i) => (
-        <div key={s.key} className="vc-anchor vc-stage" data-anchor="stage" data-stage={s.key} data-status={s.status} style={{ "--i": i } as CSSProperties}>
-          <i className="vc-leader" />
-          <span>{s.title}</span>
+        <div key={s.key} className="vc-anchor vc-mark" data-anchor="stage" data-stage={s.key} data-status={s.status} style={{ "--i": i } as CSSProperties}>
+          <span className="vc-mark-no tabular-nums">{i + 1}</span>
         </div>
       ))}
 
@@ -155,21 +165,64 @@ function Overlay({ model, live }: { model: ChartModel; live: string }) {
         </div>
       ) : null}
 
-      <ul className="vc-legend">
-        <li>
-          <i className="vc-key vc-key-llm" /> Ajan · model okur
-        </li>
-        <li>
-          <i className="vc-key vc-key-code" /> Kod · kural işletir
-        </li>
-        <li>
-          <i className="vc-key vc-key-human" /> İnsan onayı
-        </li>
-        <li>
-          <i className="vc-key vc-key-road" /> Bildirimin yolu
-        </li>
-      </ul>
-      <p className="vc-caption">Her işaret, sunucu o adımı bitirdiği anda yanar.</p>
+      {/* The chapters, in one band along the foot of the frame; each number stands over its stretch of the course too. */}
+      <ol className="vc-chapters" data-furniture="">
+        {model.stages.map((s, i) => (
+          <li key={s.key} className="vc-chapter" data-status={s.status}>
+            <span className="vc-chapter-no tabular-nums">{i + 1}</span>
+            <span className="vc-chapter-title">{s.title}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="vc-letterbox" aria-hidden="true">
+        <i />
+        <i />
+      </div>
+
+      <div className="vc-hud" data-furniture="">
+        <p className="vc-eyebrow">Seyir haritası</p>
+        <p className="vc-live tabular-nums">{live}</p>
+      </div>
+
+      <div className="vc-key-block" data-furniture="">
+        <ul className="vc-legend">
+          <li>
+            <i className="vc-key vc-key-llm" />
+            <span>
+              Ajan<span className="vc-long"> · model okur</span>
+            </span>
+          </li>
+          <li>
+            <i className="vc-key vc-key-code" />
+            <span>
+              Kod<span className="vc-long"> · kural işletir</span>
+            </span>
+          </li>
+          <li>
+            <i className="vc-key vc-key-human" />
+            <span>
+              İnsan<span className="vc-long"> onayı</span>
+            </span>
+          </li>
+          <li>
+            <i className="vc-key vc-key-road" />
+            <span>
+              <span className="vc-long">Bildirimin </span>
+              <span className="vc-short">Yol</span>
+              <span className="vc-long">yolu</span>
+            </span>
+          </li>
+        </ul>
+        <p className="vc-caption">Her işaret, sunucu o adımı bitirdiği anda yanar.</p>
+      </div>
+
+      {chapter ? (
+        <p key={chapter.key} className="vc-title-card">
+          <span className="vc-title-card-no tabular-nums">Aşama {chapter.index}</span>
+          <span className="vc-title-card-name">{chapter.title}</span>
+        </p>
+      ) : null}
     </>
   );
 }
