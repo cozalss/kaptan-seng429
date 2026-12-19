@@ -1,0 +1,139 @@
+import type { NodeName } from "@/lib/domain";
+import type { StageKey } from "../stages";
+
+/**
+ * Where every node of the agent graph sits on the sea chart, and the roads between them. The roads are the real
+ * edges of backend agents/graph.py: the main course a notice takes when every check says yes, the exits that take it
+ * straight to the harbour (`record`) when one says no, and the quarantine detour from the guard to compliance.
+ *
+ * Coordinates are chart units: `u` runs along the course (start to harbour), `v` across it (negative is north, the
+ * top of a wide chart). The scene turns them into world space for a wide or a tall frame.
+ */
+export interface ChartPoint {
+  u: number;
+  v: number;
+}
+
+/** How a road is drawn: the main course, an exit to the harbour, the quarantine detour, a side road. */
+export type RoadKind = "main" | "exit" | "detour" | "side";
+
+export interface Road {
+  from: NodeName;
+  to: NodeName;
+  kind: RoadKind;
+}
+
+/** The nodes on the chart, in course order. `execute` never runs in a simulation and is left out. */
+export const CHART_NODES: readonly NodeName[] = [
+  "route",
+  "pre_gate",
+  "guard",
+  "classifier",
+  "reader",
+  "materiality",
+  "evidence",
+  "merge",
+  "skeptic",
+  "rule_engine",
+  "compliance",
+  "risk_gate",
+  "request_approval",
+  "approval",
+  "filter_action",
+  "record",
+];
+
+/** The three analysts the classifier hands the notice to at the same time; the merge waits for all of them. */
+export const ANALYSTS: readonly NodeName[] = ["reader", "materiality", "evidence"];
+
+/** The harbour: every road ends here, and the decision is stamped here. */
+export const HARBOUR: NodeName = "record";
+
+/** The lane the exits run along to the harbour, south of the course. */
+export const EXIT_LANE_V = 3.9;
+
+/** The quarantine detour's arc, north of the course. */
+export const DETOUR_V = -3.1;
+
+export const POSITIONS: Readonly<Record<string, ChartPoint>> = {
+  route: { u: 0, v: 0 },
+  pre_gate: { u: 2.2, v: -0.55 },
+  guard: { u: 4.4, v: -0.15 },
+  classifier: { u: 6.6, v: 0.35 },
+  reader: { u: 9.6, v: -1.55 },
+  materiality: { u: 9.6, v: 0.35 },
+  evidence: { u: 9.6, v: 2.25 },
+  merge: { u: 12.0, v: 0.35 },
+  skeptic: { u: 14.0, v: -0.35 },
+  rule_engine: { u: 15.9, v: 0.15 },
+  compliance: { u: 18.0, v: -0.45 },
+  risk_gate: { u: 20.1, v: 0.05 },
+  request_approval: { u: 21.9, v: -0.55 },
+  approval: { u: 23.6, v: -0.15 },
+  filter_action: { u: 8.6, v: EXIT_LANE_V - 1.25 },
+  record: { u: 25.8, v: 1.9 },
+};
+
+export const ROADS: readonly Road[] = [
+  { from: "route", to: "pre_gate", kind: "main" },
+  { from: "pre_gate", to: "guard", kind: "main" },
+  { from: "guard", to: "classifier", kind: "main" },
+  ...ANALYSTS.map((a): Road => ({ from: "classifier", to: a, kind: "main" })),
+  ...ANALYSTS.map((a): Road => ({ from: a, to: "merge", kind: "main" })),
+  { from: "merge", to: "skeptic", kind: "main" },
+  { from: "skeptic", to: "rule_engine", kind: "main" },
+  { from: "rule_engine", to: "compliance", kind: "main" },
+  { from: "compliance", to: "risk_gate", kind: "main" },
+  { from: "risk_gate", to: "request_approval", kind: "main" },
+  { from: "request_approval", to: "approval", kind: "main" },
+  { from: "approval", to: "record", kind: "main" },
+  { from: "guard", to: "compliance", kind: "detour" },
+  { from: "classifier", to: "filter_action", kind: "side" },
+  { from: "filter_action", to: "record", kind: "exit" },
+  ...(["pre_gate", "guard", "classifier", "rule_engine", "compliance", "risk_gate"] as const).map((n): Road => ({ from: n, to: "record", kind: "exit" })),
+];
+
+/** The roads that lead into a node, in the order of ROADS. */
+export function roadsInto(node: NodeName): Road[] {
+  return ROADS.filter((r) => r.to === node);
+}
+
+/**
+ * The points a road is drawn through (chart units). The main course and the side road are a single soft curve; an
+ * exit drops to the lane, runs along it and rises into the harbour; the detour arcs over the course.
+ */
+export function roadPoints(road: Road): ChartPoint[] {
+  const a = POSITIONS[road.from] as ChartPoint;
+  const b = POSITIONS[road.to] as ChartPoint;
+  if (road.kind === "exit") {
+    if (road.from === "filter_action") return [a, { u: a.u + 0.9, v: EXIT_LANE_V }, { u: b.u - 1.1, v: EXIT_LANE_V }, b];
+    return [a, { u: a.u + 0.55, v: a.v + 1.2 }, { u: a.u + 1.4, v: EXIT_LANE_V }, { u: b.u - 1.1, v: EXIT_LANE_V }, b];
+  }
+  if (road.kind === "detour") return [a, { u: a.u + 1.4, v: DETOUR_V }, { u: b.u - 1.4, v: DETOUR_V }, b];
+  const mid = { u: (a.u + b.u) / 2, v: (a.v + b.v) / 2 + (b.v === a.v ? 0 : 0.12 * Math.sign(b.u - a.u)) };
+  return [a, mid, b];
+}
+
+/** Open sea off the harbour, where the decision is stamped (a run that breaks on a node is stamped just below it). */
+export const STAMP_SEA: ChartPoint = { u: 21.3, v: 2.75 };
+
+/** The band of stage place-names over the course: two staggered rows on a wide chart, one column on a tall one. */
+export const STAGE_ROWS = { near: -2.3, far: -3.45, single: -2.5 } as const;
+
+/** Where a stage's place-name stands: over the nodes that carry its name, in the band above the course. */
+export const STAGE_ANCHORS: Readonly<Record<StageKey, readonly NodeName[]>> = {
+  received: ["route"],
+  screened: ["pre_gate", "guard"],
+  llm: ["classifier", "reader", "materiality", "evidence", "skeptic"],
+  facts: ["merge"],
+  rules: ["rule_engine", "compliance", "risk_gate"],
+  decision: ["record"],
+  human: ["approval"],
+};
+
+export function stageAnchor(key: StageKey, staggered = true): ChartPoint {
+  const pts = STAGE_ANCHORS[key].map((n) => POSITIONS[n] as ChartPoint);
+  const index = (Object.keys(STAGE_ANCHORS) as StageKey[]).indexOf(key);
+  const v = staggered ? (index % 2 === 0 ? STAGE_ROWS.near : STAGE_ROWS.far) : STAGE_ROWS.single;
+  return { u: pts.reduce((s, p) => s + p.u, 0) / pts.length, v };
+}

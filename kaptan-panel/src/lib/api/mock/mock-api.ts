@@ -117,6 +117,12 @@ export function createMockApi(opts: MockApiOptions = {}): KaptanApi {
       return ok({ model: false, universe_day: null, eligible: 0, warming_up: false, past_disclosures: 0, event_returns: 0, ready: false });
     },
 
+    // The copy has no KAP feed: real notices come only from the live system, so none is made up here.
+    async simulationRecent() {
+      me();
+      throw new ApiError(501, "not_implemented", "Son KAP bildirimleri gerçek arka uçtan gelir: bu test kopyasında KAP akışı yok.");
+    },
+
     async simulate() {
       me();
       throw new ApiError(501, "not_implemented", "Simülasyon gerçek arka uçla çalışır: bu test kopyasında ajanlar ve model yok.");

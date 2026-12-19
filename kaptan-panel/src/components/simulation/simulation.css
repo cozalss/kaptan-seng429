@@ -742,6 +742,102 @@
   color: var(--sim-verb);
   -webkit-text-stroke: 0.012em currentColor;
 }
+/* The decision for someone who knows nothing of KAP: a tag in the decision's colour, one big sentence, two lines. */
+.sim-decision-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--sim-verb);
+}
+.sim-decision-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sim-decision-say {
+  margin: 0;
+  max-width: 22ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.625rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.sim-panels-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--text-dense);
+  line-height: var(--text-dense--line-height);
+  color: var(--muted);
+}
+/* The decision in plain words: why, and what the real system would have done. Big, two lines, nothing else. */
+.sim-plain {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+.sim-plain > div {
+  display: contents;
+}
+.sim-plain dt {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--muted);
+}
+.sim-plain dd {
+  margin: 0;
+  font-size: clamp(1.0625rem, 0.98rem + 0.3vw, 1.25rem);
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+@media (max-width: 39.99rem) {
+  .sim-plain {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+  .sim-plain dd + dt {
+    margin-top: var(--space-3);
+  }
+}
+.sim-tech {
+  display: grid;
+  gap: var(--space-3);
+}
+.sim-tech > summary {
+  width: max-content;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-ui);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.sim-tech > summary:hover {
+  color: var(--ink);
+}
+.sim-tech > summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
 .sim-decision-why {
   display: grid;
   gap: var(--space-1_5);

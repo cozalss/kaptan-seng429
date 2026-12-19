@@ -21,7 +21,7 @@ import { WeeklySummary } from "@/lib/domain/weekly";
 import { BackupStatus, PasswordChanged, Preferences } from "@/lib/domain/preferences";
 import { BookResetOut, BrokerFee, MoneyBook, PreviousBook } from "@/lib/solo/money";
 import { HoldResult, Overview } from "@/lib/solo/overview";
-import { SimulationEvent, SimulationOptions, SimulationReadiness } from "@/lib/domain/simulation";
+import { RecentNotices, SimulationEvent, SimulationOptions, SimulationReadiness } from "@/lib/domain/simulation";
 import { ApiError, unreachableError, type KaptanApi } from "../types";
 import { repairDeep } from "./mojibake";
 
@@ -228,6 +228,7 @@ export function createHttpApi(): KaptanApi {
     explain: (runId) => request(Explain, `/runs/${id(runId)}/explain`),
     simulationOptions: () => request(SimulationOptions, "/simulation/options"),
     simulationReadiness: () => request(SimulationReadiness, "/simulation/readiness"),
+    simulationRecent: (limit) => request(RecentNotices, `/simulation/recent${qs({ limit })}`),
     simulate: (input, onEvent, signal) => streamLines(SimulationEvent, "/simulation/run", { ...post(input), signal }, onEvent),
     listNotes: (pid) => request(z.array(ProposalNote), `/approvals/${id(pid)}/notes`),
     addNote: (pid, body) => request(ProposalNote, `/approvals/${id(pid)}/notes`, post({ body })),

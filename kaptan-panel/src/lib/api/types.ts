@@ -46,7 +46,7 @@ import type { Compare, ReadingState } from "@/lib/domain/reading";
 import type { Allocation, ClosedTrades, DividendIncome, HoldingNotes, ReturnStats, Versus } from "@/lib/domain/insights";
 import type { BookResetInput, BookResetOut, BrokerFee, BrokerFeeInput, HoldingInput, HoldingSellInput, MoneyBook, MoneyInput, MovementCorrectInput, PreviousBook } from "@/lib/solo/money";
 import type { HoldInput, HoldResult, Overview } from "@/lib/solo/overview";
-import type { SimulationEvent, SimulationInput, SimulationOptions, SimulationReadiness } from "@/lib/domain/simulation";
+import type { RecentNotices, SimulationEvent, SimulationInput, SimulationOptions, SimulationReadiness } from "@/lib/domain/simulation";
 
 /**
  * The one typed client every screen uses (API.md is the contract for the backend). One person:
@@ -115,6 +115,8 @@ export interface KaptanApi {
   simulationOptions(): Promise<SimulationOptions>;
   /** GET /simulation/readiness: model key set, universe built, archive size (read only; the readiness line). */
   simulationReadiness(): Promise<SimulationReadiness>;
+  /** GET /simulation/recent?limit=: the newest real KAP notices a simulation takes as they are (read only). */
+  simulationRecent(limit?: number): Promise<RecentNotices>;
   /**
    * POST /simulation/run: a typed-in notice through the real graph, nothing recorded. Each event is passed to
    * `onEvent` as it arrives (NDJSON); resolves when the stream ends. Rejects with an ApiError before the stream starts.

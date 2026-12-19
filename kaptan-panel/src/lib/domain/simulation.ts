@@ -27,6 +27,25 @@ export const SimulationReadiness = z.object({
 });
 export type SimulationReadiness = z.infer<typeof SimulationReadiness>;
 
+/**
+ * GET /simulation/recent: the newest real KAP notices a simulation takes as they are (kaptan.simulation.recent): an
+ * agent subject, a company KAPtan knows, a Turkish text of 20–12,000 characters that reads like a notice.
+ */
+export const RecentNotice = z.object({
+  disclosure_index: z.number().int().positive(),
+  ticker: z.string(),
+  company_name: z.string(),
+  subject: z.string(),
+  route: z.string(),
+  title: z.string(),
+  text: z.string(),
+  published_at: IsoDateTime,
+});
+export type RecentNotice = z.infer<typeof RecentNotice>;
+
+export const RecentNotices = z.object({ notices: z.array(RecentNotice) });
+export type RecentNotices = z.infer<typeof RecentNotices>;
+
 export interface SimulationInput {
   ticker: string;
   company_name: string;

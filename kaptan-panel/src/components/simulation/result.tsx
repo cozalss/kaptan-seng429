@@ -5,6 +5,7 @@ import { TYPE_LABEL, TYPES, type TypeFilter } from "@/components/disclosures/fil
 import { Disclosure } from "@/components/proposal/disclosure";
 import { Block, Row, STEP_WORDS } from "@/components/proposal/details";
 import { RuleChain } from "./rule-chain";
+import { plainVerdict } from "./plain-verdict";
 import { fmtElapsed, outcomeWords } from "./stages";
 
 const DIRECTION: Readonly<Record<string, string>> = { positive: "olumlu", negative: "olumsuz", neutral: "nötr", unknown: "belirsiz" };
@@ -23,46 +24,64 @@ function typeWords(t: string): string {
 export function SimulationResult({ explain, doneAtMs }: { explain: Explain; doneAtMs: number | null }) {
   const e = explain;
   const words = outcomeWords(e);
+  const plain = plainVerdict(e);
   const card = e.approval;
   const llm = e.trace.nodes.filter((n) => n.model_id);
   return (
     <div className="sim-result-body">
       <div className="sim-decision" data-tone={words.tone}>
-        <p className="u-caption">Önerilen karar</p>
-        <p className="sim-decision-word">{words.title}</p>
-        {words.why.length ? (
-          <ul className="sim-decision-why">
-            {words.why.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        ) : null}
-        {e.rule_decision ? <RuleChain trace={e.rule_decision.trace} /> : null}
-        <dl className="sim-decision-facts">
+        <p className="sim-decision-tag">
+          <span className="sim-decision-dot" aria-hidden />
+          {words.title}
+        </p>
+        <p className="sim-decision-say">{plain.headline}</p>
+        <dl className="sim-plain">
           <div>
-            <dt>İnsan onayı</dt>
-            <dd>{card ? `Gerekirdi${card.level === "escalate" ? " (ek dikkatle)" : ""}. Simülasyonda sorulmadı, hiçbir kuyruğa girmedi.` : "Gerekmedi: öneri çıkmadı."}</dd>
+            <dt>Neden?</dt>
+            <dd>{plain.why}</dd>
           </div>
-          {card ? (
-            <div>
-              <dt>Önerilen tutar</dt>
-              <dd className="tabular-nums">
-                {fmtTry(card.final_notional_try)} · {fmtInt(card.qty)} lot
-              </dd>
-            </div>
-          ) : null}
           <div>
-            <dt>Model çağrısı</dt>
-            <dd className="tabular-nums">
-              {fmtInt(e.run.llm_calls)} çağrı · {fmtInt(e.run.tokens_in + e.run.tokens_out)} token
-              {doneAtMs !== null ? ` · toplam ${fmtElapsed(doneAtMs)}` : ""}
-            </dd>
+            <dt>Paran için ne demek?</dt>
+            <dd>{plain.money}</dd>
           </div>
         </dl>
+        <details className="sim-tech">
+          <summary>Teknik gerekçe</summary>
+          {words.why.length ? (
+            <ul className="sim-decision-why">
+              {words.why.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          ) : null}
+          {e.rule_decision ? <RuleChain trace={e.rule_decision.trace} /> : null}
+          <dl className="sim-decision-facts">
+            <div>
+              <dt>İnsan onayı</dt>
+              <dd>{card ? `Gerekirdi${card.level === "escalate" ? " (ek dikkatle)" : ""}. Simülasyonda sorulmadı, hiçbir kuyruğa girmedi.` : "Gerekmedi: öneri çıkmadı."}</dd>
+            </div>
+            {card ? (
+              <div>
+                <dt>Önerilen tutar</dt>
+                <dd className="tabular-nums">
+                  {fmtTry(card.final_notional_try)} · {fmtInt(card.qty)} lot
+                </dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Model çağrısı</dt>
+              <dd className="tabular-nums">
+                {fmtInt(e.run.llm_calls)} çağrı · {fmtInt(e.run.tokens_in + e.run.tokens_out)} token
+                {doneAtMs !== null ? ` · toplam ${fmtElapsed(doneAtMs)}` : ""}
+              </dd>
+            </div>
+          </dl>
+        </details>
       </div>
 
       <div className="sim-panels">
-        <Disclosure id="sim-ozet" title="Bildirim özeti" meta={`${e.disclosure.primary_ticker ?? ""} · ${e.disclosure.subject}`} defaultOpen>
+        <p className="sim-panels-note">Merak edenler için: sistemin her parçasının ne bulduğu, teknik dille.</p>
+        <Disclosure id="sim-ozet" title="Bildirim özeti" meta={`${e.disclosure.primary_ticker ?? ""} · ${e.disclosure.subject}`}>
           <Facts>
             <Fact term="Şirket">{e.disclosure.company_name}</Fact>
             <Fact term="Başlık">{e.disclosure.summary}</Fact>
@@ -74,7 +93,7 @@ export function SimulationResult({ explain, doneAtMs }: { explain: Explain; done
         </Disclosure>
 
         {e.classifier || e.reader || e.materiality || e.skeptic ? (
-          <Disclosure id="sim-llm" title="LLM analizi" meta={llm.length ? llm.map((n) => `${STEP_WORDS[n.node]} ${n.latency_ms !== null ? fmtLatency(n.latency_ms) : ""}`).join(" · ") : undefined} defaultOpen>
+          <Disclosure id="sim-llm" title="LLM analizi" meta={llm.length ? llm.map((n) => `${STEP_WORDS[n.node]} ${n.latency_ms !== null ? fmtLatency(n.latency_ms) : ""}`).join(" · ") : undefined}>
             <Facts>
               {e.classifier ? (
                 <Fact term="Sınıflandırıcı">
@@ -142,7 +161,7 @@ export function SimulationResult({ explain, doneAtMs }: { explain: Explain; done
         ) : null}
 
         {e.rule_decision ? (
-          <Disclosure id="sim-kurallar" title="Tetiklenen kurallar" meta={`${e.rule_decision.trace.length} kural · sonuç ${e.rule_decision.outcome}`} defaultOpen>
+          <Disclosure id="sim-kurallar" title="Tetiklenen kurallar" meta={`${e.rule_decision.trace.length} kural · sonuç ${e.rule_decision.outcome}`}>
             <Block title="Kurallar">
               {e.rule_decision.trace.map((r) => (
                 <Row key={r.rule} ok={r.passed} code={r.rule} text={r.detail_tr} aside={[r.observed, r.threshold].filter(Boolean).join(" · ")} />

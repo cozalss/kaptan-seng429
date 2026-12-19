@@ -112,7 +112,7 @@ describe("Simülasyon", () => {
     await u.click(screen.getByRole("button", { name: "Liste dışı hisse" }));
     await u.click(screen.getByRole("button", { name: "Simülasyonu başlat" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Simülasyon gerçek arka uçla çalışır");
-    expect(screen.queryByText("Önerilen karar")).toBeNull();
+    expect(screen.queryByText("Paran için ne demek?")).toBeNull();
   });
 });
 

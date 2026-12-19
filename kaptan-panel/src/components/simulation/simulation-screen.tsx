@@ -9,10 +9,13 @@ import type { SimulationEvent, SimulationInput } from "@/lib/domain/simulation";
 import { PageHeader, ScreenState } from "@/components/shell/page-frame";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/primitives";
+import { VoyageChart } from "./chart/voyage-chart";
+import { KapFeed, kapPage, type KapOrigin } from "./kap-feed";
 import { EMPTY_INPUT, NoticeForm } from "./notice-form";
 import { ReadinessLine } from "./readiness";
 import { SimulationResult } from "./result";
 import { applyEvent, EMPTY_LOG, fmtElapsed, stageViews, type RunLog } from "./stages";
+import { fmtShortDate, fmtTime } from "@/lib/format";
 import { Timeline } from "./timeline";
 import { Waterfall, waterfallBars } from "./waterfall";
 
@@ -21,20 +24,22 @@ type Phase = "idle" | "running" | "done" | "failed";
 interface RunState {
   phase: Phase;
   sent: SimulationInput | null;
+  /** The real KAP notice it was taken from, when it was one (its page at KAP stays a click away). */
+  origin?: KapOrigin | null;
   log: RunLog;
   /** Why it stopped, for the person (the server's sentence, or the connection's). */
   error: string | null;
 }
 
-type Action = { type: "start"; input: SimulationInput } | { type: "event"; event: SimulationEvent } | { type: "end" } | { type: "fail"; message: string } | { type: "reset" };
+type Action = { type: "start"; input: SimulationInput; origin?: KapOrigin | null } | { type: "event"; event: SimulationEvent } | { type: "end" } | { type: "fail"; message: string } | { type: "reset" };
 
-const IDLE: RunState = { phase: "idle", sent: null, log: EMPTY_LOG, error: null };
+const IDLE: RunState = { phase: "idle", sent: null, origin: null, log: EMPTY_LOG, error: null };
 const CUT = "Bağlantı yarıda kesildi. Hiçbir şey kaydedilmedi; yeniden başlatabilirsin.";
 
 export function reduce(state: RunState, action: Action): RunState {
   switch (action.type) {
     case "start":
-      return { phase: "running", sent: action.input, log: EMPTY_LOG, error: null };
+      return { phase: "running", sent: action.input, origin: action.origin ?? null, log: EMPTY_LOG, error: null };
     case "event": {
       if (state.phase !== "running") return state;
       const log = applyEvent(state.log, action.event);
@@ -63,6 +68,7 @@ export function SimulationScreen() {
   const [draft, setDraft] = useState<SimulationInput>(EMPTY_INPUT);
   const [state, dispatch] = useReducer(reduce, IDLE);
   const abort = useRef<AbortController | null>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
   const started = useRef(0);
   const [clientMs, setClientMs] = useState(0);
   const running = state.phase === "running";
@@ -80,13 +86,19 @@ export function SimulationScreen() {
   }, [running]);
 
   const start = useCallback(
-    (input: SimulationInput) => {
+    (input: SimulationInput, origin: KapOrigin | null = null) => {
       abort.current?.abort();
       const ctl = new AbortController();
       abort.current = ctl;
       started.current = performance.now();
       setClientMs(0);
-      dispatch({ type: "start", input });
+      dispatch({ type: "start", input, origin });
+      // The chart is where the run is watched: bring it into view, unless it already is.
+      const el = chartRef.current;
+      if (el) {
+        const box = el.getBoundingClientRect();
+        if (box.top < 0 || box.top > window.innerHeight * 0.4) el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      }
       api
         .simulate(input, (event) => dispatch({ type: "event", event }), ctl.signal)
         .then(() => dispatch({ type: "end" }))
@@ -125,9 +137,21 @@ export function SimulationScreen() {
       </p>
       {readiness.data ? <ReadinessLine readiness={readiness.data} /> : null}
 
+      <div ref={chartRef} className="sim-chart-slot">
+        <VoyageChart stages={stages} log={state.log} phase={state.phase} live={live} />
+      </div>
+
       <div className="sim-grid">
         <section className="sim-card" aria-labelledby="sim-1">
           <SectionHead no={1} id="sim-1" title="Bildirim" />
+          {state.phase === "idle" ? (
+            <>
+              <KapFeed onPick={(input, origin) => start(input, origin)} busy={running} />
+              <p className="sim-or" aria-hidden>
+                <span>ya da kendin yaz</span>
+              </p>
+            </>
+          ) : null}
           {state.phase === "idle" ? (
             options.data ? (
               options.data.subjects.length ? (
@@ -145,7 +169,7 @@ export function SimulationScreen() {
               <SkeletonLines lines={6} />
             )
           ) : state.sent ? (
-            <SentNotice input={state.sent} running={running} onCancel={cancel} onEdit={edit} onRerun={() => state.sent && start(state.sent)} />
+            <SentNotice input={state.sent} origin={state.origin ?? null} running={running} onCancel={cancel} onEdit={edit} onRerun={() => state.sent && start(state.sent, state.origin ?? null)} />
           ) : null}
         </section>
 
@@ -160,7 +184,7 @@ export function SimulationScreen() {
       <section className="sim-card sim-result" aria-labelledby="sim-3">
         <SectionHead no={3} id="sim-3" title="Sonuç" />
         {state.phase === "failed" ? (
-          <ScreenState kind="error" title="Simülasyon tamamlanamadı." onRetry={() => state.sent && start(state.sent)} action={<Button variant="link" onClick={edit}>Bildirimi düzenle</Button>}>
+          <ScreenState kind="error" title="Simülasyon tamamlanamadı." onRetry={() => state.sent && start(state.sent, state.origin ?? null)} action={<Button variant="link" onClick={edit}>Bildirimi düzenle</Button>}>
             {state.error}
           </ScreenState>
         ) : state.log.explain ? (
@@ -192,9 +216,20 @@ function SectionHead({ no, id, title, aside }: { no: number; id: string; title: 
 }
 
 /** The notice as it was sent, beside the stages it went through. */
-function SentNotice({ input, running, onCancel, onEdit, onRerun }: { input: SimulationInput; running: boolean; onCancel: () => void; onEdit: () => void; onRerun: () => void }) {
+function SentNotice({ input, origin, running, onCancel, onEdit, onRerun }: { input: SimulationInput; origin: KapOrigin | null; running: boolean; onCancel: () => void; onEdit: () => void; onRerun: () => void }) {
   return (
     <div className="sim-sent">
+      {origin ? (
+        <p className="sim-sent-origin">
+          <span className="sim-sent-badge">Gerçek KAP bildirimi</span>
+          <span className="tabular-nums">
+            {fmtShortDate(origin.publishedAt)} · {fmtTime(origin.publishedAt)}
+          </span>
+          <a className="sim-kap-open" href={kapPage(origin.index)} target="_blank" rel="noopener noreferrer" aria-label="Bu bildirimi KAP’ta aç (yeni sekmede)">
+            KAP’ta aç <span aria-hidden>↗</span>
+          </a>
+        </p>
+      ) : null}
       <p className="u-caption">
         <span className="code">{input.ticker}</span> · {input.company_name}
       </p>
