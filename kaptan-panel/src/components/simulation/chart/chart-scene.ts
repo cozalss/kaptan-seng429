@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { NODE_LABELS, type NodeName } from "@/lib/domain";
 import type { StageKey } from "../stages";
-import { CHART_NODES, HARBOUR, POSITIONS, ROADS, roadPoints, STAMP_SEA, stageAnchor, type ChartPoint, type Road } from "./chart-layout";
+import { CHART_NODES, HARBOUR, POSITIONS, ROADS, roadPoints, STAGE_ROWS, STAMP_SEA, stageAnchor, type ChartPoint, type Road } from "./chart-layout";
 import type { ChartModel, ChartPin, PinState, StampTone } from "./chart-model";
 import { blotTexture, chartMaterial, paperBoat, pinParts, ribbon, roadMaterial, shadowBlot, skyTexture, type PinParts } from "./chart-parts";
 
@@ -29,7 +29,18 @@ type Frame = "wide" | "tall";
 
 const MID = { u: 12.9, v: 0.6 };
 const BRASS = "#c99a3b";
+/** Titles and labels keep this far from the frame's edge. */
+const EDGE_PAD = 14;
+/** One lifted tier of stage titles: a title's height and a little air. */
+const TIER_PX = 26;
+const MAX_TIER = 2;
+const TITLE_GAP = 12;
+/** The tall chart sets a node's name beside its lamp, this far to the right. */
+const SIDE_OFFSET = 16;
+const POINTER_PARALLAX = { x: 0.35, y: 0.2 } as const;
 const BOAT_SPEED = 5.5; // chart units per second, at most
+/** Seconds the boat takes, at most, to sail the rest of its course once the run has ended. */
+const ARRIVE_S = 3.5;
 const DRAW_SECONDS = 0.55;
 /** Between runs nothing hurries: the flag and the parallax are drawn at 20 frames a second, not 60–240. */
 const IDLE_FRAME_S = 1 / 20;
@@ -57,6 +68,32 @@ interface RoadEntry {
   length: number;
   /** Scene second the ink starts to run; null while not travelled. */
   startAt: number | null;
+}
+
+/** One element the scene moves: where it belongs on the chart and what the scene last wrote to it. */
+interface Anchor {
+  el: HTMLElement;
+  kind: "stage" | "node" | "stamp" | "crew";
+  stage: StageKey | null;
+  /** Its place on the chart, from its attributes at the time it was found. */
+  at: ChartPoint;
+  lift: number;
+  /** Own width in px, kept up to date by a ResizeObserver (never read per frame). */
+  w: number;
+  /** Set beside the lamp (tall chart) instead of centred on it. */
+  beside: boolean;
+  tf: string;
+  vis: string;
+  op: string;
+  lifted: number;
+  dx: number;
+}
+
+interface Placed {
+  a: Anchor;
+  x: number;
+  y: number;
+  hidden: boolean;
 }
 
 interface Ripple {
@@ -90,6 +127,20 @@ export class ChartScene {
   private readonly pins = new Map<NodeName, PinEntry>();
   private readonly roads = new Map<string, RoadEntry>();
   private readonly ripples: Ripple[] = [];
+  /** Ripples are recycled: one ring geometry, and meshes with their materials come back to this list. */
+  private readonly rippleFree: THREE.Mesh[] = [];
+  private readonly rippleGeo = new THREE.RingGeometry(0.9, 1, 64);
+  private anchors: Anchor[] = [];
+  private readonly anchorOf = new Map<Element, Anchor>();
+  private readonly placed: Placed[] = [];
+  private readonly sizer: ResizeObserver;
+  private vw = 1;
+  private vh = 1;
+  private readonly tmp = new THREE.Vector3();
+  private readonly aim = new THREE.Vector3();
+  private readonly gazeAim = new THREE.Vector3();
+  private readonly dir = new THREE.Vector3();
+  private paletteDark = false;
   private readonly roadLayer = new THREE.Group();
   private readonly pinLayer = new THREE.Group();
   private readonly look = new THREE.Vector3();
@@ -99,6 +150,8 @@ export class ChartScene {
   private readonly gaze = new THREE.Vector3();
   /** A run is watched from the boat: set when one starts, cleared once the boat is in and the camera rises again. */
   private voyage = false;
+  /** The boat's speed once the run is over (0 while it runs): see tickBoat. */
+  private hurry = 0;
   private view: "overview" | "chase" = "overview";
   private sky: THREE.CanvasTexture | null = null;
   /** The same haze on the lamps and the boat; pushed out of reach while the camera is over the chart. */
@@ -172,6 +225,14 @@ export class ChartScene {
     this.boatShadow = shadowBlot(this.blot, 0.8, 0.4);
     this.scene.add(this.boat.group, this.boatShadow);
 
+    this.sizer = new ResizeObserver((entries) => {
+      for (const e of entries) {
+        const a = this.anchorOf.get(e.target);
+        if (a) a.w = (e.target as HTMLElement).offsetWidth;
+      }
+      this.dirty = true;
+      this.kick();
+    });
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.intersection = new IntersectionObserver(([e]) => {
@@ -191,6 +252,7 @@ export class ChartScene {
     if (model.phase === "running" && !this.opts.reducedMotion) this.voyage = true;
     if (model.phase === "idle") this.voyage = false;
     this.model = model;
+    this.collectAnchors();
     const now = this.clock.getElapsed();
     for (const pin of model.pins) this.applyPin(pin, now);
     for (const [node, entry] of this.pins) if (!model.pins.some((p) => p.node === node)) entry.parts.group.visible = false;
@@ -220,7 +282,7 @@ export class ChartScene {
     (this.chartMat.uniforms.uInk as THREE.IUniform<THREE.Color>).value.copy(this.colors.ink);
     (this.chartMat.uniforms.uEdge as THREE.IUniform<THREE.Color>).value.copy(this.colors.table);
     (this.chartMat.uniforms.uHorizon as THREE.IUniform<THREE.Color>).value.copy(this.horizon);
-    (this.chartMat.uniforms.uInkAmount as THREE.IUniform).value = p.dark ? 0.3 : 0.34;
+    (this.chartMat.uniforms.uInkAmount as THREE.IUniform).value = p.dark ? 0.18 : 0.22;
     this.buildRoads();
     this.buildPins();
     if (this.model) this.setModel(this.model);
@@ -230,6 +292,7 @@ export class ChartScene {
     this.disposed = true;
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
+    this.sizer.disconnect();
     this.intersection.disconnect();
     this.host.removeEventListener("pointermove", this.onPointer);
     document.removeEventListener("visibilitychange", this.kick);
@@ -240,6 +303,8 @@ export class ChartScene {
       (Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((m) => m.dispose());
     });
     ((this.chartMat.uniforms.uMap as THREE.IUniform).value as THREE.Texture | null)?.dispose();
+    this.rippleGeo.dispose();
+    for (const m of this.rippleFree) (m.material as THREE.Material).dispose();
     this.blot.dispose();
     this.sky?.dispose();
     this.clock.dispose();
@@ -250,6 +315,7 @@ export class ChartScene {
   // ── colours ──────────────────────────────────────────────────────────────────
   private readPalette(p: ChartPalette): void {
     const c = this.colors;
+    this.paletteDark = p.dark;
     c.paper.set(p.dark ? p.panel : p.paper).lerp(new THREE.Color(p.dark ? "#16203a" : "#f6f4ee"), p.dark ? 0.35 : 0.55);
     c.ink.set(p.dark ? p.brand : p.ink);
     c.brand.set(p.brand);
@@ -272,7 +338,11 @@ export class ChartScene {
 
   // ── layout ───────────────────────────────────────────────────────────────────
   private world(p: ChartPoint, y = 0): THREE.Vector3 {
-    return this.frame === "wide" ? new THREE.Vector3(p.u - MID.u, y, p.v - MID.v) : new THREE.Vector3(p.v - MID.v, y, p.u - MID.u);
+    return this.worldInto(new THREE.Vector3(), p, y);
+  }
+
+  private worldInto(out: THREE.Vector3, p: ChartPoint, y = 0): THREE.Vector3 {
+    return this.frame === "wide" ? out.set(p.u - MID.u, y, p.v - MID.v) : out.set(p.v - MID.v, y, p.u - MID.u);
   }
 
   private curveOf(road: Road): THREE.CatmullRomCurve3 {
@@ -295,11 +365,12 @@ export class ChartScene {
     for (const road of ROADS) {
       const curve = this.curveOf(road);
       const main = road.kind === "main";
-      const plannedMat = roadMaterial(this.colors.ink, main ? 0.62 : 0.3, main ? 0.3 : 0.2, 1);
-      const planned = ribbon(curve, main ? 0.055 : 0.04, plannedMat);
+      const plannedMat = roadMaterial(this.colors.ink, main ? 0.5 : 0.26, main ? 0.3 : 0.2, 1);
+      const planned = ribbon(curve, main ? 0.05 : 0.035, plannedMat);
       planned.mesh.visible = main;
-      const inkMat = roadMaterial(this.colors.brand, 0.95, 0, planned.length);
-      const inked = ribbon(curve, main ? 0.1 : 0.085, inkMat);
+      const soft = road.kind === "exit" || road.kind === "detour";
+      const inkMat = roadMaterial(this.colors.brand, soft ? 0.72 : 0.95, 0, planned.length, soft ? 0.42 : 0.58);
+      const inked = ribbon(curve, soft ? 0.15 : 0.19, inkMat);
       (plannedMat.uniforms.uLength as THREE.IUniform).value = planned.length;
       inked.mesh.position.y = 0.002;
       this.roadLayer.add(planned.mesh, inked.mesh);
@@ -318,7 +389,7 @@ export class ChartScene {
     }
     this.pins.clear();
     this.pinLayer.clear();
-    const c = { paper: this.colors.paper.clone().lerp(new THREE.Color("#ffffff"), 0.6), ink: this.colors.ink, brass: this.colors.brass, north: this.colors.north };
+    const c = { paper: this.colors.paper.clone().lerp(new THREE.Color("#ffffff"), 0.6), ink: this.colors.ink, brass: this.colors.brass, north: this.colors.north, dark: this.paletteDark };
     for (const node of CHART_NODES) {
       const kind = node === HARBOUR ? "harbour" : node === "approval" ? "human" : kindOf(node);
       const parts = pinParts(kind, c, this.blot);
@@ -332,6 +403,8 @@ export class ChartScene {
   private resize(): void {
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
+    this.vw = w;
+    this.vh = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     const frame: Frame = w / h >= 1.05 ? "wide" : "tall";
@@ -359,6 +432,10 @@ export class ChartScene {
     const probe = new THREE.PerspectiveCamera(OVERVIEW_FOV, this.camera.aspect, 0.1, 200);
     const pts = Object.values(POSITIONS).map((p) => this.world(p));
     const box = new THREE.Box3().setFromPoints(pts).expandByVector(new THREE.Vector3(1.4, 0, 1.4));
+    // The stamp's sea and (on a wide chart) the row of stage names are part of the picture too.
+    const extra = new THREE.Box3().setFromPoints([this.world(STAMP_SEA)]).expandByVector(this.frame === "wide" ? new THREE.Vector3(2.2, 0, 1.0) : new THREE.Vector3(1.6, 0, 2.2));
+    box.union(extra);
+    if (this.frame === "wide") box.expandByPoint(this.world({ u: MID.u, v: STAGE_ROWS.single - 0.3 }));
     const center = box.getCenter(new THREE.Vector3());
     const tilt = this.frame === "wide" ? 0.98 : 1.18; // radians above the horizon
     const dir = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
@@ -372,7 +449,7 @@ export class ChartScene {
       probe.updateMatrixWorld();
       const fits = corners.every((p) => {
         const s = p.clone().project(probe);
-        return Math.abs(s.x) <= 0.94 && s.y <= 0.74 && s.y >= -0.9;
+        return Math.abs(s.x) <= 0.94 && s.y <= 0.84 && s.y >= -0.88;
       });
       if (fits) hi = d;
       else lo = d;
@@ -412,16 +489,21 @@ export class ChartScene {
   }
 
   private ripple(at: THREE.Vector3, color: THREE.Color, to: number, life = 1.5, alpha = 0.65): void {
-    const mesh = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
-    mesh.rotation.x = -Math.PI / 2;
+    let mesh = this.rippleFree.pop();
+    if (!mesh) {
+      mesh = new THREE.Mesh(this.rippleGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.renderOrder = 3;
+    }
+    (mesh.material as THREE.MeshBasicMaterial).color.copy(color);
     mesh.position.set(at.x, 0.016, at.z);
-    mesh.renderOrder = 3;
     this.scene.add(mesh);
     this.ripples.push({ mesh, born: this.clock.getElapsed(), life, from: 0.35, to, alpha });
   }
 
   private tickPins(t: number): void {
     const still = this.opts.reducedMotion;
+    const stampTone = this.model?.stamp ? this.stampColor(this.model.stamp.tone) : null;
     for (const entry of this.pins.values()) {
       const p = entry.parts;
       const s = entry.state ?? "idle";
@@ -429,14 +511,8 @@ export class ChartScene {
       for (const m of p.body) m.opacity = fade;
       const lit = s === "done" || s === "stopped" || s === "failed" || s === "waiting";
       const tone = this.toneOf(s);
-      if (p.lamp) {
-        p.lamp.opacity = fade;
-        const flicker = s === "awaited" && !still ? 0.35 + 0.35 * Math.sin(t * 5 + entry.parts.group.position.x) : 0;
-        p.lamp.emissive.copy(s === "stopped" || s === "failed" ? this.colors.north : this.colors.brass);
-        p.lamp.emissiveIntensity = lit ? 1.6 : flicker;
-      }
-      if (p.glow) (p.glow.material as THREE.SpriteMaterial).opacity = lit ? (s === "done" ? 0.55 : 0.75) : 0;
-      if (p.glow) (p.glow.material as THREE.SpriteMaterial).color.copy(s === "stopped" || s === "failed" ? this.colors.north : this.colors.brass);
+      const stamped = entry.node === HARBOUR && stampTone !== null;
+      if (p.lamp) this.lightLamp(entry, s, lit || stamped, stamped ? stampTone : null, fade, t);
       if (p.dot) p.dot.visible = lit;
       const ring = p.ring.material as THREE.MeshBasicMaterial;
       ring.color.copy(tone);
@@ -456,6 +532,38 @@ export class ChartScene {
         }
         pos.needsUpdate = true;
       }
+    }
+  }
+
+  /** A lamp's look: dark glass, a slow breath while awaited, and a springy pop with a halo when it lights. */
+  private lightLamp(entry: PinEntry, state: PinState, lit: boolean, override: THREE.Color | null, fade: number, t: number): void {
+    const p = entry.parts;
+    const still = this.opts.reducedMotion;
+    const lamp = p.lamp as THREE.MeshStandardMaterial;
+    const awaited = state === "awaited";
+    const breath = awaited && !still ? 0.5 + 0.5 * Math.sin(t * 1.1 + entry.parts.group.position.x) : awaited ? 0.5 : 0;
+    const pop = lit && !still ? easeOutBack(Math.min(1, Math.max(0, (t - entry.since) / 0.6))) : 1;
+    const shown = Math.min(1, Math.max(0, pop));
+    const tone = override ?? (state === "stopped" || state === "failed" ? this.colors.north : this.colors.brass);
+    const soft = this.paletteDark ? 1 : 0.72;
+    lamp.opacity = fade;
+    lamp.emissive.copy(tone);
+    lamp.emissiveIntensity = lit ? 1.6 : 0.2 + 0.4 * breath;
+    p.lampMesh?.scale.setScalar(lit ? 0.8 + 0.2 * pop : 1);
+    if (p.glow) {
+      const m = p.glow.material as THREE.SpriteMaterial;
+      m.color.copy(tone);
+      m.opacity = (lit ? (override ? 0.85 : state === "done" ? 0.5 : 0.7) * shown : awaited ? 0.08 + 0.16 * breath : 0) * soft;
+      p.glow.scale.setScalar(p.glowSize * (lit ? 0.55 + 0.45 * pop : 0.8 + 0.2 * breath));
+    }
+    if (p.core) {
+      (p.core.material as THREE.SpriteMaterial).opacity = lit ? 0.9 * shown * soft : 0;
+      p.core.scale.setScalar(p.coreSize * (lit ? pop : 0.01));
+    }
+    if (p.pool) {
+      const m = p.pool.material as THREE.MeshBasicMaterial;
+      m.color.copy(tone);
+      m.opacity = lit ? 0.3 * shown * soft : awaited ? 0.06 * breath : 0;
     }
   }
 
@@ -502,7 +610,12 @@ export class ChartScene {
       const L = this.boatPath.getLength();
       const gap = L - this.boatS;
       if (gap > 0.001) {
-        this.boatS += Math.min(gap, Math.max(0.6, Math.min(BOAT_SPEED, gap * 2.4)) * dt);
+        // Once the run is over the boat makes harbour within ARRIVE_S, however long the exit road is.
+        // A steady speed fixed when the run ends: the rest of the course over ARRIVE_S.
+        if (this.model?.phase === "running") this.hurry = 0;
+        else if (this.hurry === 0) this.hurry = gap / ARRIVE_S;
+        const hurry = this.hurry;
+        this.boatS += Math.min(gap, Math.max(0.6, hurry, Math.min(BOAT_SPEED, gap * 2.4)) * dt);
         moving = true;
       }
       const u = Math.min(1, this.boatS / Math.max(L, 1e-6));
@@ -513,7 +626,7 @@ export class ChartScene {
       this.boat.group.rotation.y += shortAngle(this.boat.group.rotation.y, yaw) * Math.min(1, dt * 6);
       if (moving && !still && t - this.wakeAt > 0.2) {
         this.wakeAt = t;
-        this.ripple(new THREE.Vector3(p.x - tan.x * 0.45, 0, p.z - tan.z * 0.45), this.colors.ink, 0.34, 0.9, 0.2);
+        this.ripple(this.tmp.set(p.x - tan.x * 0.45, 0, p.z - tan.z * 0.45), this.colors.ink, 0.34, 0.9, 0.2);
       }
     }
     const bob = still ? 0 : Math.sin(t * 1.7) * 0.025;
@@ -549,22 +662,23 @@ export class ChartScene {
     this.clock.update();
     const t = this.clock.getElapsed();
     const gap = this.boatPath ? this.boatPath.getLength() - this.boatS : 0;
-    const inking = [...this.roads.values()].some((e) => e.startAt !== null && t - e.startAt < DRAW_SECONDS);
+    let inking = false;
+    for (const e of this.roads.values()) if (e.startAt !== null && t - e.startAt < DRAW_SECONDS) inking = true;
     const still = this.opts.reducedMotion;
     // The camera rides with the boat while the run goes on and until the boat is in; then it rises to the overview.
     const chase = this.voyage && (this.model?.phase === "running" || gap > 0.05);
     if (this.voyage && !chase) this.voyage = false;
     this.setView(chase ? "chase" : "overview");
     const urgent = this.dirty || chase || gap > 0.001 || inking || this.ripples.length > 0 || this.model?.phase === "running";
-    const aim = chase ? this.chaseSpot(t, gap) : still ? this.home : this.home.clone().add(new THREE.Vector3(this.pointer.x * 0.9, -this.pointer.y * 0.5, 0));
-    const gazeAim = chase ? this.chaseGaze() : this.look;
+    const aim = chase ? this.chaseSpot(this.aim, t, gap) : still ? this.home : this.aim.set(this.home.x + this.pointer.x * POINTER_PARALLAX.x, this.home.y - this.pointer.y * POINTER_PARALLAX.y, this.home.z);
+    const gazeAim = chase ? this.chaseGaze(this.gazeAim) : this.look;
     const fovAim = chase ? CHASE.fov : OVERVIEW_FOV;
     // A chart at rest (camera settled, no lamp breathing) is not drawn again until something moves.
     const settled = this.camera.position.distanceToSquared(aim) < 1e-6 && this.gaze.distanceToSquared(gazeAim) < 1e-6 && Math.abs(this.camera.fov - fovAim) < 0.01;
     const breathing = !still && Boolean(this.model?.pins.some((p) => p.state === "waiting" || p.state === "awaited"));
     if (t - this.lastDraw < (urgent ? BUSY_FRAME_S : IDLE_FRAME_S)) return;
     if (!urgent && settled && !breathing) return;
-    const dt = this.lastDraw < 0 ? 0 : Math.min(0.05, t - this.lastDraw);
+    const dt = this.lastDraw < 0 ? 0 : Math.min(0.1, t - this.lastDraw);
     this.lastDraw = t;
     this.dirty = false;
 
@@ -580,25 +694,13 @@ export class ChartScene {
       const k = (t - r.born) / r.life;
       if (k >= 1) {
         this.scene.remove(r.mesh);
-        r.mesh.geometry.dispose();
-        (r.mesh.material as THREE.Material).dispose();
+        this.rippleFree.push(r.mesh);
         this.ripples.splice(i, 1);
         continue;
       }
       const e = 1 - Math.pow(1 - k, 3);
       r.mesh.scale.setScalar(r.from + (r.to - r.from) * e);
       (r.mesh.material as THREE.MeshBasicMaterial).opacity = r.alpha * (1 - k);
-    }
-
-    const harbour = this.pins.get(HARBOUR);
-    if (harbour?.parts.lamp && this.model?.stamp) {
-      const col = this.stampColor(this.model.stamp.tone);
-      harbour.parts.lamp.emissive.copy(col);
-      harbour.parts.lamp.emissiveIntensity = 2;
-      if (harbour.parts.glow) {
-        (harbour.parts.glow.material as THREE.SpriteMaterial).color.copy(col);
-        (harbour.parts.glow.material as THREE.SpriteMaterial).opacity = 0.85;
-      }
     }
 
     if (still) {
@@ -625,20 +727,20 @@ export class ChartScene {
   };
 
   /** The boat's heading on the chart (unit, horizontal), from the yaw it eases towards. */
-  private heading(): THREE.Vector3 {
+  private heading(out: THREE.Vector3): THREE.Vector3 {
     const yaw = this.boat.group.rotation.y;
-    return new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    return out.set(Math.cos(yaw), 0, -Math.sin(yaw));
   }
 
   /** Behind and above the boat; while it waits for an agent the camera swings slowly around it. */
-  private chaseSpot(t: number, gap: number): THREE.Vector3 {
+  private chaseSpot(out: THREE.Vector3, t: number, gap: number): THREE.Vector3 {
     const swing = gap < 0.05 ? Math.sin(t * 0.35) * CHASE.swing : 0;
-    const back = this.heading().applyAxisAngle(UP, swing);
-    return this.boat.group.position.clone().addScaledVector(back, -CHASE.back).setY(CHASE.up);
+    const back = this.heading(this.dir).applyAxisAngle(UP, swing);
+    return out.copy(this.boat.group.position).addScaledVector(back, -CHASE.back).setY(CHASE.up);
   }
 
-  private chaseGaze(): THREE.Vector3 {
-    return this.boat.group.position.clone().addScaledVector(this.heading(), CHASE.ahead).setY(0.3);
+  private chaseGaze(out: THREE.Vector3): THREE.Vector3 {
+    return out.copy(this.boat.group.position).addScaledVector(this.heading(this.dir), CHASE.ahead).setY(0.3);
   }
 
   /** `data-view` on the frame: the page hides the overview's furniture and holds the stamp while in the chase. */
@@ -648,41 +750,117 @@ export class ChartScene {
     this.host.dataset.view = view;
   }
 
+  /** Find the elements to move, once per model: their chart point is read from their attributes here, not per frame. */
+  private collectAnchors(): void {
+    const next: Anchor[] = [];
+    const seen = new Set<Element>();
+    for (const el of this.overlay.querySelectorAll<HTMLElement>("[data-anchor]")) {
+      const kind = el.dataset.anchor as Anchor["kind"] | undefined;
+      if (kind !== "stage" && kind !== "node" && kind !== "stamp" && kind !== "crew") continue;
+      let at: ChartPoint | undefined;
+      const node = el.dataset.node;
+      if (kind === "stage") at = stageAnchor(el.dataset.stage as StageKey, false);
+      else if (kind === "stamp" && node) at = node === HARBOUR ? STAMP_SEA : { u: (POSITIONS[node] as ChartPoint | undefined)?.u ?? STAMP_SEA.u, v: STAMP_SEA.v };
+      else if (node) at = POSITIONS[node];
+      if (!at) continue;
+      seen.add(el);
+      let a = this.anchorOf.get(el);
+      if (!a) {
+        a = { el, kind, stage: (el.dataset.stage as StageKey | undefined) ?? null, at, lift: kind === "crew" ? 0.75 : 0, w: 0, beside: false, tf: "", vis: "", op: "", lifted: 0, dx: 0 };
+        this.anchorOf.set(el, a);
+        this.sizer.observe(el);
+      }
+      next.push(a);
+    }
+    for (const [el] of this.anchorOf) {
+      if (seen.has(el)) continue;
+      this.sizer.unobserve(el);
+      this.anchorOf.delete(el);
+    }
+    this.anchors = next;
+  }
+
+  /** Keep a centred element inside the frame's padding (x is its centre); one set beside its lamp keeps its left edge in. */
+  private clampX(a: Anchor, x: number): number {
+    const room = this.vw - 2 * EDGE_PAD;
+    if (a.beside) return Math.min(Math.max(EDGE_PAD - SIDE_OFFSET, x), this.vw - EDGE_PAD - SIDE_OFFSET - Math.min(a.w, room));
+    const half = Math.min(a.w, room) / 2;
+    return Math.min(Math.max(EDGE_PAD + half, x), this.vw - EDGE_PAD - half);
+  }
+
+  private write(a: Anchor, x: number, y: number, hidden: boolean): void {
+    const at = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    if (a.tf !== at) {
+      a.tf = at;
+      a.el.style.transform = at;
+    }
+    const vis = hidden ? "hidden" : "";
+    if (a.vis !== vis) {
+      a.vis = vis;
+      a.el.style.visibility = vis;
+    }
+  }
+
   /** Move each `data-anchor` element to the screen point of its node or stage. */
   private placeAnchors(): void {
-    const w = this.host.clientWidth;
-    const h = this.host.clientHeight;
-    for (const el of this.overlay.querySelectorAll<HTMLElement>("[data-anchor]")) {
-      const kind = el.dataset.anchor;
-      let p: THREE.Vector3 | null = null;
-      if (kind === "stage") p = this.world(stageAnchor(el.dataset.stage as StageKey, this.frame === "wide"), 0);
-      else if (kind === "boat") p = this.boat.group.position.clone().setY(0.6);
-      else if (kind === "stamp" && el.dataset.node) {
-        const at = el.dataset.node === HARBOUR ? STAMP_SEA : (POSITIONS[el.dataset.node] as ChartPoint | undefined);
-        if (at) p = this.world(at === STAMP_SEA ? at : { u: at.u + 0.4, v: at.v + 1.7 }, 0);
-      }
-      else if (el.dataset.node && POSITIONS[el.dataset.node]) {
-        const lift = kind === "crew" ? 0.75 : 0;
-        p = this.world(POSITIONS[el.dataset.node] as ChartPoint, lift);
-      }
-      if (!p) continue;
-      if (kind === "node") {
+    const wide = this.frame === "wide";
+    this.placed.length = 0;
+    for (const a of this.anchors) {
+      const p = this.worldInto(this.tmp, a.at, a.lift);
+      if (a.kind === "node") {
         // From the boat, only the lamps around it are named; the far ones would pile up on the horizon.
         const far = this.view === "chase" ? Math.min(1, Math.max(0, (p.distanceTo(this.camera.position) - 8) / 6)) : 0;
         const opacity = far > 0 ? (1 - far).toFixed(2) : "";
-        if (el.style.opacity !== opacity) el.style.opacity = opacity;
+        if (a.op !== opacity) {
+          a.op = opacity;
+          a.el.style.opacity = opacity;
+        }
       }
       const s = p.project(this.camera);
-      // On a tall chart the place-names stand in the left margin, beside their stretch of the course.
-      const x = kind === "stage" && this.frame === "tall" ? 18 : (s.x * 0.5 + 0.5) * w;
-      const y = (-s.y * 0.5 + 0.5) * h;
-      // Written only when it moved: a still chart costs the page no style work at all.
-      const at = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      if (el.style.transform !== at) el.style.transform = at;
-      const hidden = s.z > 1 ? "hidden" : "";
-      if (el.style.visibility !== hidden) el.style.visibility = hidden;
+      a.beside = !wide && a.kind === "node" && a.el.dataset.node !== "reader" && a.el.dataset.node !== "materiality";
+      const y = (-s.y * 0.5 + 0.5) * this.vh;
+      const hidden = s.z > 1;
+      if (a.kind === "stage") {
+        // On a tall chart the place-names stand in the left margin, beside their stretch of the course.
+        if (wide) this.placed.push({ a, x: (s.x * 0.5 + 0.5) * this.vw, y, hidden });
+        else this.write(a, 18, y, hidden);
+        continue;
+      }
+      this.write(a, this.clampX(a, (s.x * 0.5 + 0.5) * this.vw), y, hidden);
+    }
+    if (this.placed.length) this.layoutStages();
+  }
+
+  /**
+   * One row of stage titles. Left to right, a title that would touch the one before it is lifted a tier (two at most)
+   * and joined to its place by a thin leader line, so the name is always read where it belongs.
+   */
+  private layoutStages(): void {
+    const row = this.placed.sort((m, n) => m.x - n.x);
+    const right = [-Infinity, -Infinity, -Infinity];
+    for (const it of row) {
+      const x = this.clampX(it.a, it.x);
+      const half = Math.min(it.a.w, this.vw - 2 * EDGE_PAD) / 2;
+      let tier = 0;
+      while (tier < MAX_TIER && x - half < (right[tier] as number) + TITLE_GAP) tier++;
+      right[tier] = x + half;
+      const lifted = tier * TIER_PX;
+      this.write(it.a, x, it.y - lifted, it.hidden);
+      const dx = Math.round(it.x - x);
+      if (it.a.lifted !== lifted || it.a.dx !== dx) {
+        it.a.lifted = lifted;
+        it.a.dx = dx;
+        it.a.el.style.setProperty("--lift", `${lifted}px`);
+        it.a.el.style.setProperty("--dx", `${dx}px`);
+      }
     }
   }
+}
+
+function easeOutBack(k: number): number {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
 }
 
 function kindOf(node: NodeName): "llm" | "code" {

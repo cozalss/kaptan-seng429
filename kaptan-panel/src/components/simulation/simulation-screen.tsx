@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { isApiError } from "@/lib/api/types";
 import { useApi, useApiQuery } from "@/lib/api/react";
 import type { SimulationEvent, SimulationInput } from "@/lib/domain/simulation";
-import { PageHeader, ScreenState } from "@/components/shell/page-frame";
+import { ScreenState } from "@/components/shell/page-frame";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/primitives";
 import { VoyageChart } from "./chart/voyage-chart";
@@ -126,11 +126,7 @@ export function SimulationScreen() {
 
   return (
     <div className="sim-screen">
-      <PageHeader
-        name="Simülasyon"
-        title="Bir bildirim yaz; KAPtan’ın onu nasıl okuyup karara bağladığını adım adım izle."
-        lead={<p>Bildirim, gerçek sistemin ajanlarından, kurallarından ve para sınırlarından geçer. Hiçbir şey kaydedilmez.</p>}
-      />
+      <Hero />
 
       <p className="sim-banner" role="note">
         <span className="sim-banner-what">Simülasyon</span> Kayda geçmez, öneri kuyruğuna ve Geçmiş’e düşmez, emir oluşmaz, bildirim gitmez. Model çağrıları gerçektir ve günlük model kotasından düşer.
@@ -143,7 +139,7 @@ export function SimulationScreen() {
 
       <div className="sim-grid">
         <section className="sim-card" aria-labelledby="sim-1">
-          <SectionHead no={1} id="sim-1" title="Bildirim" />
+          <SectionHead no={1} id="sim-1" title="Bildirim" kicker="Seç" />
           {state.phase === "idle" ? (
             <>
               <KapFeed onPick={(input, origin) => start(input, origin)} busy={running} />
@@ -174,7 +170,7 @@ export function SimulationScreen() {
         </section>
 
         <section className="sim-card" aria-labelledby="sim-2" aria-busy={running || undefined}>
-          <SectionHead no={2} id="sim-2" title="İşleyiş" aside={<span className="sim-live tabular-nums" role="status">{live}</span>} />
+          <SectionHead no={2} id="sim-2" title="İşleyiş" kicker="İzle" aside={<span className="sim-live tabular-nums" role="status">{live}</span>} />
           {state.phase === "idle" ? <p className="sim-quiet sim-quiet-lead">Bildirimin geçeceği yol bu. Başlattığında her ajan, sunucuda gerçekten bittiği anda yanar; süreler sunucunun ölçtüğü gerçek sürelerdir.</p> : null}
           <Timeline stages={stages} receivedAt={state.log.receivedAt} runId={state.log.runId} />
           <Waterfall bars={bars} totalMs={state.log.doneAtMs ?? clientMs} />
@@ -182,7 +178,7 @@ export function SimulationScreen() {
       </div>
 
       <section className="sim-card sim-result" aria-labelledby="sim-3">
-        <SectionHead no={3} id="sim-3" title="Sonuç" />
+        <SectionHead no={3} id="sim-3" title="Sonuç" kicker="Sonucu oku" />
         {state.phase === "failed" ? (
           <ScreenState kind="error" title="Simülasyon tamamlanamadı." onRetry={() => state.sent && start(state.sent, state.origin ?? null)} action={<Button variant="link" onClick={edit}>Bildirimi düzenle</Button>}>
             {state.error}
@@ -201,14 +197,52 @@ export function SimulationScreen() {
   );
 }
 
-function SectionHead({ no, id, title, aside }: { no: number; id: string; title: string; aside?: React.ReactNode }) {
+const STEPS = [
+  { word: "Seç", what: "Gerçek bir KAP bildirimi ya da kendi yazdığın bir metin." },
+  { word: "İzle", what: "Sistemin her adımı bittikçe yolda yanar." },
+  { word: "Sonucu oku", what: "Ne karar verdi, neden ve paran için ne demek." },
+] as const;
+
+/** The page's opening: one plain sentence for a first-time visitor, then the three things to do, in order. */
+function Hero() {
+  return (
+    <header className="sim-hero">
+      <h1 tabIndex={-1} data-route-focus="" className="sim-hero-title">
+        <span className="sim-hero-name">
+          Simülasyon
+          <span className="sr-only">. </span>
+        </span>
+        <span className="sim-hero-sentence">Bir KAP bildirimi seç; KAPtan’ın onu nasıl okuyup karara bağladığını adım adım izle.</span>
+      </h1>
+      <p className="sim-hero-lead">Bildirim, gerçek sistemin ajanlarından, kurallarından ve para sınırlarından geçer. Hiçbir şey kaydedilmez.</p>
+      <ol className="sim-steps" aria-label="Üç adım">
+        {STEPS.map((st, i) => (
+          <li key={st.word} className="sim-step">
+            <span className="sim-step-no" aria-hidden>
+              {i + 1}
+            </span>
+            <span className="sim-step-word">{st.word}</span>
+            <span className="sim-step-what">{st.what}</span>
+          </li>
+        ))}
+      </ol>
+    </header>
+  );
+}
+
+function SectionHead({ no, id, title, kicker, aside }: { no: number; id: string; title: string; kicker: string; aside?: React.ReactNode }) {
   return (
     <div className="sim-section-head">
       <h2 id={id} className="sim-section-title">
         <span aria-hidden className="sim-section-no">
           {no}
         </span>
-        {title}
+        <span className="sim-section-words">
+          <span aria-hidden className="sim-section-kicker">
+            {kicker}
+          </span>
+          {title}
+        </span>
       </h2>
       {aside}
     </div>

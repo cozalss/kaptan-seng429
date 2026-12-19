@@ -17,8 +17,8 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--space-4) var(--space-3);
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--rule-ui);
+  border-radius: 12px;
   background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 7%, var(--panel)) 0, var(--panel) 120px);
 }
 /* The telegraph tape along the top edge. */
@@ -127,7 +127,7 @@
 .sim-kap-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.3125rem;
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.15;
   color: var(--ink);
@@ -154,6 +154,7 @@
 }
 .sim-kap-row {
   --route: var(--muted);
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -200,7 +201,11 @@
   transition: background-color var(--dur-quick) var(--ease-ink);
 }
 .sim-kap-pick:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--route) 8%, transparent);
+  background: color-mix(in oklab, var(--route) 9%, transparent);
+  box-shadow: inset 3px 0 0 var(--route);
+}
+.sim-kap-pick:active:not(:disabled) {
+  background: color-mix(in oklab, var(--route) 15%, transparent);
 }
 .sim-kap-pick:focus-visible {
   outline: 2px solid var(--brand);
@@ -270,6 +275,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--rule-ui);
+  border-radius: 999px;
   font-size: 0.8125rem;
   font-weight: 650;
   white-space: nowrap;
@@ -280,7 +288,9 @@
   transition: translate var(--dur-quick) var(--ease-out-expo);
 }
 .sim-kap-pick:hover:not(:disabled) .sim-kap-go {
-  color: var(--brand);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
 }
 .sim-kap-pick:hover:not(:disabled) .sim-kap-arrow {
   translate: 3px 0;
@@ -320,6 +330,7 @@
 }
 .sim-kap-open:hover {
   text-decoration-color: var(--ink);
+  color: var(--brand);
 }
 .sim-kap-open:focus-visible {
   outline: 2px solid var(--brand);

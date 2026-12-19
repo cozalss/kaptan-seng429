@@ -2,9 +2,10 @@
 
 import "./chart.css";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { CREW, portraitSrcSet } from "@/lib/crew";
 import { fmtElapsed, type RunLog, type StageView } from "../stages";
+import { LABEL_SIDE } from "./chart-layout";
 import { chartModel, type ChartModel, type ChartPin, type RunPhase } from "./chart-model";
 import type { ChartPalette, ChartScene } from "./chart-scene";
 
@@ -127,16 +128,19 @@ function Overlay({ model, live }: { model: ChartModel; live: string }) {
         <p className="vc-live tabular-nums">{live}</p>
       </div>
 
-      {model.stages.map((s) => (
-        <div key={s.key} className="vc-anchor vc-stage" data-anchor="stage" data-stage={s.key} data-status={s.status}>
+      {model.stages.map((s, i) => (
+        <div key={s.key} className="vc-anchor vc-stage" data-anchor="stage" data-stage={s.key} data-status={s.status} style={{ "--i": i } as CSSProperties}>
+          <i className="vc-leader" />
           <span>{s.title}</span>
         </div>
       ))}
 
       {model.pins.map((p) => (
-        <div key={p.node} className="vc-anchor vc-node" data-anchor="node" data-node={p.node} data-state={p.state} data-kind={p.kind}>
-          <span className="vc-node-label">{p.label}</span>
-          {p.atMs !== null && (p.state === "done" || p.state === "stopped" || p.state === "waiting") ? <span className="vc-node-ms tabular-nums">{msWords(p.atMs)}</span> : null}
+        <div key={p.node} className="vc-anchor vc-node" data-anchor="node" data-node={p.node} data-state={p.state} data-kind={p.kind} data-side={LABEL_SIDE[p.node] ?? "below"}>
+          <span className="vc-node-box">
+            <span className="vc-node-label">{p.label}</span>
+            {p.atMs !== null && (p.state === "done" || p.state === "stopped" || p.state === "waiting") ? <span className="vc-node-ms tabular-nums">{msWords(p.atMs)}</span> : null}
+          </span>
         </div>
       ))}
 

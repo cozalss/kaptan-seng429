@@ -27,7 +27,6 @@
 .vc[data-view="chase"] .vc-stamp {
   visibility: hidden;
 }
-.vc-stage > span,
 .vc-legend,
 .vc-caption {
   transition: opacity 400ms var(--ease-ink);
@@ -76,17 +75,7 @@
   visibility: hidden;
 }
 
-/* The paper halo that keeps type legible over the engraving, in both looks. */
-.vc-stage > span,
-.vc-node-label,
-.vc-node-ms {
-  text-shadow:
-    0 0 3px var(--paper),
-    0 0 6px var(--paper),
-    0 0 10px var(--paper);
-}
-
-/* ── Stage place-names ─────────────────────────────────────────────────── */
+/* ── Stage place-names: one row; a title that would touch its neighbour is lifted, with a leader to its place ──── */
 .vc-stage > span {
   display: block;
   transform: translate(-50%, -100%);
@@ -97,7 +86,29 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
   color: color-mix(in oklab, var(--ink) 46%, transparent);
+  text-shadow: 0 0 8px var(--paper);
   transition: color var(--dur-base) var(--ease-ink);
+}
+.vc[data-ready] .vc-stage > span {
+  animation: vc-rise 640ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes vc-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* The leader hangs from the (lifted) title down to the stage's place on the chart. */
+.vc-leader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: var(--lift, 0px);
+  transform: translateX(calc(var(--dx, 0px) - 0.5px));
+  background: color-mix(in oklab, var(--ink) 28%, transparent);
+  pointer-events: none;
 }
 .vc-stage[data-status="active"] > span,
 .vc-stage[data-status="done"] > span,
@@ -115,23 +126,37 @@
     white-space: normal;
     text-wrap: balance;
   }
+  .vc-leader {
+    display: none;
+  }
 }
 
-/* ── Node labels ───────────────────────────────────────────────────────── */
+/* ── Node labels: a small paper pill, above or below the lamp (neighbours alternate) ──── */
 .vc-node {
+  --lift: 24px;
+}
+.vc-node[data-kind="llm"],
+.vc-node[data-kind="human"],
+.vc-node[data-node="record"] {
+  --lift: 48px;
+}
+.vc-node-box {
   display: grid;
   justify-items: center;
+  gap: 1px;
+  padding: 2px 8px 2px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper) 72%, transparent);
+  transform: translate(-50%, 22px);
 }
-.vc-node > * {
-  transform: translate(-50%, 16px);
+.vc-node[data-side="above"] .vc-node-box {
+  transform: translate(-50%, calc(-100% - var(--lift)));
 }
 .vc-node-label {
-  font-size: 0.6875rem;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-feature-settings: "case";
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   color: var(--ink-soft);
   transition:
@@ -140,11 +165,11 @@
 }
 .vc-node[data-state="ahead"] .vc-node-label,
 .vc-node[data-state="idle"] .vc-node-label {
-  opacity: 0.62;
+  opacity: 0.66;
 }
 .vc-node[data-state="unreached"] .vc-node-label,
 .vc-node[data-state="passed"] .vc-node-label {
-  opacity: 0.4;
+  opacity: 0.42;
 }
 .vc-node[data-state="done"] .vc-node-label,
 .vc-node[data-state="awaited"] .vc-node-label {
@@ -155,32 +180,32 @@
   color: var(--north);
 }
 .vc-node-ms {
-  margin-top: 1px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.1;
+  color: var(--ink-soft);
 }
 @media (max-width: 47.99rem) {
-  .vc-node > * {
+  .vc-node[data-side] .vc-node-box {
+    justify-items: start;
+    padding: 1px 7px;
     transform: translate(16px, -50%);
   }
-  .vc-node {
-    justify-items: start;
-  }
   .vc-node-label {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
   }
   /* The three analysts sit side by side across a tall chart: one name over its lamp, one under, one beside. */
-  .vc-node:is([data-node="reader"], [data-node="materiality"]) {
+  .vc-node[data-node="reader"] .vc-node-box,
+  .vc-node[data-node="materiality"] .vc-node-box {
     justify-items: center;
   }
-  .vc-node[data-node="reader"] > * {
+  .vc-node[data-node="reader"] .vc-node-box {
     transform: translate(-50%, calc(-100% - 30px));
   }
   .vc-node[data-node="reader"] .vc-node-ms {
     display: none;
   }
-  .vc-node[data-node="materiality"] > * {
+  .vc-node[data-node="materiality"] .vc-node-box {
     transform: translate(-50%, 14px);
   }
 }
@@ -278,9 +303,9 @@
   display: grid;
   justify-items: center;
   gap: 2px;
-  max-width: 250px;
-  padding: 8px 16px 9px;
-  transform: translate(-50%, -50%) rotate(-6deg);
+  max-width: min(220px, 56vw);
+  padding: 8px 14px 9px;
+  transform: translate(-50%, -50%) rotate(-3deg);
   border: 3px solid var(--tone);
   border-radius: 6px;
   outline: 1px solid var(--tone);
@@ -303,6 +328,10 @@
   text-wrap: balance;
 }
 .vc-stamp-reason {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
@@ -313,13 +342,11 @@
 @keyframes vc-stamp-down {
   0% {
     opacity: 0;
-    scale: 1.8;
-    filter: blur(2px);
+    scale: 1.25;
   }
   60% {
     opacity: 1;
-    scale: 0.96;
-    filter: blur(0);
+    scale: 0.97;
   }
   100% {
     scale: 1;
@@ -436,6 +463,7 @@
 @media (prefers-reduced-motion: reduce) {
   .vc,
   .vc[data-view="overview"] .vc-stamp-ink,
+  .vc[data-ready] .vc-stage > span,
   .vc-crew-card {
     transition: none;
     animation: none;

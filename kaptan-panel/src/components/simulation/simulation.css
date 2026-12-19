@@ -6,16 +6,16 @@
 
 .sim-screen {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-8, 2rem);
   padding-bottom: var(--space-section);
 }
 
 /* The standing "this is a simulation" line: the ship's-log line of the shell banner, ochre-ruled. */
 .sim-banner {
-  padding: var(--space-2_5) var(--space-4);
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--hairline);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
   border-inline-start: 6px solid var(--ochre);
+  border-radius: 0 10px 10px 0;
   background: var(--ochre-tint);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
@@ -37,7 +37,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2) var(--space-4);
-  margin-top: calc(-1 * var(--space-4));
+  margin-top: calc(-1 * var(--space-3));
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--hairline);
   font-size: var(--text-dense);
@@ -100,8 +100,10 @@
   min-width: 0;
   padding: var(--space-5);
   border: 1px solid var(--rule-ui);
+  border-top: 3px solid var(--ink);
   border-radius: 12px;
   background: var(--panel);
+  box-shadow: var(--shadow-card);
 }
 @media (min-width: 640px) {
   .sim-card {
@@ -116,28 +118,48 @@
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
   margin-bottom: var(--space-5);
-  padding-bottom: var(--space-3);
-  border-bottom: 2px solid var(--ink);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--hairline);
 }
 .sim-section-title {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-size: var(--text-title);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 500;
+  line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 .sim-section-no {
+  flex: none;
   display: inline-grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border: 2px solid var(--ink);
   border-radius: 999px;
-  font-size: 0.875rem;
+  background: var(--ink);
+  box-shadow: 2px 2px 0 var(--brand);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.9375rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--panel);
+}
+.sim-section-words {
+  display: grid;
+  gap: 2px;
+}
+.sim-section-kicker {
+  font-family: var(--font-sans, inherit);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--brand);
 }
 .sim-live {
   font-size: var(--text-dense);
@@ -720,8 +742,9 @@
   --sim-verb: var(--ink);
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-6);
   border: 2px solid var(--ink);
+  border-top: 8px solid var(--sim-verb);
   background: var(--panel);
   box-shadow: var(--shadow-ink-lg);
 }
@@ -748,6 +771,11 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
+  width: max-content;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--sim-verb);
+  border-radius: 999px;
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -763,9 +791,9 @@
 }
 .sim-decision-say {
   margin: 0;
-  max-width: 22ch;
+  max-width: 24ch;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.625rem);
+  font-size: clamp(1.875rem, 1.3rem + 1.9vw, 3rem);
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -782,18 +810,21 @@
 /* The decision in plain words: why, and what the real system would have done. Big, two lines, nothing else. */
 .sim-plain {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-4);
   margin: 0;
 }
 .sim-plain > div {
-  display: contents;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--sim-verb);
+  background: var(--sunk);
+  border-radius: 0 8px 8px 0;
 }
 .sim-plain dt {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   font-feature-settings: "case";
   color: var(--muted);
@@ -801,18 +832,9 @@
 .sim-plain dd {
   margin: 0;
   font-size: clamp(1.0625rem, 0.98rem + 0.3vw, 1.25rem);
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--ink);
   text-wrap: pretty;
-}
-@media (max-width: 39.99rem) {
-  .sim-plain {
-    grid-template-columns: 1fr;
-    gap: var(--space-1);
-  }
-  .sim-plain dd + dt {
-    margin-top: var(--space-3);
-  }
 }
 .sim-tech {
   display: grid;
@@ -892,6 +914,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sim-step,
   .sim-agent,
   .sim-agent-dot,
   .sim-wf,
@@ -904,4 +927,139 @@
   .sim-agent {
     transition: none;
   }
+}
+
+/* ── the opening: one sentence, three steps ── */
+.sim-hero {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-4) var(--space-2);
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: var(--space-6);
+}
+.sim-hero-title {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  outline: none;
+}
+.sim-hero-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--brand);
+}
+.sim-hero-name::before {
+  content: "";
+  width: 2rem;
+  border-top: 2px solid var(--brand);
+}
+.sim-hero-sentence {
+  max-width: 28ch;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.sim-hero-lead {
+  max-width: 58ch;
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+.sim-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  list-style: none;
+  counter-reset: none;
+}
+@media (min-width: 720px) {
+  .sim-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+.sim-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "no word" "no what";
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow-ink);
+  transition: translate var(--dur-quick) var(--ease-out-expo), box-shadow var(--dur-quick) var(--ease-out-expo);
+}
+.sim-step:hover {
+  translate: -1px -1px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+@media (min-width: 720px) {
+  .sim-step:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    top: 50%;
+    right: calc(-1 * var(--space-4) + 1px);
+    translate: 50% -50%;
+    z-index: 1;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--paper, var(--panel));
+    line-height: 1;
+  }
+}
+.sim-step-no {
+  grid-area: no;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--panel);
+}
+.sim-step-word {
+  grid-area: word;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.sim-step-what {
+  grid-area: what;
+  font-size: var(--text-dense);
+  line-height: var(--text-dense--line-height);
+  color: var(--muted);
+}
+
+/* The two cards on small screens: breathing room, never sideways scroll. */
+@media (max-width: 39.99rem) {
+  .sim-section-title {
+    font-size: 1.375rem;
+  }
+  .sim-decision {
+    padding: var(--space-4);
+  }
+}
+.sim-screen,
+.sim-grid > *,
+.sim-result {
+  min-width: 0;
 }

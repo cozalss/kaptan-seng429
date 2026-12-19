@@ -106,8 +106,10 @@ export function roadPoints(road: Road): ChartPoint[] {
   const a = POSITIONS[road.from] as ChartPoint;
   const b = POSITIONS[road.to] as ChartPoint;
   if (road.kind === "exit") {
-    if (road.from === "filter_action") return [a, { u: a.u + 0.9, v: EXIT_LANE_V }, { u: b.u - 1.1, v: EXIT_LANE_V }, b];
-    return [a, { u: a.u + 0.55, v: a.v + 1.2 }, { u: a.u + 1.4, v: EXIT_LANE_V }, { u: b.u - 1.1, v: EXIT_LANE_V }, b];
+    // Every exit runs along the lane and rises into the harbour from the south-west, clear of the stamp's sea.
+    const arrive: ChartPoint[] = [{ u: b.u - 2.5, v: EXIT_LANE_V }, { u: b.u - 1.0, v: b.v + 1.15 }, b];
+    if (road.from === "filter_action") return [a, { u: a.u + 0.9, v: EXIT_LANE_V }, ...arrive];
+    return [a, { u: a.u + 0.55, v: a.v + 1.2 }, { u: a.u + 1.4, v: EXIT_LANE_V }, ...arrive];
   }
   if (road.kind === "detour") return [a, { u: a.u + 1.4, v: DETOUR_V }, { u: b.u - 1.4, v: DETOUR_V }, b];
   const mid = { u: (a.u + b.u) / 2, v: (a.v + b.v) / 2 + (b.v === a.v ? 0 : 0.12 * Math.sign(b.u - a.u)) };
@@ -115,10 +117,10 @@ export function roadPoints(road: Road): ChartPoint[] {
 }
 
 /** Open sea off the harbour, where the decision is stamped (a run that breaks on a node is stamped just below it). */
-export const STAMP_SEA: ChartPoint = { u: 21.3, v: 2.75 };
+export const STAMP_SEA: ChartPoint = { u: 24.4, v: 5.6 };
 
-/** The band of stage place-names over the course: two staggered rows on a wide chart, one column on a tall one. */
-export const STAGE_ROWS = { near: -2.3, far: -3.45, single: -2.5 } as const;
+/** The band of stage place-names over the course: one row (neighbours that would touch are lifted by the scene). */
+export const STAGE_ROWS = { near: -2.3, far: -3.45, single: -4.9 } as const;
 
 /** Where a stage's place-name stands: over the nodes that carry its name, in the band above the course. */
 export const STAGE_ANCHORS: Readonly<Record<StageKey, readonly NodeName[]>> = {
@@ -137,3 +139,25 @@ export function stageAnchor(key: StageKey, staggered = true): ChartPoint {
   const v = staggered ? (index % 2 === 0 ? STAGE_ROWS.near : STAGE_ROWS.far) : STAGE_ROWS.single;
   return { u: pts.reduce((s, p) => s + p.u, 0) / pts.length, v };
 }
+
+/** Which side of its lamp a node's name stands on: neighbours alternate so two names never meet on the course. */
+export type LabelSide = "above" | "below";
+
+export const LABEL_SIDE: Readonly<Record<string, LabelSide>> = {
+  route: "below",
+  pre_gate: "above",
+  guard: "below",
+  classifier: "above",
+  reader: "above",
+  materiality: "below",
+  evidence: "below",
+  merge: "above",
+  skeptic: "above",
+  rule_engine: "below",
+  compliance: "above",
+  risk_gate: "below",
+  request_approval: "above",
+  approval: "below",
+  filter_action: "below",
+  record: "below",
+};

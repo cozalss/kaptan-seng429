@@ -68,7 +68,15 @@ export interface PinParts {
   /** Materials that fade together when the node is not reached. */
   body: THREE.Material[];
   lamp: THREE.MeshStandardMaterial | null;
+  /** The lamp's glass, scaled for the pop when it lights. */
+  lampMesh: THREE.Mesh | null;
+  /** The brass halo, the small white-hot core and the pool of light on the paper under the lamp. */
   glow: THREE.Sprite | null;
+  core: THREE.Sprite | null;
+  pool: THREE.Mesh | null;
+  /** Full sizes of the sprites, so a pop can scale them. */
+  glowSize: number;
+  coreSize: number;
   dot: THREE.Mesh | null;
   flag: THREE.Mesh | null;
   ring: THREE.Mesh;
@@ -81,6 +89,8 @@ export interface PinColors {
   ink: THREE.Color;
   brass: THREE.Color;
   north: THREE.Color;
+  /** On a dark chart the light adds up; on paper it has to be laid on with normal blending to show at all. */
+  dark: boolean;
 }
 
 function std(color: THREE.Color, rough = 0.85, metal = 0): THREE.MeshStandardMaterial {
@@ -118,7 +128,12 @@ export function pinParts(kind: "llm" | "code" | "human" | "harbour", c: PinColor
   const group = new THREE.Group();
   const body: THREE.Material[] = [];
   let lamp: THREE.MeshStandardMaterial | null = null;
+  let lampMesh: THREE.Mesh | null = null;
   let glow: THREE.Sprite | null = null;
+  let core: THREE.Sprite | null = null;
+  let pool: THREE.Mesh | null = null;
+  let glowSize = 0;
+  let coreSize = 0;
   let dot: THREE.Mesh | null = null;
   let flag: THREE.Mesh | null = null;
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, y: number) => {
@@ -142,11 +157,25 @@ export function pinParts(kind: "llm" | "code" | "human" | "harbour", c: PinColor
     }
     add(new THREE.TorusGeometry(0.13 * big, 0.028, 10, 32).rotateX(Math.PI / 2), brass, 0.08 + 0.52 * big);
     lamp = new THREE.MeshStandardMaterial({ color: c.brass, emissive: c.brass, emissiveIntensity: 0, roughness: 0.4, transparent: true });
-    add(new THREE.SphereGeometry(0.1 * big, 20, 14), lamp, 0.08 + 0.52 * big + 0.1);
-    glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: blot, color: c.brass, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-    glow.scale.setScalar(1.1 * big);
-    glow.position.y = 0.08 + 0.52 * big + 0.1;
-    group.add(glow);
+    lampMesh = add(new THREE.SphereGeometry(0.1 * big, 20, 14), lamp, 0.08 + 0.52 * big + 0.1);
+    const blend = c.dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+    const lampY = 0.08 + 0.52 * big + 0.1;
+    glowSize = 2.0 * big;
+    glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: blot, color: c.brass, transparent: true, opacity: 0, depthWrite: false, blending: blend }));
+    glow.scale.setScalar(glowSize);
+    glow.position.y = lampY;
+    glow.renderOrder = 4;
+    coreSize = 0.55 * big;
+    core = new THREE.Sprite(new THREE.SpriteMaterial({ map: blot, color: c.dark ? 0xfff6dc : 0xffe9a6, transparent: true, opacity: 0, depthWrite: false, blending: blend }));
+    core.scale.setScalar(coreSize);
+    core.position.y = lampY;
+    core.renderOrder = 5;
+    group.add(glow, core);
+    pool = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * big, 2.6 * big), new THREE.MeshBasicMaterial({ map: blot, color: c.brass, transparent: true, opacity: 0, depthWrite: false, blending: blend }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = 0.006;
+    pool.renderOrder = 1;
+    group.add(pool);
   } else if (kind === "code") {
     const paper = std(c.paper);
     const ink = new THREE.MeshBasicMaterial({ color: c.ink, transparent: true });
@@ -174,7 +203,7 @@ export function pinParts(kind: "llm" | "code" | "human" | "harbour", c: PinColor
   const cross = crossMark(c.north);
   cross.position.set(0.55, 0, -0.45);
   group.add(ring, pulse, cross);
-  return { group, body, lamp, glow, dot, flag, ring, pulse, cross };
+  return { group, body, lamp, lampMesh, glow, core, pool, glowSize, coreSize, dot, flag, ring, pulse, cross };
 }
 
 /** A ribbon laid on the paper along a curve: the inked or pencilled road. Arc length rides in `aArc`. */
@@ -209,7 +238,11 @@ export function ribbon(curve: THREE.Curve<THREE.Vector3>, width: number, materia
   return { mesh, length };
 }
 
-export function roadMaterial(color: THREE.Color, opacity: number, dash: number, length: number): THREE.ShaderMaterial {
+/**
+ * `core` is the share of the ribbon's half-width that is solid ink; the rest is a soft halo laid in the same ribbon
+ * (one draw call). Edges are antialiased with fwidth. While the ink is still running, a bright head rides its front.
+ */
+export function roadMaterial(color: THREE.Color, opacity: number, dash: number, length: number, core = 1): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -220,6 +253,7 @@ export function roadMaterial(color: THREE.Color, opacity: number, dash: number, 
       uReveal: { value: dash > 0 ? 1 : 0 },
       uLength: { value: length },
       uFlow: { value: 0 },
+      uCore: { value: core },
     },
     vertexShader: /* glsl */ `
       attribute float aArc;
@@ -238,13 +272,29 @@ export function roadMaterial(color: THREE.Color, opacity: number, dash: number, 
       uniform float uReveal;
       uniform float uLength;
       uniform float uFlow;
+      uniform float uCore;
       varying float vArc;
       varying float vSide;
       void main() {
-        if (vArc > uReveal * uLength + 0.001) discard;
-        if (uDash > 0.0 && fract((vArc - uFlow) / uDash) > 0.52) discard;
-        float edge = 1.0 - smoothstep(0.45, 1.0, abs(vSide));
-        gl_FragColor = vec4(uColor, uOpacity * edge);
+        float front = uReveal * uLength;
+        if (vArc > front + 0.001) discard;
+        float a = 1.0;
+        if (uDash > 0.0) {
+          float x = (vArc - uFlow) / uDash;
+          float w = max(fwidth(x), 1e-4);
+          a = (1.0 - smoothstep(0.52 - w, 0.52 + w, fract(x))) * smoothstep(0.0, w * 1.5, fract(x));
+        }
+        float s = abs(vSide);
+        float aa = max(fwidth(s), 1e-4);
+        float body = 1.0 - smoothstep(uCore - aa, uCore + aa, s);
+        float halo = uCore < 0.999 ? pow(1.0 - smoothstep(0.0, 1.0, s), 2.2) * 0.3 : 0.0;
+        float alpha = max(body, halo) * a;
+        float live = (uReveal > 0.001 && uReveal < 0.999) ? 1.0 : 0.0;
+        float head = live * exp(-pow((front - vArc) / 0.2, 2.0));
+        vec3 col = mix(uColor, vec3(1.0), head * 0.75);
+        alpha = max(alpha * uOpacity, head * (1.0 - smoothstep(0.0, 1.0, s)) * 0.9);
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(col, alpha);
         #include <colorspace_fragment>
       }`,
   });
@@ -281,7 +331,7 @@ export function chartMaterial(map: THREE.Texture | null, paper: THREE.Color, ink
       uPaper: { value: paper.clone() },
       uInk: { value: ink.clone() },
       uEdge: { value: edge.clone() },
-      uInkAmount: { value: 0.32 },
+      uInkAmount: { value: 0.2 },
       uFrame: { value: 0 },
       uMid: { value: new THREE.Vector2(12.9, 0.6) },
       // Chart units covered by the image (u from, u span, v from, v span), mirrored so the coast meets the harbour.
@@ -316,13 +366,17 @@ export function chartMaterial(map: THREE.Texture | null, paper: THREE.Color, ink
         vec2 uv = vec2(1.0 - (c.x - uRect.x) / uRect.y, (c.y - uRect.z) / uRect.w);
         float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
         float lum = 1.0;
-        if (uHasMap > 0.5 && inside > 0.5) lum = dot(texture2D(uMap, vec2(uv.x, 1.0 - uv.y)).rgb, vec3(0.299, 0.587, 0.114));
+        if (uHasMap > 0.5 && inside > 0.5) lum = dot(texture2D(uMap, vec2(uv.x, 1.0 - uv.y), 1.7).rgb, vec3(0.299, 0.587, 0.114));
         float ink = (1.0 - smoothstep(0.12, 0.97, lum)) * uInkAmount;
+        // A calm corridor along the course keeps the engraving from fighting the lamps and their names.
+        float along = smoothstep(-2.5, 0.0, c.x) * (1.0 - smoothstep(26.5, 30.0, c.x));
+        ink *= 1.0 - 0.7 * along * exp(-pow((c.y - 0.5) / 3.0, 2.0));
         vec3 col = mix(uPaper, uInk, ink);
         // The sheet fades into the table at its edges, and the paper has a fibre.
         vec2 d = (uv - 0.5) * 2.0;
         float edge = smoothstep(0.78, 1.12, max(abs(d.x), abs(d.y)));
         col = mix(col, uEdge, edge);
+        col = mix(col, uEdge, smoothstep(0.5, 1.2, length(d)) * 0.3);
         col += (hash(floor(vWorld.xz * 90.0)) - 0.5) * 0.018;
         float far = smoothstep(8.0, 30.0, distance(vWorld, cameraPosition));
         col = mix(col, uHorizon, far * uHaze);
