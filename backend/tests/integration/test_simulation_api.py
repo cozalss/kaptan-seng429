@@ -185,7 +185,7 @@ async def test_recent_lists_real_notices_a_run_takes_as_they_are(
         notices = res.json()["notices"]
         mine = [n for n in notices if n["disclosure_index"] == RECENT_INDEX]
         assert len(mine) == 1
-        assert mine[0]["route"] == "E1"  # a buyback is read whether or not the stock is in the universe (R03)
+        assert mine[0]["route"] == "E1"  # the test company is in the universe: the list shows only followed ones
         assert (mine[0]["ticker"], mine[0]["subject"], mine[0]["text"]) == (BODY["ticker"], BUYBACK, BUYBACK_TEXT)
         assert len(notices) <= 12
     finally:

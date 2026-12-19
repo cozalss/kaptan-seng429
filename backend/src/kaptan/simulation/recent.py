@@ -105,6 +105,10 @@ def notice_of(row: Mapping[str, Any]) -> RecentNotice | None:
     restrictions = tuple(Restriction(str(k), None) for k in row.get("restriction_kinds") or ())
     if _veto_reasons(restrictions, bool(row.get("in_universe")), bool(row.get("watched")), route) is not None:
         return None
+    # The list shows only companies KAPtan follows (the universe or the owner's watchlist), even for E1/E2, which the
+    # pre-gate would read anyway: a visitor should not meet a company the system does not follow.
+    if not (row.get("in_universe") or row.get("watched")):
+        return None
     title = _clip(str(row["summary"] or ""), TITLE_MAX)
     company = _clip(str(row["company_name"] or row["ticker"]), COMPANY_MAX)
     return RecentNotice(

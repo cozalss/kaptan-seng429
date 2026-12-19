@@ -54,7 +54,8 @@ def test_rows_the_pre_gate_would_veto_are_left_out() -> None:
     assert notice_of(_row(in_universe=False)) is None  # R03: an E3 outside the universe stops before any agent
     assert notice_of(_row(in_universe=False, watched=True)) is not None  # a watched company is read
     buyback = _row(subject="Payların Geri Alınmasına İlişkin Bildirim", summary="Pay geri alım işlemleri")
-    assert notice_of({**buyback, "in_universe": False}) is not None  # E1/E2 are exempt from R03
+    assert notice_of({**buyback, "in_universe": False}) is None  # the list shows only followed companies, E1/E2 too
+    assert notice_of({**buyback, "in_universe": False, "watched": True}) is not None
     assert notice_of(_row(restriction_kinds=["spk_tedbir"])) is None  # R04: a hard restriction
     assert notice_of(_row(restriction_kinds=["team_insider"])) is None  # R13: the person's insider list
 
