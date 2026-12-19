@@ -32,7 +32,8 @@ describe("the remembered look", () => {
   });
 
   it("puts nothing on the page for the defaults", () => {
-    expect(lookAttributes(DEFAULT_LOOK)).toEqual({ theme: null, text: null });
+    expect(lookAttributes(DEFAULT_LOOK)).toEqual({ theme: "light", text: null }); // light unless chosen otherwise
+    expect(lookAttributes({ theme: "system", text: "normal" })).toEqual({ theme: null, text: null });
     expect(lookAttributes({ theme: "light", text: "large" })).toEqual({
       theme: "light",
       text: "large",
@@ -56,7 +57,8 @@ describe("the first-paint script", () => {
       text: "large",
     });
     expect(run({ [THEME_KEY]: "system" })).toEqual({});
-    expect(run({ [THEME_KEY]: "evil", [TEXT_KEY]: "normal" })).toEqual({});
+    expect(run({ [THEME_KEY]: "evil", [TEXT_KEY]: "normal" })).toEqual({ theme: "light" });
+    expect(run({})).toEqual({ theme: "light" }); // nothing chosen yet: light
   });
 
   it("never throws when storage is blocked", () => {
@@ -88,6 +90,9 @@ describe("setLook", () => {
     expect(window.localStorage.getItem(THEME_KEY)).toBe("dark");
     setLook({ theme: "system", text: "normal" });
     expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(window.localStorage.getItem(THEME_KEY)).toBe("system"); // remembered: the default is light, not the device
+    setLook({ theme: "light" });
+    expect(document.documentElement.dataset.theme).toBe("light");
     expect(window.localStorage.getItem(THEME_KEY)).toBeNull();
   });
 });

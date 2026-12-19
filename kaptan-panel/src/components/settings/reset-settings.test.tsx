@@ -76,7 +76,7 @@ describe("Ayarlar · sıfırla", () => {
     await u.click(within(dialog).getByRole("button", { name: "Evet, sıfırla" }));
     await waitFor(() => expect(screen.getByTestId("reset-notice")).toHaveTextContent(RESET_DONE));
     expect(db.auditChain().filter((e) => e.action === "settings.reset")).toHaveLength(1);
-    expect(readLook(window.localStorage)).toEqual({ theme: "system", text: "normal" });
+    expect(readLook(window.localStorage)).toEqual({ theme: "light", text: "normal" });
     expect(window.localStorage.getItem("kaptan_howto_seen")).toBeNull();
     expect(window.localStorage.getItem("kaptan-solo-holds")).toBe("[]"); // answers about holdings are not settings
   });

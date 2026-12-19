@@ -16,7 +16,8 @@ export interface Look {
 }
 
 export { TEXT_KEY, THEME_KEY };
-export const DEFAULT_LOOK: Look = { theme: "system", text: "normal" };
+/** Light by default: the panel is shown on projectors in sunny rooms, where a dark page washes out. */
+export const DEFAULT_LOOK: Look = { theme: "light", text: "normal" };
 
 export const THEME_LABEL: Readonly<Record<Theme, string>> = {
   light: "Açık",
