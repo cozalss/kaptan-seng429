@@ -60,6 +60,13 @@ export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** Pages anyone opens, signed in or not, outside the app's frame: the simulation, reached from the landing. */
+export const OPEN_PATHS: readonly string[] = ["/simulation"];
+
+export function isOpenPath(pathname: string): boolean {
+  return OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 /** Every older path → the closest screen (permanent: false while the IA settles). */
 export const LEGACY_REDIRECTS: ReadonlyArray<{ source: string; destination: string }> = [
   ...["/bugun", "/kopru", "/akis", "/karne", "/ozet", "/kosular", "/kosular/:id", "/tayfa", "/tayfa/:agent", "/styleguide", "/inbox", "/approvals", "/runs", "/runs/:id", "/brief", "/eval", "/yetkisiz"].map((source) => ({

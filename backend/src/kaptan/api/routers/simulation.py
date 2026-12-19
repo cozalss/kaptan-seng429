@@ -9,8 +9,11 @@
          {"type": "result", "at_ms", "explain": Explain}     the run's document (never stored)
          {"type": "error", "detail"}                          a Turkish sentence; nothing was written
 
-Signed in = allowed, like every endpoint. One simulation at a time per API process (409 otherwise): each one spends
-real model calls. What keeps it apart from the real system is documented in kaptan.simulation.run.
+Open: no sign-in. The page is reached from the landing, so a visitor watches a run without the passphrase; nothing
+here reads or writes the owner's data (no portfolio, no proposals, nothing recorded). The API is only reachable through
+the panel, which listens on 127.0.0.1 (docker-compose.yml), and one simulation runs at a time per API process (409
+otherwise): each one spends real model calls. What keeps it apart from the real system is documented in
+kaptan.simulation.run.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import Field, field_validator
 
 from kaptan.agents.tools import NoTools
-from kaptan.api.deps import CurrentUser, SettingsDep
+from kaptan.api.deps import SettingsDep
 from kaptan.api.errors import ApiError
 from kaptan.domain.schemas._base import KModel, Ticker
 from kaptan.simulation.check import NOT_A_NOTICE, issuer_name, looks_like_a_notice, unknown_ticker_sentence
@@ -95,13 +98,13 @@ SimDepsDep = Annotated[SimDeps, Depends(simulation_deps)]
 
 
 @router.get("/simulation/options")
-async def options(user: CurrentUser) -> dict[str, Any]:
+async def options() -> dict[str, Any]:
     return {"subjects": subject_options()}
 
 
 @router.get("/simulation/recent")
 async def recent(
-    request: Request, user: CurrentUser, limit: Annotated[int, Query(ge=1, le=RECENT_MAX)] = RECENT_DEFAULT
+    request: Request, limit: Annotated[int, Query(ge=1, le=RECENT_MAX)] = RECENT_DEFAULT
 ) -> dict[str, Any]:
     """The newest real KAP notices that a simulation can replay as they are (kaptan.simulation.recent); read only."""
     from psycopg import Error as PgError
@@ -116,7 +119,7 @@ async def recent(
 
 
 @router.get("/simulation/readiness")
-async def readiness(request: Request, user: CurrentUser, settings: SettingsDep) -> dict[str, Any]:
+async def readiness(request: Request, settings: SettingsDep) -> dict[str, Any]:
     from psycopg import Error as PgError
     from psycopg_pool import PoolTimeout
 
@@ -147,9 +150,7 @@ async def _checked(request: Request, body: SimulationIn) -> Notice:
 
 
 @router.post("/simulation/run")
-async def run(
-    request: Request, body: SimulationIn, user: CurrentUser, settings: SettingsDep, deps: SimDepsDep
-) -> StreamingResponse:
+async def run(request: Request, body: SimulationIn, settings: SettingsDep, deps: SimDepsDep) -> StreamingResponse:
     if _lock.locked():
         raise ApiError(409, "busy", BUSY)
     notice = await _checked(request, body)

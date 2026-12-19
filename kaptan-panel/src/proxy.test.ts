@@ -28,6 +28,12 @@ describe("proxy (a real build)", () => {
     expect(proxy(req("/benim", "kaptan_rt=x")).headers.get("location")).toBeNull();
   });
 
+  it("opens the simulation to a signed-out visitor from the landing, and to a signed-in person alike", async () => {
+    const proxy = await loadProxy("real");
+    expect(proxy(req("/simulation")).headers.get("location")).toBeNull();
+    expect(proxy(req("/simulation", "kaptan_rt=x")).headers.get("location")).toBeNull();
+  });
+
   it("sends a signed-out visitor to /login with the path carried in ?next=", async () => {
     const proxy = await loadProxy("real");
     expect(proxy(req("/portfoy")).headers.get("location")).toBe("http://localhost:3100/login?next=%2Fportfoy");
@@ -97,6 +103,12 @@ describe("proxy (the test double)", () => {
   it("sends a signed-out visitor of the home to sign in first", async () => {
     const proxy = await loadProxy("double");
     expect(proxy(req("/benim")).headers.get("location")).toBe("http://localhost:3100/login?next=%2Fbenim");
+  });
+
+  it("leaves a signed-in person on the simulation instead of sending them home", async () => {
+    const proxy = await loadProxy("double");
+    expect(proxy(req("/simulation", await signedIn())).headers.get("location")).toBeNull();
+    expect(proxy(req("/simulation")).headers.get("location")).toBeNull();
   });
 
   it("sends a signed-in visitor of /login home", async () => {

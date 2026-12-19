@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { HOME, isPublicPath, SITE_ONLY_PATH } from "@/lib/nav";
+import { HOME, isOpenPath, isPublicPath, SITE_ONLY_PATH } from "@/lib/nav";
 import { decodeSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { appCsp, newNonce } from "@/lib/security/csp";
 import { LANG_COOKIE, wantsEnglishLanding } from "@/lib/landing-lang";
@@ -51,6 +51,8 @@ export function proxy(request: NextRequest) {
   };
 
   if (SITE_ONLY) return secured(NextResponse.rewrite(new URL(SITE_ONLY_PATH, request.url), { request: { headers } }));
+  // The simulation is open: the landing links to it and its API needs no session (routers/simulation.py).
+  if (isOpenPath(pathname)) return secured(NextResponse.next({ request: { headers } }));
 
   const isPublic = isPublicPath(pathname);
   const signedIn = IS_MOCK ? decodeSession(request.cookies.get(SESSION_COOKIE)?.value) !== null : hasRefreshCookie(request);

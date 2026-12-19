@@ -61,9 +61,11 @@ async def _counts(settings: Settings) -> dict[str, Any]:
         await conn.close()
 
 
-async def test_needs_a_session(sim_client: httpx.AsyncClient) -> None:
-    assert (await sim_client.post("/api/v1/simulation/run", json=BODY)).status_code == 401
-    assert (await sim_client.get("/api/v1/simulation/options")).status_code == 401
+async def test_is_open_without_a_session(sim_client: httpx.AsyncClient) -> None:
+    """The page is reached from the landing: a visitor runs it without the passphrase."""
+    assert (await sim_client.get("/api/v1/simulation/options")).status_code == 200
+    nonsense = {**BODY, "text": "asdf qwer zxcv"}
+    assert (await sim_client.post("/api/v1/simulation/run", json=nonsense)).status_code == 422
 
 
 async def test_an_unknown_subject_is_refused(sim_client: httpx.AsyncClient) -> None:
@@ -140,10 +142,8 @@ async def test_without_a_model_key_the_live_page_says_so(seeded: SeedResult, mig
 
 
 async def test_readiness_reads_the_facts_and_changes_nothing(sim_client: httpx.AsyncClient, migrated: Settings) -> None:
-    assert (await sim_client.get("/api/v1/simulation/readiness")).status_code == 401
-    auth = {"Authorization": f"Bearer {(await login(sim_client))['access_token']}"}
     before = await _counts(migrated)
-    res = await sim_client.get("/api/v1/simulation/readiness", headers=auth)
+    res = await sim_client.get("/api/v1/simulation/readiness")
     assert res.status_code == 200, res.text
     doc = res.json()
     assert set(doc) == {"model", "universe_day", "eligible", "warming_up", "past_disclosures", "event_returns", "ready"}
@@ -163,7 +163,6 @@ BUYBACK_TEXT = (
 async def test_recent_lists_real_notices_a_run_takes_as_they_are(
     sim_client: httpx.AsyncClient, migrated: Settings
 ) -> None:
-    assert (await sim_client.get("/api/v1/simulation/recent")).status_code == 401
     conn = await connect(migrated.database_url.get_secret_value())
     try:
         async with conn.cursor() as cur:
@@ -180,9 +179,8 @@ async def test_recent_lists_real_notices_a_run_takes_as_they_are(
                 (RECENT_INDEX, BUYBACK_TEXT),
             )
         await conn.commit()
-        auth = {"Authorization": f"Bearer {(await login(sim_client))['access_token']}"}
-        assert (await sim_client.get("/api/v1/simulation/recent?limit=0", headers=auth)).status_code == 422
-        res = await sim_client.get("/api/v1/simulation/recent?limit=12", headers=auth)
+        assert (await sim_client.get("/api/v1/simulation/recent?limit=0")).status_code == 422
+        res = await sim_client.get("/api/v1/simulation/recent?limit=12")
         assert res.status_code == 200, res.text
         notices = res.json()["notices"]
         mine = [n for n in notices if n["disclosure_index"] == RECENT_INDEX]
