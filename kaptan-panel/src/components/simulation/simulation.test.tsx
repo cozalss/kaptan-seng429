@@ -223,7 +223,7 @@ describe("stages", () => {
       { type: "step", at_ms: 5, step: { ...node, node: "record", model_id: null, note_tr: null } },
     ]);
     render(<Timeline stages={stageViews(log)} receivedAt={null} runId={null} />);
-    expect(screen.getByText("Simülasyon sonucu oluşturuldu")).toBeInTheDocument();
+    expect(screen.getAllByText("Simülasyon sonucu oluşturuldu").length).toBeGreaterThan(0); // the card and its hover note
     expect(screen.queryByText("Geçmiş'e yazıldı")).not.toBeInTheDocument();
   });
 

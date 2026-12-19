@@ -3,6 +3,7 @@ import type { SimulationStep } from "@/lib/domain/simulation";
 import { fmtDateTime, fmtInt, fmtLatency } from "@/lib/format";
 import { STEP_WORDS } from "@/components/proposal/details";
 import { cn } from "@/lib/utils";
+import { explainAgent, plainNote } from "./agent-explain";
 import { fmtElapsed, GHOSTS, LANES, type StageStatus, type StageView } from "./stages";
 
 /** The step words of the proposal page, except `record`: a simulation writes nothing to Geçmiş. */
@@ -79,7 +80,7 @@ export function Timeline({ stages, receivedAt, runId }: { stages: readonly Stage
             ) : s.status === "queued" || s.status === "unreached" ? (
               <p className="sim-stage-what">{s.what}</p>
             ) : null}
-            {s.note ? <p className={cn("sim-stage-note", (s.status === "stopped" || s.status === "failed") && "sim-stage-note-stop")}>{s.note}</p> : null}
+            {s.note ? <p className={cn("sim-stage-note", (s.status === "stopped" || s.status === "failed") && "sim-stage-note-stop")}>{plainNote(s.note) ?? s.note}</p> : null}
             <AgentLanes stage={s} />
           </div>
         </li>
@@ -118,8 +119,13 @@ function AgentLanes({ stage }: { stage: StageView }) {
 function Agent({ node, step, stage }: { node: NodeName; step: SimulationStep | undefined; stage: StageView }) {
   const state = agentState(step, stage.status);
   const kind = NODE_LABELS[node].kind;
+  const lastStep = stage.steps[stage.steps.length - 1];
+  const stopsHere = stage.status === "stopped" && lastStep?.node === node;
+  const said = step ? (step.note_tr ?? SIM_STEP_WORDS[node]) : null;
+  const tip = explainAgent(node, state, said, stopsHere, stage.note);
+  const tipId = `sim-tip-${stage.key}-${node}`;
   return (
-    <li className="sim-agent" data-state={state} data-kind={kind}>
+    <li className="sim-agent" data-state={state} data-kind={kind} tabIndex={0} aria-describedby={tipId}>
       <span className="sim-agent-head">
         <span aria-hidden className="sim-agent-dot" />
         <span className="sim-agent-name">{NODE_LABELS[node].tr}</span>
@@ -130,8 +136,15 @@ function Agent({ node, step, stage }: { node: NodeName; step: SimulationStep | u
         {step ? SIM_STEP_WORDS[node] : AGENT_WORDS[state]}
         {step ? <span className="sr-only"> ({AGENT_WORDS[state]})</span> : null}
       </span>
-      {step?.note_tr && stage.note !== step.note_tr ? <span className="sim-agent-note">{step.note_tr}</span> : null}
+      {step?.note_tr && stage.note !== step.note_tr ? <span className="sim-agent-note">{plainNote(step.note_tr) ?? step.note_tr}</span> : null}
       {step ? <AgentMeta model={step.model_id} latency={step.latency_ms} tokens={step.tokens_in + step.tokens_out} /> : null}
+      <span role="tooltip" id={tipId} className="sim-tip">
+        <span className="sim-tip-title">{NODE_LABELS[node].tr}</span>
+        <TipRow label="Ne yapar?" text={tip.what} />
+        <TipRow label="Neden?" text={tip.why} />
+        <TipRow label="Bu sefer ne oldu?" text={tip.happened} />
+        <TipRow label="Sonra?" text={tip.next} />
+      </span>
     </li>
   );
 }
@@ -139,4 +152,12 @@ function Agent({ node, step, stage }: { node: NodeName; step: SimulationStep | u
 function AgentMeta({ model, latency, tokens }: { model: string | null; latency: number | null; tokens: number }) {
   const parts = [model, model && latency !== null ? fmtLatency(latency) : null, tokens > 0 ? `${fmtInt(tokens)} token` : null].filter(Boolean);
   return parts.length ? <span className="sim-agent-meta tabular-nums">{parts.join(" · ")}</span> : null;
+}
+
+function TipRow({ label, text }: { label: string; text: string }) {
+  return (
+    <span className="sim-tip-row">
+      <span className="sim-tip-label">{label}</span> {text}
+    </span>
+  );
 }

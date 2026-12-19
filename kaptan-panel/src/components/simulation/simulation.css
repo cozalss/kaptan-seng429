@@ -1063,3 +1063,82 @@
 .sim-result {
   min-width: 0;
 }
+
+/* ---------- A card's hover note: what the step does, why, what happened, where the notice went ---------- */
+.sim-agent {
+  position: relative;
+  cursor: help;
+}
+
+.sim-agent:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.sim-tip {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  gap: 6px;
+  width: min(20rem, 80vw);
+  padding: 12px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 color-mix(in oklab, var(--ink) 85%, transparent), 0 12px 32px rgb(0 0 0 / 0.22);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+  pointer-events: none;
+}
+
+.sim-agent:hover > .sim-tip,
+.sim-agent:focus-visible > .sim-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.sim-tip-title {
+  font-family: var(--font-bodoni), Georgia, serif;
+  font-size: 1.0625rem;
+}
+
+.sim-tip-label {
+  font-weight: 600;
+  color: var(--agent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-tip {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The note floats above the cards and stages after it: lift the card, and its stage, while it is open. */
+.sim-agent:hover,
+.sim-agent:focus-visible {
+  z-index: 60;
+  opacity: 1;
+}
+
+.sim-stage:has(.sim-agent:hover, .sim-agent:focus-visible),
+.sim-lane-group:has(.sim-agent:hover, .sim-agent:focus-visible) {
+  position: relative;
+  z-index: 60;
+  opacity: 1;
+}
+
+.sim-tip {
+  background: color-mix(in oklab, var(--panel) 100%, var(--paper));
+  isolation: isolate;
+}

@@ -22,7 +22,7 @@ const SHORT = 80;
 const UNTOUCHED = "Hiçbir şey alınmadı ya da satılmadı. Paran olduğu gibi duruyor.";
 
 /** The pre-gate's reason code ("R03_UNIVERSE: …") as the plain fact behind it. */
-const PRE_GATE: Readonly<Record<string, string>> = {
+export const PRE_GATE: Readonly<Record<string, string>> = {
   R03: "Bu şirket, KAPtan’ın izlediği şirketler arasında değil.",
   R04: "Borsa bu hisseye şu an kısıtlama koymuş.",
   R13: "Bu şirketi kendi engel listene eklemişsin.",
