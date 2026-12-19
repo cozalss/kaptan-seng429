@@ -185,6 +185,17 @@
     color var(--duration-normal) var(--ease-out-expo);
 }
 
+/* Simülasyon: the one filled pill in the header, the way into the working product. */
+.nav-repo--solid {
+  border-color: var(--color-sumi);
+  background: var(--color-sumi);
+  color: var(--color-paper);
+}
+
+.nav-link--sim + .nav-link--repo {
+  margin-left: 0;
+}
+
 .nav-repo__icon {
   flex-shrink: 0;
 }
@@ -193,6 +204,11 @@
   .nav-link--repo:hover .nav-repo {
     background: var(--color-sumi);
     color: var(--color-paper);
+  }
+
+  .nav-link--sim:hover .nav-repo--solid {
+    background: transparent;
+    color: var(--color-sumi);
   }
 }
 
@@ -260,6 +276,16 @@
   .nav-link--lang {
     min-width: 32px;
     padding: 0 2px;
+  }
+
+  /* The two pills (Simülasyon, GitHub) keep their 44px row but give back their side padding. */
+  .nav-link--repo {
+    padding: 0 1px;
+  }
+
+  .nav-repo {
+    height: 32px;
+    padding: 0 7px;
   }
 }
 
