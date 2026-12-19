@@ -106,18 +106,19 @@ describe('the page speaks to one person', () => {
     expect(text.match(BANNED)?.[0] ?? null).toBeNull();
   });
 
-  it('offers no sign-in: the public page is a showcase, the tool is personal', () => {
-    expect(html).not.toMatch(/href="\/login"/);
+  it('signs in from one place only: the colophon button, never a header link or a sales button', () => {
+    expect(html.match(/href="\/login"/g)).toHaveLength(1);
     expect(html).not.toContain('nav-link--panel');
+    expect(html).not.toContain('nav-link--product');
     expect(html).not.toContain('colophon__cta');
   });
 
-  it('closes on the colophon title with one product button and no sign-in or sales button', () => {
+  it('closes on the colophon title with one button that takes the owner to the passphrase page', () => {
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)[0];
     expect(footer).toContain('Bildirimleri KAPtan okusun, kararı sen ver.');
     expect(footer.match(/class="pill /g)).toHaveLength(1);
-    expect(footer).toContain('data-action="open-product"');
-    expect(footer).not.toMatch(/login|giriş/i);
+    expect(footer).toMatch(/<a class="pill colophon__product" href="\/login"/);
+    expect(footer).not.toContain('data-action="open-product"');
   });
 });
 

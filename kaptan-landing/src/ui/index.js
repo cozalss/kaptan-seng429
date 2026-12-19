@@ -66,10 +66,6 @@ export function initKaptanUI({ agents = AGENTS, site, lockScroll = () => {}, unl
   function handleClick(event) {
     const actionEl = event.target.closest('[data-action]');
     if (actionEl) {
-      if (actionEl.dataset.action === 'open-product') {
-        openProduct(actionEl);
-        return;
-      }
       overlayForAction(actionEl.dataset.action, overlays)?.open(actionEl, stackOptionsFor(actionEl));
       return;
     }
