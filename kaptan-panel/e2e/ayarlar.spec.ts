@@ -38,7 +38,7 @@ test("four groups, each with one line of what is set now and its details folded"
   await expect(notify).toContainText("Telegram bağlı değil");
   await expect(notify).toContainText("Masaüstü bildirimleri");
   await expect(notify).toContainText("Sessiz saat yok");
-  await expect(page.getByTestId("ozet-gorunum")).toHaveText("Tema: Cihaz gibi · Yazı: Normal");
+  await expect(page.getByTestId("ozet-gorunum")).toHaveText("Tema: Açık · Yazı: Normal"); // light is the default
   await expect(page.getByTestId("ozet-para-sinir")).toContainText("sınır seni koruyor");
   // The details are folded: no limits list, no password form.
   await expect(page.getByRole("list", { name: "Geçerli sınırlar" })).toBeHidden();
@@ -118,8 +118,8 @@ test("Ayarları sıfırla: asks first, says what stays, then puts the settings b
   await expect(summary).toContainText("Sessiz saat yok");
   await expect(summary).not.toContainText("Tatil modu");
   await expect(summary).not.toContainText("susturuldu");
-  await expect(page.getByTestId("ozet-gorunum")).toHaveText("Tema: Cihaz gibi · Yazı: Normal");
-  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+  await expect(page.getByTestId("ozet-gorunum")).toHaveText("Tema: Açık · Yazı: Normal"); // light is the default
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("html")).not.toHaveAttribute("data-text", /.+/);
 
   // One row in Geçmiş.

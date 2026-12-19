@@ -77,7 +77,7 @@ test("the look is remembered and set before the page paints", async ({ page }) =
   await page.getByLabel("Normal", { exact: true }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("html")).not.toHaveAttribute("data-text", /.+/);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toBe("#eef0f4");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toBe("#ede8de");
   await page.getByLabel("Cihaz gibi", { exact: true }).check(); // back to following the device: nothing is forced
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 });
